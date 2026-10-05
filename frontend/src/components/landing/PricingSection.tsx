@@ -22,7 +22,12 @@ const ROWS: Row[] = [
 
 function Cell({ v }: { v: boolean | string }) {
   if (v === true) return <Check className="h-4 w-4 text-primary" aria-label="included" />;
-  if (v === false) return <X className="h-4 w-4 text-muted-foreground/40" aria-label="not included" />;
+  // De-emphasized via a lighter stroke, not opacity: muted-foreground at /40
+  // computed to ~1.9:1 against the panel, well under the 3:1 WCAG 1.4.11 floor
+  // for a graphic that's actually conveying "not included," not decoration.
+  // Full-opacity muted-foreground is ~6.2:1; the thinner stroke still reads as
+  // the lesser mark next to Check's bolder, colored default weight.
+  if (v === false) return <X className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} aria-label="not included" />;
   return <span className="num text-xs text-foreground">{v}</span>;
 }
 
@@ -79,12 +84,12 @@ export function PricingSection() {
             <span />
             <Link
               href="/register"
-              className="w-24 inline-flex items-center justify-center h-9 border border-border hover:border-muted-foreground/40 text-foreground font-mono text-[10px] uppercase tracking-label rounded transition-colors"
+              className="w-24 inline-flex items-center justify-center h-11 border border-border hover:border-muted-foreground/40 text-foreground font-mono text-[10px] uppercase tracking-label rounded transition-colors"
             >
               Try free
             </Link>
             {isVip ? (
-              <span className="w-24 inline-flex items-center justify-center h-9 bg-primary/10 text-primary border border-primary/30 font-semibold text-[10px] uppercase tracking-wider rounded">
+              <span className="w-24 inline-flex items-center justify-center h-11 bg-primary/10 text-primary border border-primary/30 font-semibold text-[10px] uppercase tracking-wider rounded">
                 Current plan
               </span>
             ) : isAuthenticated ? (
@@ -96,14 +101,14 @@ export function PricingSection() {
                 type="button"
                 onClick={() => void startCheckout()}
                 disabled={isRedirecting}
-                className="w-24 inline-flex items-center justify-center h-9 bg-primary hover:bg-primary/90 disabled:opacity-60 text-primary-foreground font-semibold text-[10px] uppercase tracking-wider rounded transition-colors"
+                className="w-24 inline-flex items-center justify-center h-11 bg-primary hover:bg-primary/90 disabled:opacity-60 text-primary-foreground font-semibold text-[10px] uppercase tracking-wider rounded transition-colors"
               >
                 {isRedirecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : 'Get VIP'}
               </button>
             ) : (
               <Link
                 href="/register"
-                className="w-24 inline-flex items-center justify-center h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-[10px] uppercase tracking-wider rounded transition-colors"
+                className="w-24 inline-flex items-center justify-center h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-[10px] uppercase tracking-wider rounded transition-colors"
               >
                 Get VIP
               </Link>

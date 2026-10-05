@@ -13,7 +13,7 @@ const FEATURES = [
 
 export function FeaturesGrid() {
   return (
-    <section id="features" className="py-20 bg-background border-t border-border">
+    <section id="features" className="py-20 bg-background border-t border-border scroll-mt-14">
       <div className="max-w-7xl mx-auto px-4 md:px-6">
 
         <div className="max-w-2xl mb-12 space-y-2">

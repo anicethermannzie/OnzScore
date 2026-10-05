@@ -13,7 +13,7 @@ const COLUMNS: { heading: string; links: { label: string; href?: string }[] }[] 
       { label: 'Pricing', href: '/#pricing' },
       { label: 'Matches', href: '/matches' },
       { label: 'Predictions', href: '/predictions' },
-      { label: 'Ticket Intelligence', href: '/picks' },
+      { label: 'Pick Intelligence', href: '/picks' },
     ],
   },
   {
@@ -89,7 +89,10 @@ export function Footer() {
                         {link.label}
                       </a>
                     ) : (
-                      <span className="hover:text-foreground cursor-pointer transition-colors">
+                      // No href yet (page not shipped). Deliberately plain,
+                      // non-interactive text: a hover/pointer affordance here
+                      // would promise a click that goes nowhere.
+                      <span className="text-muted-foreground/70">
                         {link.label}
                       </span>
                     )}
