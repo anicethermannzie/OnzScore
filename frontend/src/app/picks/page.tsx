@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { format } from 'date-fns';
-import { Ticket as TicketIcon, RefreshCw, AlertCircle, Brain, SlidersHorizontal } from 'lucide-react';
+import { Ticket as TicketIcon, RefreshCw, AlertCircle, Brain, SlidersHorizontal, Bookmark } from 'lucide-react';
 import { cn, getTodayString } from '@/lib/utils';
 import { useTickets } from '@/hooks/useTickets';
 import { TicketCard } from '@/components/tickets/TicketCard';
@@ -10,6 +10,7 @@ import { TierSelector, TIER_META } from '@/components/tickets/TierSelector';
 import { VIPTeaser } from '@/components/tickets/VIPTeaser';
 import { MatchMarketPreview } from '@/components/tickets/MatchMarketPreview';
 import { CustomTicketBuilder } from '@/components/tickets/CustomTicketBuilder';
+import { useProfileStore } from '@/stores/profileStore';
 import { matchApi, predictionApi } from '@/lib/api';
 import { logger } from '@/lib/logger';
 import { EmptyState, ErrorState } from '@/components/common/StateMessage';
@@ -29,6 +30,9 @@ export default function PicksPage() {
     isSaved,
     toggleSave,
   } = useTickets();
+
+  const savedTickets = useProfileStore((s) => s.savedTickets);
+  const removeTicket = useProfileStore((s) => s.removeTicket);
 
   const [fixtures, setFixtures] = useState<ApiFixture[]>([]);
   const [predictions, setPredictions] = useState<Prediction[]>([]);
@@ -253,6 +257,30 @@ export default function PicksPage() {
               )
           )}
         </section>
+
+        {/* ── SECTION 1.5: Saved on this device — visible right here, not just in Profile ── */}
+        {savedTickets.length > 0 && (
+          <section className="space-y-6 pt-8 border-t border-border">
+            <div className="space-y-1 border-b border-border pb-4">
+              <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
+                <Bookmark className="h-4 w-4 text-primary" aria-hidden="true" /> Your Saved Signal Sets
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {savedTickets.length} saved on this device.
+              </p>
+            </div>
+            <div className="space-y-4">
+              {savedTickets.map((ticket) => (
+                <TicketCard
+                  key={ticket.id}
+                  ticket={ticket}
+                  isSaved
+                  onSave={removeTicket}
+                />
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* ── SECTION 2: Build Your Own Analysis ── */}
         <section id="signal-set-builder" className="space-y-6 pt-8 border-t border-border scroll-mt-20">
