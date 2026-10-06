@@ -23,7 +23,6 @@ export function BetSlip() {
   } = useBetSlipStore();
 
   const [copied, setCopied] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   const count = selections.length;
 
@@ -50,12 +49,9 @@ export function BetSlip() {
   };
 
   const handleSave = () => {
-    setSaved(true);
-    // Let the confirmation show before the list clears itself.
-    setTimeout(() => {
-      setSaved(false);
-      saveTicketToHistory();
-    }, 1800);
+    // saveTicketToHistory() raises a toast that outlives this panel, which
+    // closes the instant the selection list it was called from empties.
+    saveTicketToHistory();
   };
 
   return (
@@ -96,19 +92,6 @@ export function BetSlip() {
           <div className="absolute inset-0 cursor-pointer" onClick={toggleExpanded} />
 
           <div className="relative w-full max-w-lg bg-card border-t border-border rounded-t-3xl flex flex-col max-h-[85vh] animate-in slide-in-from-bottom duration-250">
-
-            {/* Saved confirmation */}
-            {saved && (
-              <div className="absolute inset-0 bg-background rounded-t-3xl z-50 flex flex-col items-center justify-center p-6 text-center gap-3 animate-in fade-in">
-                <div className="h-12 w-12 rounded-full bg-primary/10 border border-primary flex items-center justify-center text-primary text-2xl font-bold">
-                  ✓
-                </div>
-                <h3 className="text-lg font-bold text-foreground">Signal Set saved</h3>
-                <p className="text-xs text-muted-foreground max-w-xs">
-                  Your picks were saved to your profile history.
-                </p>
-              </div>
-            )}
 
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">

@@ -18,7 +18,6 @@ export function CustomTicketBuilder() {
   } = useBetSlipStore();
 
   const [copied, setCopied] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   const legsCount = selections.length;
   const combinedOdds = calculateCombinedOdds();
@@ -42,9 +41,11 @@ export function CustomTicketBuilder() {
   };
 
   const handleSave = () => {
+    // Raises a toast that outlives this component: saveTicketToHistory()
+    // clears the selection list synchronously, which swaps this component to
+    // its empty-state branch in the same render — any local "saved" flag
+    // would never get a chance to paint.
     saveTicketToHistory();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
   };
 
   if (legsCount === 0) {
@@ -171,17 +172,8 @@ export function CustomTicketBuilder() {
             className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-bold text-xs ] transition-colors"
             title="Save signal set to profile history"
           >
-            {saved ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-primary" />
-                Saved
-              </>
-            ) : (
-              <>
-                <Bookmark className="h-3.5 w-3.5 text-muted-foreground" />
-                Save
-              </>
-            )}
+            <Bookmark className="h-3.5 w-3.5 text-muted-foreground" />
+            Save
           </button>
 
           {/* Clear All */}

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { TIER_LABELS } from '@/lib/tiers';
 import type { Ticket, TicketTierKey } from '@/types';
 import { useProfileStore } from './profileStore';
+import { useToastStore } from './toastStore';
 
 export interface BetSelection {
   id: string; // unique key in format "matchId:market"
@@ -191,5 +192,11 @@ Built with Matchwise 🎯`;
 
     useProfileStore.getState().saveTicket(newTicket);
     clearAll();
+
+    // Shown via a global toast, not local component state: the panel this
+    // was called from (My Picks, or the /picks custom builder) empties and
+    // re-renders the instant clearAll() runs above, which previously wiped
+    // out any inline "saved" confirmation before the user could act on it.
+    useToastStore.getState().showToast('Signal Set saved', '/profile', 'View in Profile');
   },
 }));

@@ -5,6 +5,7 @@ import { Navbar } from './Navbar';
 import { Sidebar } from './Sidebar';
 import { Footer } from './Footer';
 import { BetSlip } from '../betslip/BetSlip';
+import { ToastHost } from '@/components/common/ToastHost';
 import { useAuth } from '@/hooks/useAuth';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 
@@ -40,6 +41,7 @@ export function MainLayout({ children }: MainLayoutProps) {
         </main>
       </div>
       <Footer />
+      <ToastHost />
     </div>
   );
 }
