@@ -24,14 +24,23 @@ app.use(cors({
 }));
 
 // ── Rate limiting: 100 requests / 15 min per client IP ───────────────────────
+// This exists to stop one abusive *external* caller from hammering the API.
+// It was also catching prediction-service, which calls match-service directly
+// over the Docker network (not through nginx) for every sub-call a prediction
+// needs — team stats, odds, H2H, fixture lookup. A single batch of ~28
+// fixtures is well over 100 of those calls, all from prediction-service's one
+// container IP, so match-service started 429ing its own internal caller and
+// the Predictions page went down with "quota may be exhausted" even though
+// API-Football itself was fine. Real external traffic always arrives via
+// nginx, which sets X-Forwarded-For; direct container-to-container calls
+// never have it, so that header reliably tells the two apart.
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests, please try again later.' },
-  // Health checks come from the container runtime and must never be throttled.
-  skip: (req) => req.path === '/health',
+  skip: (req) => req.path === '/health' || !req.headers['x-forwarded-for'],
 });
 app.use(limiter);
 
