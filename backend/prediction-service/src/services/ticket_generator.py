@@ -194,7 +194,7 @@ def _prob_to_odds(probability: float) -> float:
 class _BetOption:
     __slots__ = (
         "fixture_id", "match", "league", "kickoff",
-        "market", "market_group", "selection", "probability", "odds",
+        "market", "market_group", "selection", "probability", "odds", "odds_source",
     )
 
     def __init__(
@@ -207,6 +207,7 @@ class _BetOption:
         selection: str,
         probability: float,
         odds: float,
+        odds_source: str = "model",
     ):
         self.fixture_id = fixture_id
         self.match = match
@@ -216,6 +217,7 @@ class _BetOption:
         self.selection = selection
         self.probability = probability
         self.odds = odds
+        self.odds_source = odds_source
 
         # Dynamic prefix/suffix market group classification
         if market.startswith("correct_score_"):
@@ -255,6 +257,7 @@ class _BetOption:
             selection=self.selection,
             probability=self.probability,
             odds=self.odds,
+            odds_source=self.odds_source,
         )
 
 
@@ -280,8 +283,12 @@ def _flatten(predictions: list[FullPredictionResult]) -> list[_BetOption]:
         kickoff = pred.kickoff
         fid = pred.fixture_id
 
-        def add(market: str, prob: float) -> None:
+        def add(market: str, prob: float, market_odds: Optional[float] = None) -> None:
             if 0 < prob < 1:  # exclude degenerate probabilities
+                if market_odds is not None and market_odds > 1:
+                    odds, odds_source = round(market_odds, 2), "market"
+                else:
+                    odds, odds_source = _prob_to_odds(prob), "model"
                 options.append(_BetOption(
                     fixture_id=fid,
                     match=match,
@@ -290,13 +297,15 @@ def _flatten(predictions: list[FullPredictionResult]) -> list[_BetOption]:
                     market=market,
                     selection=_label(market, home, away),
                     probability=round(prob, 4),
-                    odds=_prob_to_odds(prob),
+                    odds=odds,
+                    odds_source=odds_source,
                 ))
 
-        # 1x2 (We add it using individual keys)
-        add("home_win", pred.home_win)
-        add("draw", pred.draw)
-        add("away_win", pred.away_win)
+        # 1x2 — real bookmaker price when this fixture's odds response quoted
+        # one, the model-derived estimate otherwise (see predictor._parse_odds).
+        add("home_win", pred.home_win, pred.home_market_odds)
+        add("draw", pred.draw, pred.draw_market_odds)
+        add("away_win", pred.away_win, pred.away_market_odds)
 
         m = pred.markets
 

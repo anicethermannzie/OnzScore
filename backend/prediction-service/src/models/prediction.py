@@ -35,6 +35,13 @@ class PredictionResult(BaseModel):
     draw: float = Field(..., ge=0, le=1)
     away_win: float = Field(..., ge=0, le=1)
 
+    # Real bookmaker decimal odds for the Match Winner market, when the
+    # fixture's odds response actually quoted all three outcomes. None means
+    # no real market price exists for this fixture, not that it is 0 or even.
+    home_market_odds: Optional[float] = None
+    draw_market_odds: Optional[float] = None
+    away_market_odds: Optional[float] = None
+
     prediction: Literal["HOME_WIN", "DRAW", "AWAY_WIN"]
     confidence: Literal["high", "medium", "low"]
 
@@ -298,6 +305,9 @@ class TicketLeg(BaseModel):
     selection: str
     probability: float = Field(..., ge=0, le=1)
     odds: float = Field(..., gt=1)
+    # "market" = odds is the real bookmaker price; "model" = derived from the
+    # predicted probability because no real price was available for this leg.
+    odds_source: Literal["market", "model"] = "model"
 
 
 class Ticket(BaseModel):

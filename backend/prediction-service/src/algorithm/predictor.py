@@ -48,31 +48,39 @@ def _softmax(x: np.ndarray) -> np.ndarray:
     return e_x / e_x.sum()
 
 
-def _parse_odds(odds_response: list[dict]) -> tuple[float, float, float]:
+def _parse_odds(
+    odds_response: list[dict],
+) -> tuple[float, float, float, float | None, float | None, float | None]:
     """
-    Convert bookmaker odds to implied probabilities (margin-removed).
+    Convert bookmaker odds to implied probabilities (margin-removed), and
+    separately surface the raw decimal prices themselves.
 
     Returns:
-        (home_prob, draw_prob, away_prob) normalised to sum to 1.
-        Falls back to (1/3, 1/3, 1/3) when odds are unavailable.
+        (home_prob, draw_prob, away_prob, home_odd, draw_odd, away_odd)
+        Probabilities fall back to (1/3, 1/3, 1/3) when odds are unavailable
+        — that neutral blend keeps the rest of the algorithm stable. The raw
+        odds are None in that case instead of a fabricated price: they feed
+        a ticket's displayed odds, which must be a real market price or
+        nothing, never the 2.0/3.0/2.0 placeholders used internally above.
     """
-    neutral = (1 / 3, 1 / 3, 1 / 3)
+    neutral_probs = (1 / 3, 1 / 3, 1 / 3)
+    no_odds = (None, None, None)
 
     try:
         if not odds_response:
-            return neutral
+            return (*neutral_probs, *no_odds)
 
         # Use first bookmaker's "Match Winner" market
         bookmakers = odds_response[0].get("bookmakers", odds_response[0:1])
         if not bookmakers:
-            return neutral
+            return (*neutral_probs, *no_odds)
 
         bets = bookmakers[0].get("bets", [])
         match_winner = next(
             (b for b in bets if b.get("name") == "Match Winner"), None
         )
         if not match_winner:
-            return neutral
+            return (*neutral_probs, *no_odds)
 
         values = {v["value"]: float(v["odd"]) for v in match_winner.get("values", [])}
         home_odd = values.get("Home", 2.0)
@@ -82,11 +90,18 @@ def _parse_odds(odds_response: list[dict]) -> tuple[float, float, float]:
         # Convert decimal odds to raw probabilities (1 / odd)
         home_p, draw_p, away_p = 1 / home_odd, 1 / draw_odd, 1 / away_odd
         total = home_p + draw_p + away_p  # > 1.0 due to bookmaker margin
+        probs = (home_p / total, draw_p / total, away_p / total)
 
-        return home_p / total, draw_p / total, away_p / total
+        # Only expose a price the bookmaker actually quoted for all three
+        # outcomes — a partial quote would otherwise mix a real price with
+        # the fallback defaults above under one "market odds" label.
+        has_full_quote = all(k in values for k in ("Home", "Draw", "Away"))
+        raw_odds = (home_odd, draw_odd, away_odd) if has_full_quote else no_odds
+
+        return (*probs, *raw_odds)
 
     except Exception:
-        return neutral
+        return (*neutral_probs, *no_odds)
 
 
 def _confidence(max_prob: float) -> str:
@@ -157,7 +172,9 @@ def predict(
     home_goals_score, away_goals_score = xg_to_scores(home_xg, away_xg)
 
     # ── 5. Odds-implied probabilities ─────────────────────────────────────────
-    home_odds_p, draw_odds_p, away_odds_p = _parse_odds(odds_response)
+    home_odds_p, draw_odds_p, away_odds_p, home_market_odds, draw_market_odds, away_market_odds = (
+        _parse_odds(odds_response)
+    )
 
     # ── 6. Weighted composite scores ──────────────────────────────────────────
     home_composite = (
@@ -202,6 +219,9 @@ def predict(
         home_win=home_win,
         draw=draw,
         away_win=away_win,
+        home_market_odds=home_market_odds,
+        draw_market_odds=draw_market_odds,
+        away_market_odds=away_market_odds,
         prediction=_prediction_label(home_win, draw, away_win),
         confidence=_confidence(max_prob),
         factors=PredictionFactors(
