@@ -166,6 +166,12 @@ export interface Prediction {
   home_win: number;
   draw: number;
   away_win: number;
+  /** Real bookmaker decimal odds for Match Winner, when the fixture's odds
+   *  response quoted all three outcomes. null means no real price exists —
+   *  never a stand-in for 0 or an even price. */
+  home_market_odds?: number | null;
+  draw_market_odds?: number | null;
+  away_market_odds?: number | null;
   prediction: 'HOME_WIN' | 'DRAW' | 'AWAY_WIN';
   confidence: 'high' | 'medium' | 'low';
   /** Withheld from free callers — the breakdown is a VIP entitlement. */
