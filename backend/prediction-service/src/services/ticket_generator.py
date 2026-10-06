@@ -203,6 +203,35 @@ _MARKET_GROUP: dict[str, str] = {
     "home_clean_sheet": "clean_sheet", "away_clean_sheet": "clean_sheet",
 }
 
+# Broader theme behind each market_group, for ticket-wide diversity. Several
+# distinct market_groups are really the same underlying read on a fixture
+# wearing a different label — e.g. a heavy favourite's handicap line and its
+# "Team Over 0.5 Goals" line both just say "this team dominates". Capping at
+# the market_group level alone let a ticket end up as 3 different-looking
+# legs that were all effectively the same bet on a lopsided fixture.
+_MARKET_FAMILY: dict[str, str] = {
+    "1x2": "result",
+    "double_chance": "result",
+    "halftime_result": "result",
+    "halftime_fulltime": "result",
+    "draw_no_bet": "result",
+    "over_under": "goals",
+    "btts": "goals",
+    "btts_result": "goals",
+    "btts_total_goals": "goals",
+    "correct_score": "goals",
+    "team_total_goals": "margin",
+    "handicap": "margin",
+    "win_both_halves": "margin",
+    "win_either_half": "margin",
+    "lead_at_anytime": "margin",
+    "clean_sheet": "defense",
+    "corners": "corners",
+    "win_from_behind": "comeback",
+}
+
+MAX_SAME_FAMILY: int = 2   # ticket-wide cap, coarser than MAX_SAME_MARKET
+
 
 # ── Odds calculation ──────────────────────────────────────────────────────────
 
@@ -222,7 +251,7 @@ def _prob_to_odds(probability: float) -> float:
 class _BetOption:
     __slots__ = (
         "fixture_id", "match", "league", "kickoff",
-        "market", "market_group", "selection", "probability", "odds", "odds_source",
+        "market", "market_group", "family", "selection", "probability", "odds", "odds_source",
     )
 
     def __init__(
@@ -274,6 +303,8 @@ class _BetOption:
             self.market_group = "lead_at_anytime"
         else:
             self.market_group = _MARKET_GROUP.get(market, market)
+
+        self.family = _MARKET_FAMILY.get(self.market_group, self.market_group)
 
     def to_leg(self) -> TicketLeg:
         return TicketLeg(
@@ -489,6 +520,9 @@ def _select_legs(
       - probability >= min_prob
       - max 1 leg per fixture
       - max MAX_SAME_MARKET legs of the same market group
+      - max MAX_SAME_FAMILY legs of the same broader theme (_MARKET_FAMILY) —
+        stops a ticket from reading as 3 different markets that are all,
+        underneath, the same "this team dominates" bet on a lopsided fixture
     """
     eligible = [o for o in options if o.probability >= min_prob]
 
@@ -499,6 +533,7 @@ def _select_legs(
     selected: list[_BetOption] = []
     used_fixtures: set[int] = set()
     group_counts: dict[str, int] = defaultdict(int)
+    family_counts: dict[str, int] = defaultdict(int)
     combined_odds = 1.0
 
     for opt in eligible:
@@ -510,10 +545,13 @@ def _select_legs(
             continue
         if group_counts[opt.market_group] >= MAX_SAME_MARKET:
             continue
+        if family_counts[opt.family] >= MAX_SAME_FAMILY:
+            continue
 
         selected.append(opt)
         used_fixtures.add(opt.fixture_id)
         group_counts[opt.market_group] += 1
+        family_counts[opt.family] += 1
         combined_odds *= opt.odds
 
     # Selection order above is "closest to the ideal per-leg price", which is
