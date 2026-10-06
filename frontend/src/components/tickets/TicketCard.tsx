@@ -1,10 +1,12 @@
 ﻿'use client';
 
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Clipboard, ClipboardCheck, Bookmark, Trash2, Share2 } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { ChevronDown, ChevronUp, Clipboard, ClipboardCheck, Bookmark, Trash2, Share2, Pencil } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TicketLeg } from './TicketLeg';
 import { ticketLabel } from '@/lib/tiers';
+import { useBetSlipStore } from '@/stores/betSlipStore';
 import type { Ticket, TicketTierKey } from '@/types';
 
 // ── Tier style map — one signal colour per confidence band, nothing decorative ─
@@ -76,6 +78,8 @@ interface TicketCardProps {
 export function TicketCard({ ticket, isSaved = false, onSave, defaultExpanded = false }: TicketCardProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [copied,   setCopied]   = useState(false);
+  const pathname = usePathname();
+  const loadTicketForEditing = useBetSlipStore((s) => s.loadTicketForEditing);
 
   const s = TIER_STYLES[ticket.tier] ?? TIER_STYLES.safe;
   const label = ticketLabel(ticket);
@@ -102,6 +106,16 @@ export function TicketCard({ ticket, isSaved = false, onSave, defaultExpanded = 
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // clipboard unavailable — silent fail
+    }
+  }
+
+  function handleEdit() {
+    loadTicketForEditing(ticket);
+    // On /picks the custom builder is already on the page (Section 2); on
+    // every other page the floating My Picks panel just opened instead, so
+    // there's nothing below to scroll to.
+    if (pathname === '/picks') {
+      document.getElementById('signal-set-builder')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
 
@@ -216,6 +230,15 @@ export function TicketCard({ ticket, isSaved = false, onSave, defaultExpanded = 
           </p>
 
           <div className="flex items-center gap-1.5">
+            {/* Edit */}
+            <button
+              onClick={handleEdit}
+              title="Edit this signal set"
+              className="flex items-center gap-1 text-xs px-2 py-1 rounded-sm border border-border hover:border-muted-foreground/40 bg-muted/30 hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors duration-150"
+            >
+              <Pencil className="h-3 w-3" /> Edit
+            </button>
+
             {/* Copy */}
             <button
               onClick={handleCopy}

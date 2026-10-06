@@ -29,6 +29,7 @@ interface BetSlipState {
   calculateRiskLevel: (combinedProbability: number) => TicketTierKey;
   formatTicketAsText: () => string;
   saveTicketToHistory: () => void;
+  loadTicketForEditing: (ticket: Ticket) => void;
 }
 
 export const useBetSlipStore = create<BetSlipState>((set, get) => ({
@@ -198,5 +199,22 @@ Built with Matchwise 🎯`;
     // re-renders the instant clearAll() runs above, which previously wiped
     // out any inline "saved" confirmation before the user could act on it.
     useToastStore.getState().showToast('Signal Set saved', '/profile', 'View in Profile');
+  },
+
+  // Seeds the editable builder from an AI-proposed or previously-saved
+  // ticket's own legs, replacing whatever was being built. "Edit" on a
+  // ticket card and the custom builder are two views onto this one store —
+  // this is what connects them, rather than them being disconnected systems.
+  loadTicketForEditing: (ticket) => {
+    const newSelections: BetSelection[] = ticket.legs.map((leg) => ({
+      id: `${leg.fixture_id}:${leg.market}`,
+      matchId: leg.fixture_id,
+      matchName: leg.match,
+      market: leg.market,
+      selection: leg.selection,
+      odds: leg.odds,
+    }));
+
+    set({ selections: newSelections, isExpanded: true });
   },
 }));

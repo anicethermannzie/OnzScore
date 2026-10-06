@@ -255,7 +255,7 @@ export default function PicksPage() {
         </section>
 
         {/* ── SECTION 2: Build Your Own Analysis ── */}
-        <section className="space-y-6 pt-8 border-t border-border">
+        <section id="signal-set-builder" className="space-y-6 pt-8 border-t border-border scroll-mt-20">
           <div className="space-y-1 border-b border-border pb-4">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
               <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" /> Build Your Signal Set

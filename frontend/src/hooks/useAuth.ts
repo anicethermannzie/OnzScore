@@ -11,12 +11,12 @@ export function useAuth() {
   const store  = useAuthStore();
   useEffect(() => { void useAuthStore.getState().initialize(); }, []);
 
-  // ── Login → redirect to homepage ─────────────────────────────────────────
+  // ── Login → redirect to Picks, where today's signal sets are waiting ─────
 
   const login = useCallback(
     async (email: string, password: string) => {
       await store.login(email, password);
-      router.push('/');
+      router.push('/picks');
     },
     [store, router]
   );
