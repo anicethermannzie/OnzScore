@@ -15,10 +15,10 @@ export const TIER_META: Record<TicketTierKey, {
   activeColor:  string;
   activeBorder: string;
 }> = {
-  ultra_safe: { label: TIER_LABELS.ultra_safe, range: '2-3 picks · highest confidence', dot: 'bg-up',            color: 'text-up',        emoji: '🟢', activeColor: 'bg-up/10',        activeBorder: 'border-b-2 border-up' },
-  safe:       { label: TIER_LABELS.safe, range: '4-5 picks · balanced', dot: 'bg-foreground/60', color: 'text-foreground', emoji: '🔵', activeColor: 'bg-muted',       activeBorder: 'border-b-2 border-foreground/40' },
-  moderate:   { label: TIER_LABELS.moderate, range: '6-7 picks · lower confidence', dot: 'bg-hold',          color: 'text-hold',      emoji: '🟡', activeColor: 'bg-hold/10',      activeBorder: 'border-b-2 border-hold' },
-  risky:      { label: TIER_LABELS.risky, range: '8-10 picks · lowest confidence', dot: 'bg-down',          color: 'text-down',      emoji: '🔴', activeColor: 'bg-down/10',      activeBorder: 'border-b-2 border-down' },
+  ultra_safe: { label: TIER_LABELS.ultra_safe, range: '~2x combined odds', dot: 'bg-up',            color: 'text-up',        emoji: '🟢', activeColor: 'bg-up/10',        activeBorder: 'border-b-2 border-up' },
+  safe:       { label: TIER_LABELS.safe, range: '~6x combined odds', dot: 'bg-foreground/60', color: 'text-foreground', emoji: '🔵', activeColor: 'bg-muted',       activeBorder: 'border-b-2 border-foreground/40' },
+  moderate:   { label: TIER_LABELS.moderate, range: '~12x combined odds', dot: 'bg-hold',          color: 'text-hold',      emoji: '🟡', activeColor: 'bg-hold/10',      activeBorder: 'border-b-2 border-hold' },
+  risky:      { label: TIER_LABELS.risky, range: '12x+ combined odds', dot: 'bg-down',          color: 'text-down',      emoji: '🔴', activeColor: 'bg-down/10',      activeBorder: 'border-b-2 border-down' },
 };
 
 interface TierSelectorProps {

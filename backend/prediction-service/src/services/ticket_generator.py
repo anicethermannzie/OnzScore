@@ -1,19 +1,31 @@
 """
 Ticket generator service.
 
-Builds 4 risk-tiered betting tickets (Ultra Safe / Safe / Moderate / Risky)
-from a list of fully-predicted fixtures.
+Builds 4 risk-tiered betting tickets (Steady / Balanced / Bold / Long Shot)
+from a list of fully-predicted fixtures, each aimed at a target combined-odds
+band (~2x / ~6x / ~12x / 12x+) rather than a fixed number of legs.
 
 Pipeline:
   1. Flatten all market probabilities from all fixtures into a flat list
      of "bet options", each with fixture_id, market, probability, odds.
   2. For each tier, filter options by minimum probability threshold.
-  3. Use a greedy selection:
-       - Sort by probability descending.
+  3. Use a greedy selection ordered by how close each option's odds are to
+     the per-leg price the tier would need, repeated across its expected
+     leg count, to land on its target — not raw probability order. A slate
+     dominated by one-sided fixtures produces hundreds of near-1.00-odds
+     "sure thing" legs (e.g. a 95% favorite's Over 0.5 Goals); sorting those
+     first starves the selection before it reaches odds that actually move
+     the combined price, so a "Steady ~2x" tier would need 9+ near-certainties
+     stacked together to get there at all — more legs than "steady" should
+     ever mean. Sorting toward the needed per-leg price instead reaches the
+     target in a believable number of legs, still gated by the tier's own
+     minimum probability floor so nothing reckless gets in.
        - Max 1 leg per fixture.
        - Max 2 legs of the same market type.
-       - Stop when target legs reached.
-  4. If a tier cannot be filled from real predictions, it is omitted.
+       - Stop once the combined odds crosses the tier's target band and the
+         minimum leg count is met, or at the tier's max leg count.
+  4. If a tier cannot reach its minimum leg count, or never reaches its
+     target odds band, from real predictions, it is omitted.
   5. Return Ticket objects ready for the API response.
 
 A ticket is a betting recommendation a customer may stake real money on, so
@@ -22,6 +34,7 @@ This generator previously padded short tiers from a hardcoded list of invented
 fixtures; returning fewer tickets is the only acceptable failure mode.
 """
 
+import math
 import uuid
 from collections import defaultdict
 from datetime import datetime
@@ -31,35 +44,50 @@ from src.models.prediction import FullPredictionResult, Ticket, TicketLeg, Ticke
 
 
 # ── Tier configuration ────────────────────────────────────────────────────────
+#
+# Each tier targets a combined-odds BAND, not a fixed leg count — Steady aims
+# near 2x, Balanced near 6x, Bold near 12x, Long Shot above that. Legs are
+# stacked safest-first (see _select_legs) until the combined price crosses
+# into the band; how many real legs that takes varies day to day with
+# whatever fixtures and probabilities actually exist. target_odds is
+# (min, max); max is None for Long Shot, which has no ceiling.
 
 TIER_CONFIG: dict[str, dict] = {
     TicketTier.ULTRA_SAFE: {
-        "name": "Ultra Safe",
+        "name": "Steady",
         "emoji": "🟢",
-        "legs": (2, 3),
-        "min_probability": 0.82,
-        "description": "Very high probability, low risk",
+        "target_odds": (1.6, 3.0),
+        "min_legs": 1,
+        "max_legs": 4,
+        "min_probability": 0.60,
+        "description": "Aims for roughly 2x combined odds from the safest available picks",
     },
     TicketTier.SAFE: {
-        "name": "Safe",
+        "name": "Balanced",
         "emoji": "🔵",
-        "legs": (4, 5),
-        "min_probability": 0.68,
-        "description": "Good probability with decent returns",
+        "target_odds": (4.0, 8.0),
+        "min_legs": 2,
+        "max_legs": 6,
+        "min_probability": 0.45,
+        "description": "Aims for roughly 6x combined odds",
     },
     TicketTier.MODERATE: {
-        "name": "Moderate",
+        "name": "Bold",
         "emoji": "🟡",
-        "legs": (6, 7),
-        "min_probability": 0.55,
-        "description": "Balanced risk and reward",
+        "target_odds": (9.0, 15.0),
+        "min_legs": 3,
+        "max_legs": 8,
+        "min_probability": 0.30,
+        "description": "Aims for roughly 12x combined odds",
     },
     TicketTier.RISKY: {
-        "name": "Risky",
+        "name": "Long Shot",
         "emoji": "🔴",
-        "legs": (8, 10),
-        "min_probability": 0.40,
-        "description": "High risk, high reward",
+        "target_odds": (15.0, None),
+        "min_legs": 4,
+        "max_legs": 10,
+        "min_probability": 0.15,
+        "description": "Aims for more than 12x combined odds",
     },
 }
 
@@ -436,27 +464,47 @@ def _flatten(predictions: list[FullPredictionResult]) -> list[_BetOption]:
 def _select_legs(
     options: list[_BetOption],
     min_prob: float,
+    target_min_odds: float,
     min_legs: int,
     max_legs: int,
 ) -> list[_BetOption]:
     """
-    Greedily select legs for one ticket tier.
+    Greedily build one ticket toward a target combined-odds band.
+
+    Candidates are ordered by how close their own odds are to the per-leg
+    price this tier needs — target_min_odds taken to the power of
+    1/avg_legs — not by raw probability. Sorting safest-first instead
+    exhausts the pool of near-certain, low-information legs (a big
+    favourite's "Over 0.5 Goals" at odds 1.02) long before reaching
+    anything that actually moves the combined price, which on a slate full
+    of one-sided fixtures means never reaching the target within a leg
+    count anyone would call "Steady". Ties go to the safer option.
+
+    Selection stops once the combined odds has crossed target_min_odds AND
+    min_legs is met, or once max_legs is hit, whichever comes first. The
+    caller checks afterward whether the target was actually reached; this
+    function only stops early, it never pads to force a number.
 
     Rules:
       - probability >= min_prob
       - max 1 leg per fixture
       - max MAX_SAME_MARKET legs of the same market group
-      - stop at max_legs
     """
     eligible = [o for o in options if o.probability >= min_prob]
-    eligible.sort(key=lambda x: x.probability, reverse=True)
+
+    avg_legs = (min_legs + max_legs) / 2
+    ideal_leg_odds = target_min_odds ** (1 / avg_legs)
+    eligible.sort(key=lambda o: (abs(math.log(o.odds) - math.log(ideal_leg_odds)), -o.probability))
 
     selected: list[_BetOption] = []
     used_fixtures: set[int] = set()
     group_counts: dict[str, int] = defaultdict(int)
+    combined_odds = 1.0
 
     for opt in eligible:
         if len(selected) >= max_legs:
+            break
+        if combined_odds >= target_min_odds and len(selected) >= min_legs:
             break
         if opt.fixture_id in used_fixtures:
             continue
@@ -466,7 +514,11 @@ def _select_legs(
         selected.append(opt)
         used_fixtures.add(opt.fixture_id)
         group_counts[opt.market_group] += 1
+        combined_odds *= opt.odds
 
+    # Selection order above is "closest to the ideal per-leg price", which is
+    # meaningless to a reader; display most-confident-first instead.
+    selected.sort(key=lambda o: o.probability, reverse=True)
     return selected
 
 
@@ -516,20 +568,19 @@ class TicketGenerator:
         config: dict,
         all_options: list[_BetOption],
     ) -> Optional[Ticket]:
-        min_legs, max_legs = config["legs"]
+        min_legs, max_legs = config["min_legs"], config["max_legs"]
         min_prob = config["min_probability"]
+        target_min_odds, _target_max_odds = config["target_odds"]
 
-        # Select real legs
-        selected = _select_legs(all_options, min_prob, min_legs, max_legs)
+        # Select real legs, stacked toward the tier's target odds band
+        selected = _select_legs(all_options, min_prob, target_min_odds, min_legs, max_legs)
 
-        # A tier that cannot reach its minimum leg count from real predictions is
-        # not offered. Padding it with invented fixtures would put a bet the
-        # customer cannot win in front of them.
+        # A tier that cannot reach its minimum leg count, or whose legs never
+        # reach the target odds band, from real predictions is not offered.
+        # Padding it with invented fixtures would put a bet the customer
+        # cannot win in front of them.
         if len(selected) < min_legs:
             return None
-
-        # Final cap at max_legs
-        selected = selected[:max_legs]
 
         # Compute combined statistics
         combined_odds = 1.0
@@ -540,6 +591,9 @@ class TicketGenerator:
 
         combined_odds = round(combined_odds, 2)
         combined_prob = round(combined_prob, 4)
+
+        if combined_odds < target_min_odds:
+            return None
 
         return Ticket(
             id=str(uuid.uuid4()),
