@@ -311,13 +311,26 @@ async def predict_fixture_with_markets(fixture_id: int) -> FullPredictionResult:
         raise
 
 
+def _extract_date_fixtures(envelope: dict) -> list[dict]:
+    """
+    match-service's GET /matches/date/:date groups fixtures as
+    {success, club: [...], international: [...]} (see matchController
+    .getMatchesByDate) — a different shape from the raw API-Football
+    envelope ({response: [...]}) that single-fixture lookups return.
+    Reading "response" here always silently returned [], which is why
+    predict_fixtures_by_date/predict_league_fixtures/generate_today_tickets
+    produced zero results regardless of how many real fixtures existed.
+    """
+    return [*envelope.get("club", []), *envelope.get("international", [])]
+
+
 async def predict_fixtures_by_date(date: str) -> list[PredictionResult]:
     """
     Return predictions for all fixtures on a given date (YYYY-MM-DD).
     Fixtures that fail individually are skipped (logged, not raised).
     """
     envelope = await match_data_service.get_fixtures_by_date(date)
-    fixtures: list[dict] = envelope.get("response", [])
+    fixtures = _extract_date_fixtures(envelope)
 
     return await _gather_predictions(fixtures, predict_fixture)
 
@@ -331,7 +344,7 @@ async def predict_league_fixtures(league_id: int) -> list[PredictionResult]:
     envelope = await match_data_service.get_fixtures_by_date(today)
 
     fixtures: list[dict] = [
-        fx for fx in envelope.get("response", [])
+        fx for fx in _extract_date_fixtures(envelope)
         if fx.get("league", {}).get("id") == league_id
     ]
 
@@ -358,7 +371,7 @@ async def generate_today_tickets() -> list[Ticket]:
         logger.warning("match-service unavailable — no tickets can be generated")
         return []
 
-    fixtures: list[dict] = envelope.get("response", [])
+    fixtures = _extract_date_fixtures(envelope)
     full_predictions = await _gather_predictions(fixtures, predict_fixture_with_markets)
 
     tickets = ticket_generator.generate_daily_tickets(full_predictions)
