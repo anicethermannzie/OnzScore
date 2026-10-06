@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Clipboard, ClipboardCheck, Bookmark, BookmarkCheck, Share2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Clipboard, ClipboardCheck, Bookmark, Trash2, Share2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TicketLeg } from './TicketLeg';
 import { ticketLabel } from '@/lib/tiers';
@@ -233,20 +233,20 @@ export function TicketCard({ ticket, isSaved = false, onSave, defaultExpanded = 
               }
             </button>
 
-            {/* Save */}
+            {/* Save / Remove */}
             {onSave && (
               <button
                 onClick={() => onSave(ticket.id)}
-                title={isSaved ? 'Unsave signal set' : 'Save signal set'}
+                title={isSaved ? 'Remove from saved signal sets' : 'Save signal set'}
                 className={cn(
                   'flex items-center gap-1 text-xs px-2 py-1 rounded-sm border transition-colors duration-150',
                   isSaved
-                    ? cn(s.badgeBg, 'border-current')
+                    ? 'border-down/30 bg-down/10 text-down hover:bg-down/20'
                     : 'border-border hover:border-muted-foreground/40 bg-muted/30 hover:bg-muted/60 text-muted-foreground hover:text-foreground'
                 )}
               >
                 {isSaved
-                  ? <><BookmarkCheck className="h-3 w-3" /> Saved</>
+                  ? <><Trash2 className="h-3 w-3" /> Remove</>
                   : <><Bookmark className="h-3 w-3" /> Save</>
                 }
               </button>
