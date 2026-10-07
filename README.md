@@ -1,4 +1,4 @@
-# BetAction
+# MatchWise
 
 BetAction is a full-stack football prediction application built as a microservices monorepo. It combines live match data from API-Football with weighted prediction analyzers, risk-tiered betting tickets, and real-time match notifications.
 
