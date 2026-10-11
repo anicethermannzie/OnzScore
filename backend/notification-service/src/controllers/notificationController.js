@@ -39,16 +39,13 @@ async function sendMatchEvent(req, res) {
   try {
     const payload = { matchId, ...data };
 
-    emitToMatchRoom(req.io, matchId, type, payload);
-
-    if (leagueId) {
-      emitToLeagueRoom(req.io, leagueId, type, payload);
-    }
-
-    // prediction:updated also targets the predictions room
-    if (type === SERVER_EVENTS.PREDICTION_UPDATED) {
-      emitToPredictionsRoom(req.io, matchId, type, payload);
-    }
+    // Concurrent fanout lets session validation coalesce checks across rooms.
+    await Promise.all([
+      emitToMatchRoom(req.io, matchId, type, payload),
+      ...(leagueId ? [emitToLeagueRoom(req.io, leagueId, type, payload)] : []),
+      ...(type === SERVER_EVENTS.PREDICTION_UPDATED
+        ? [emitToPredictionsRoom(req.io, matchId, type, payload)] : []),
+    ]);
 
     logger.info('Match event sent via REST', { type, matchId, leagueId });
 

@@ -44,7 +44,7 @@ const io = new Server(httpServer, {
   // Maximum number of reconnection retries on the client side (advisory)
   connectionStateRecovery: {
     maxDisconnectionDuration: 2 * 60 * 1000, // 2 minutes
-    skipMiddlewares: true,
+    skipMiddlewares: false,
   },
 });
 

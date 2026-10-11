@@ -18,9 +18,11 @@ class Settings(BaseSettings):
     max_concurrent_predictions: int = 8
 
     # ── Auth ─────────────────────────────────────────────────────────────────
-    # Shared with auth-service. Used to verify access tokens locally and read the
-    # plan claim; without it every caller is treated as anonymous/free.
+    # Verify access tokens locally before checking authoritative session state.
     jwt_access_secret: str = ""
+    auth_service_url: str = "http://localhost:3001"
+    internal_api_key: str = ""
+    session_validation_timeout: float = 2.0
 
     # ── Redis ────────────────────────────────────────────────────────────────
     redis_host: str = "localhost"

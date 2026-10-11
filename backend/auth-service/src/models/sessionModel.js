@@ -1,5 +1,5 @@
 const { randomBytes, randomUUID, createHash } = require('crypto');
-const { pool } = require('../config/database');
+const { pool, sessionPool } = require('../config/database');
 const hash = token => createHash('sha256').update(token).digest('hex');
 const newToken = () => randomBytes(32).toString('hex');
 // Schema lives in migrations/002_create_sessions.sql — see config/migrate.js.
@@ -55,4 +55,16 @@ async function active(id) {
   const { rows } = await pool.query('SELECT id FROM auth_sessions WHERE id=$1 AND revoked=FALSE AND expires_at>NOW()', [id]);
   return rows.length > 0;
 }
-module.exports = { create, resolve, revoke, revokeAllForUser, active };
+// One query for a batch of already signature-verified token claims. Bind the
+// session to its user and require the user to still exist, even without cascades.
+async function activeForClaims(claims) {
+  if (!claims.length) return [];
+  const { rows } = await sessionPool.query(`SELECT s.id, s.user_id FROM auth_sessions s
+    JOIN users u ON u.id=s.user_id
+    JOIN unnest($1::uuid[], $2::integer[]) AS requested(id,user_id)
+      ON requested.id=s.id AND requested.user_id=s.user_id
+    WHERE s.revoked=FALSE AND s.expires_at>NOW()`,
+  [claims.map(c => c.sid), claims.map(c => c.id)]);
+  return rows;
+}
+module.exports = { create, resolve, revoke, revokeAllForUser, active, activeForClaims };

@@ -4,7 +4,7 @@ Access-token verification and plan resolution.
 This service holds the data customers pay for, so entitlement is decided here —
 not in nginx (which cannot see trial expiry) and not in the frontend (which the
 customer controls). The token is verified locally with the shared access secret:
-no network hop to auth-service, and a plan change propagates within the token's
+auth-service also verifies live session state. A plan change propagates within the token's
 15-minute lifetime.
 
 Claim contract — mirrors auth-service/src/utils/entitlements.js:
@@ -21,6 +21,7 @@ import jwt
 from fastapi import Header, HTTPException
 
 from src.config.settings import settings
+from src.services.session_validation import validate_session
 
 logger = logging.getLogger(__name__)
 
@@ -88,18 +89,22 @@ async def get_viewer(authorization: Optional[str] = Header(None)) -> Viewer:
         raise HTTPException(status_code=401, detail="Malformed Authorization header")
 
     if not settings.jwt_access_secret:
-        # Fail closed: without the secret no token can be trusted, so treat the
-        # caller as anonymous rather than honouring unverified claims.
+        # A supplied credential cannot be authenticated without the secret.
         logger.error("JWT_ACCESS_SECRET is not configured — refusing to trust access tokens")
-        return ANONYMOUS
+        raise HTTPException(status_code=503, detail="Authentication service unavailable")
 
     try:
-        claims = jwt.decode(token, settings.jwt_access_secret, algorithms=["HS256"])
+        claims = jwt.decode(token, settings.jwt_access_secret, algorithms=["HS256"],
+                            options={"require": ["exp", "sid", "id"]})
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Access token has expired")
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid access token")
 
+    await validate_session(token)
+    # Introspection may have taken us across the JWT's expiration boundary.
+    if claims["exp"] <= datetime.now(timezone.utc).timestamp():
+        raise HTTPException(status_code=401, detail="Access token has expired")
     return Viewer(
         user_id=claims.get("id"),
         plan=resolve_plan(claims),

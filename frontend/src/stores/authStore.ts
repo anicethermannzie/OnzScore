@@ -68,7 +68,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     catch (err) { const error = message(err, 'Could not reset your password. Please try again.'); set({ error }); throw new Error(error); }
     finally { set({ isLoading: false }); }
   },
-  refreshAccessToken: async () => { const { data } = await authApi.refreshToken(); get().setAuth(data.user, data.accessToken); },
+  refreshAccessToken: async () => {
+    const { data } = await authApi.refreshToken();
+    // A logout may clear credentials between refresh publication and this
+    // continuation. Do not republish a response from the previous identity.
+    if (authTokens.getAccess() === data.accessToken) get().setAuth(data.user, data.accessToken);
+  },
   initialize: () => {
     if (!initialization) initialization = (async () => {
       try { localStorage.removeItem('betaction-auth'); } catch { /* Storage may be disabled. */ }

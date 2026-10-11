@@ -1,8 +1,38 @@
 'use strict';
 
 const jwt = require('jsonwebtoken');
-const { CLIENT_EVENTS, ROOMS } = require('./notificationTypes');
+const { randomInt } = require('crypto');
+const { CLIENT_EVENTS, SERVER_EVENTS, ROOMS } = require('./notificationTypes');
 const logger = require('../utils/logger');
+const { validateSession } = require('./sessionValidation');
+
+function verifyAccess(token) {
+  try {
+    const user = jwt.verify(token, process.env.JWT_ACCESS_SECRET, { algorithms: ['HS256'] });
+    if (!user.sid || !Number.isInteger(user.id) || !Number.isFinite(user.exp)) return null;
+    return user;
+  } catch { return null; }
+}
+
+function removeAccess(socket) {
+  socket.user = null;
+  socket.authInvalid = true;
+  // Server disconnects are not recoverable; rooms and stored state are removed.
+  socket.disconnect(true);
+}
+
+async function authorizeSocket(socket) {
+  if (socket.authInvalid || !verifyAccess(socket.accessToken)) {
+    if (socket.accessToken) removeAccess(socket);
+    return false;
+  }
+  const active = await validateSession(socket.accessToken);
+  if (!active || socket.authInvalid || !verifyAccess(socket.accessToken)) {
+    removeAccess(socket);
+    return false;
+  }
+  return true;
+}
 
 // ── JWT authentication middleware ─────────────────────────────────────────────
 
@@ -17,25 +47,27 @@ const logger = require('../utils/logger');
  * (they can still receive match events). Authenticated clients get a `socket.user`
  * object attached, which can be used for future write-protected features.
  */
-function authMiddleware(socket, next) {
+async function authMiddleware(socket, next) {
   const token =
     socket.handshake.auth?.token ||
     socket.handshake.headers?.authorization?.replace(/^Bearer\s+/i, '');
 
   if (!token) {
     socket.user = null; // anonymous — read-only
+    // Recovery may have restored rooms from a previously authenticated socket.
+    for (const room of socket.rooms) {
+      if (room.startsWith('predictions:')) socket.leave(room);
+    }
     return next();
   }
 
-  try {
-    socket.user = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
-    logger.debug('Socket authenticated', { socketId: socket.id, userId: socket.user.id });
-  } catch (err) {
-    // Expired or invalid token — still allow connection as anonymous
-    socket.user = null;
-    logger.warn('Socket JWT verification failed', { socketId: socket.id, error: err.message });
+  const user = verifyAccess(token);
+  if (!user || !await validateSession(token) || !verifyAccess(token)) {
+    return next(new Error('Authentication unavailable or invalid'));
   }
-
+  socket.user = user;
+  socket.accessToken = token;
+  socket.authInvalid = false;
   next();
 }
 
@@ -100,10 +132,10 @@ function registerClientEvents(socket, io) {
   // Prediction updates are paid content. HTTP entitlement is enforced in
   // prediction-service, so admitting anonymous sockets to this room would leave
   // the realtime channel as an open side door to the same data.
-  socket.on(CLIENT_EVENTS.SUBSCRIBE_PREDICTIONS, ({ matchId } = {}) => {
+  socket.on(CLIENT_EVENTS.SUBSCRIBE_PREDICTIONS, async ({ matchId } = {}) => {
     if (!matchId) return;
 
-    if (!socket.user) {
+    if (!socket.user || !await authorizeSocket(socket) || !socket.connected) {
       logger.warn('Rejected prediction subscription from unauthenticated socket', {
         socketId: socket.id,
         matchId,
@@ -139,6 +171,21 @@ function registerClientEvents(socket, io) {
 function initSocketService(io) {
   io.use(authMiddleware);
 
+  // Idle sockets must also lose authentication, even when no events are sent.
+  // Stagger idle checks across the existing five-second window. Independent
+  // per-socket guards avoid duplicate sweep work while the bounded queue drains.
+  const sweep = setInterval(() => {
+    const now = Date.now();
+    for (const socket of io.sockets.sockets.values()) {
+      if (!socket.accessToken || socket.sessionCheckRunning || socket.sessionCheckDue > now) continue;
+      socket.sessionCheckRunning = true;
+      socket.sessionCheckDue = now + 4500 + randomInt(251);
+      void authorizeSocket(socket).finally(() => { socket.sessionCheckRunning = false; });
+    }
+  }, 250);
+  sweep.unref();
+  io.httpServer?.once('close', () => clearInterval(sweep));
+
   io.on('connection', (socket) => {
     logger.info('Client connected', {
       socketId: socket.id,
@@ -148,6 +195,13 @@ function initSocketService(io) {
     });
 
     registerClientEvents(socket, io);
+    if (socket.user) {
+      socket.sessionCheckDue = Date.now() + randomInt(4751);
+      const expiration = setTimeout(() => removeAccess(socket),
+        Math.max(0, socket.user.exp * 1000 - Date.now()));
+      expiration.unref();
+      socket.once('disconnect', () => clearTimeout(expiration));
+    }
   });
 
   logger.info('Socket.io service initialised');
@@ -156,15 +210,33 @@ function initSocketService(io) {
 // ── Emit helpers (used by other services) ────────────────────────────────────
 
 function emitToMatchRoom(io, matchId, event, data) {
+  if (event === SERVER_EVENTS.PREDICTION_UPDATED) {
+    return emitProtected(io, ROOMS.match(matchId), event, data);
+  }
   io.to(ROOMS.match(matchId)).emit(event, data);
 }
 
 function emitToLeagueRoom(io, leagueId, event, data) {
+  if (event === SERVER_EVENTS.PREDICTION_UPDATED) {
+    return emitProtected(io, ROOMS.league(leagueId), event, data);
+  }
   io.to(ROOMS.league(leagueId)).emit(event, data);
 }
 
+async function emitProtected(io, room, event, data) {
+  const ids = [...(io.sockets.adapter.rooms.get(room) || [])];
+  await Promise.all(ids.map(async id => {
+    const socket = io.sockets.sockets.get(id);
+    if (socket && socket.user && await authorizeSocket(socket) && socket.connected && socket.rooms.has(room)) {
+      // Volatile packets are excluded from Socket.IO's recovery buffer. Replaying
+      // a previously authorized prediction after revocation would bypass checks.
+      socket.volatile.emit(event, data);
+    }
+  }));
+}
+
 function emitToPredictionsRoom(io, matchId, event, data) {
-  io.to(ROOMS.predictions(matchId)).emit(event, data);
+  return emitProtected(io, ROOMS.predictions(matchId), event, data);
 }
 
 // ── Stats helper ──────────────────────────────────────────────────────────────

@@ -27,6 +27,11 @@ app.use(cors({
   credentials: true,
 }));
 
+// Service-authenticated introspection has separate admission and database
+// limits. Do not put server-to-server checks in the client-IP limiter:
+// every connected socket would otherwise share and exhaust the same bucket.
+app.use('/internal', require('./routes/sessionStatusRoutes'));
+
 // ── Rate limiting ────────────────────────────────────────────────────────────
 // Baseline for the whole service, per client IP.
 const limiter = rateLimit({

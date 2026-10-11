@@ -8,9 +8,12 @@ const authClient = axios.create({ baseURL: '/api', withCredentials: true, timeou
 let refreshing: Promise<AxiosResponse<{ user: User; accessToken: string }>> | null = null;
 function refreshSession() {
   if (!refreshing) {
+    const version = authTokens.getVersion();
     const refresh = async () => {
       const response = await authClient.post<{ user: User; accessToken: string }>('/auth/refresh-token');
-      authTokens.setAccess(response.data.accessToken);
+      // Logout/identity changes invalidate outstanding refresh responses.
+      if (authTokens.getVersion() !== version) throw new Error('Authentication changed during refresh');
+      authTokens.setAccess(response.data.accessToken, 'refresh');
       return response;
     };
     refreshing = (async () => {
@@ -31,12 +34,13 @@ function attachAccessToken(config: InternalAxiosRequestConfig) {
 async function retryAfterRefresh(err: AxiosError & { config?: { _retry?: boolean } }, client: AxiosInstance) {
   if (!err.config || err.response?.status !== 401 || err.config._retry || typeof window === 'undefined') throw err;
   err.config._retry = true;
+  const version = authTokens.getVersion();
   try {
     const { data } = await refreshSession();
     err.config.headers.Authorization = `Bearer ${data.accessToken}`;
     return client(err.config);
   } catch (error) {
-    authTokens.clear();
+    if (authTokens.getVersion() === version) authTokens.clear();
     throw error;
   }
 }

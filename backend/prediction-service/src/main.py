@@ -10,6 +10,7 @@ from src.config.redis_client import init_redis, close_redis
 from src.config.settings import settings
 from src.routers.prediction_router import router as prediction_router
 from src.services.match_data_service import match_data_service
+from src.services.session_validation import close_client as close_session_client
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 # Replaces bare print() calls: levels, timestamps and module names, on stdout
@@ -51,11 +52,11 @@ async def lifespan(app: FastAPI):
     await init_redis()
 
     if not settings.jwt_access_secret:
-        # Without the shared secret every caller resolves to anonymous/free, so
-        # paying customers would silently receive the free response.
+        # Supplied credentials fail closed with 503 without the shared secret.
+        # Requests without authentication retain public/free access.
         logger.error(
-            "JWT_ACCESS_SECRET is not set — all callers will be treated as anonymous "
-            "and entitlement checks cannot honour a paid plan"
+            "JWT_ACCESS_SECRET is not set — authenticated requests will be rejected "
+            "with 503; anonymous public/free access remains available"
         )
 
     if settings.enable_prediction_warmup:
@@ -78,6 +79,7 @@ async def lifespan(app: FastAPI):
     if scheduler.running:
         scheduler.shutdown(wait=False)
     await match_data_service.aclose()
+    await close_session_client()
     await close_redis()
     logger.info("Shutdown complete")
 
