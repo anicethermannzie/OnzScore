@@ -53,6 +53,9 @@ from src.services.entitlements import (
     limit_markets,
     limit_prediction,
     limit_tickets,
+    limit_smart_picks,
+    limit_top_vs_bottom,
+    limit_odds_anomaly,
 )
 from src.services.match_data_service import MatchServiceError
 from src.services.prediction_service import (
@@ -303,15 +306,16 @@ async def _smart_picks_for_date(date: str, min_odds: float, max_odds: float, lim
         raise HTTPException(status_code=503, detail="Match data is temporarily unavailable. Please try again shortly.")
 
     interesting = flt.filter_interesting_matches(candidates)[: max(1, limit)]
+    shaped, limited = limit_smart_picks(interesting, viewer.plan)
 
     return SmartPicksListResponse(
         count=len(interesting),
         date=date,
         filters={"min_odds": lo, "max_odds": hi, "limit": limit},
-        data=interesting,
+        data=shaped,
         disclaimer=DISCLAIMER,
         plan=viewer.plan,
-        limited=False,  # smart-picks is not gated by plan today; see below
+        limited=limited,
     )
 
 
@@ -322,8 +326,9 @@ async def _smart_picks_for_date(date: str, min_odds: float, max_odds: float, lim
     description=(
         "Runs the expert decision tree over today's matches and returns the most "
         "interesting ones, ranked by confidence score, each with a recommended "
-        "market and a side-by-side view of 7 candidate markets. Additive — does "
-        "not replace the ticket generator."
+        "market and a side-by-side view of 7 candidate markets for VIP. Free "
+        "callers receive match identities and the selection flag only. "
+        "Additive — does not replace the ticket generator."
     ),
 )
 async def get_smart_picks_today(
@@ -400,7 +405,7 @@ async def get_deep_analysis(
     description=(
         "Returns priority-ordered smart market recommendations when the fixture "
         "pits a top-3 side against a relegation-zone side. 404 if it is not a "
-        "top-vs-bottom scenario."
+        "top-vs-bottom scenario. Free callers receive only the scenario flag."
     ),
     responses={
         404: {"model": ErrorResponse, "description": "Not a top-vs-bottom fixture"},
@@ -422,10 +427,11 @@ async def get_top_vs_bottom(
     result = deep_analysis_service.top_vs_bottom.analyze(match_data)
     if not result.get("is_top_vs_bottom"):
         raise HTTPException(status_code=404, detail="This match is not a top-vs-bottom scenario.")
+    shaped, limited = limit_top_vs_bottom(result, viewer.plan)
 
     return TopVsBottomResponse(
-        fixture_id=fixture_id, data=result, disclaimer=DISCLAIMER,
-        plan=viewer.plan, limited=False,
+        fixture_id=fixture_id, data=shaped, disclaimer=DISCLAIMER,
+        plan=viewer.plan, limited=limited,
     )
 
 
@@ -438,7 +444,8 @@ async def get_top_vs_bottom(
     description=(
         "Converts 1x2 odds to margin-free implied probabilities, identifies the "
         "favourite and flags anomalies (favourite priced too high, no clear "
-        "favourite, draw unusually likely)."
+        "favourite, draw unusually likely). Free callers receive only the anomaly "
+        "and insufficient-data flags; detailed analysis is VIP."
     ),
     responses={
         404: {"model": ErrorResponse, "description": "Fixture not found"},
@@ -458,9 +465,10 @@ async def get_odds_anomaly(
         raise HTTPException(status_code=404, detail="Fixture not found")
 
     result = deep_analysis_service.odds_analyzer.analyze(match_data)
+    shaped, limited = limit_odds_anomaly(result, viewer.plan)
     return OddsAnomalyResponse(
-        fixture_id=fixture_id, data=result, disclaimer=DISCLAIMER,
-        plan=viewer.plan, limited=False,
+        fixture_id=fixture_id, data=shaped, disclaimer=DISCLAIMER,
+        plan=viewer.plan, limited=limited,
     )
 
 

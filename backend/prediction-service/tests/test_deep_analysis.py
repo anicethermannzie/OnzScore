@@ -176,7 +176,7 @@ def test_build_match_data_has_no_mock_fallback():
 
     with pytest.raises(ValueError):
         import asyncio
-        asyncio.get_event_loop().run_until_complete(
+        asyncio.run(
             deep_analysis_service.build_match_data(900001, svc)
         )
     svc.get_fixture.assert_awaited_once_with(900001)
@@ -291,7 +291,8 @@ def test_endpoint_smart_picks_today():
     assert body["count"] >= 1
     ids = [p["fixture_id"] for p in body["data"]]
     assert 900004 not in ids            # filtered out
-    assert body["data"][0]["smart_analysis"]["confidence_score"] >= body["data"][-1]["smart_analysis"]["confidence_score"]
+    assert body["limited"] is True
+    assert body["data"][0]["smart_analysis"] == {"is_interesting": True}
 
 
 def test_endpoint_smart_picks_by_date_bad_format():

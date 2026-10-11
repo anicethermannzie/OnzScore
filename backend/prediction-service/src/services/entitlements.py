@@ -16,6 +16,38 @@ Limits (free tier):
 """
 
 from src.models.prediction import FullPredictionResult, MarketsResult, PredictionResult, Ticket
+from src.models.deep_analysis import (
+    OddsAnomalyPayload, OddsAnomalyPreview, SmartPickPreview, SmartPickResponse,
+    TopVsBottomPayload, TopVsBottomPreview,
+)
+
+
+def limit_smart_picks(picks: list[dict], plan: str) -> tuple[list[SmartPickPreview | SmartPickResponse], bool]:
+    """Keep VIP's dynamic payload; publish only typed identities/flags to free."""
+    if plan == "vip":
+        return [SmartPickResponse.model_validate(pick) for pick in picks], False
+    return [SmartPickPreview.model_validate({
+        "fixture_id": pick.get("fixture_id"),
+        "home_team": pick.get("home_team"),
+        "away_team": pick.get("away_team"),
+        "league": pick.get("league"),
+        "smart_analysis": {"is_interesting": pick["smart_analysis"]["is_interesting"]},
+    }) for pick in picks], True
+
+
+def limit_top_vs_bottom(analysis: dict, plan: str) -> tuple[TopVsBottomPreview | TopVsBottomPayload, bool]:
+    if plan == "vip":
+        return TopVsBottomPayload.model_validate(analysis), False
+    return TopVsBottomPreview.model_validate(analysis), True
+
+
+def limit_odds_anomaly(analysis: dict, plan: str) -> tuple[OddsAnomalyPreview | OddsAnomalyPayload, bool]:
+    if plan == "vip":
+        return OddsAnomalyPayload.model_validate(analysis), False
+    return OddsAnomalyPreview.model_validate({
+        "anomaly_detected": analysis.get("anomaly_detected", False),
+        "insufficient_data": analysis.get("insufficient_data", False),
+    }), True
 
 # The six markets a free caller can see. These are the mainstream ones — the
 # value of VIP is the long tail (handicaps, halftime combos, SGP-style combos).
