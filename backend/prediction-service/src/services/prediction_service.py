@@ -21,7 +21,7 @@ import logging
 from datetime import datetime
 
 from src.algorithm.predictor import predict, predict_with_markets
-from src.config.redis_client import get_redis
+from src.config.redis_client import get_redis, note_redis_failure
 from src.config.settings import settings
 from src.models.prediction import FullPredictionResult, PredictionResult, Ticket
 from src.services.match_data_service import MatchDataService, MatchServiceError, match_data_service
@@ -51,8 +51,8 @@ async def _read_cache(fixture_id: int) -> PredictionResult | None:
             result = PredictionResult.model_validate_json(raw)
             result.cached = True
             return result
-    except Exception:
-        pass
+    except Exception as exc:
+        note_redis_failure(exc, "prediction cache read")
     return None
 
 
@@ -74,8 +74,8 @@ async def _read_markets_cache(fixture_id: int) -> FullPredictionResult | None:
             result = FullPredictionResult.model_validate_json(raw)
             result.cached = True
             return result
-    except Exception:
-        pass
+    except Exception as exc:
+        note_redis_failure(exc, "markets cache read")
     return None
 
 
@@ -96,8 +96,8 @@ async def _read_tickets_cache(date: str) -> list[Ticket] | None:
         if raw:
             data = json.loads(raw)
             return [Ticket.model_validate(t) for t in data]
-    except Exception:
-        pass
+    except Exception as exc:
+        note_redis_failure(exc, "tickets cache read")
     return None
 
 

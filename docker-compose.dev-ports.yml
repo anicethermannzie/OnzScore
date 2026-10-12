@@ -18,7 +18,7 @@ services:
 
   redis:
     ports:
-      - "127.0.0.1:6379:6379"   # redis-cli
+      - "127.0.0.1:6379:6379"   # redis-cli (authentication is required: see README, "Redis authentication")
 
   match-service:
     ports:

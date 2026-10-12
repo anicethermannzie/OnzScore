@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     redis_host: str = "localhost"
     redis_port: int = 6379
     redis_password: str = ""
+    # Path of a secret file holding the password (preferred; wins over redis_password).
+    redis_password_file: str = ""
 
     # ── Cache ────────────────────────────────────────────────────────────────
     prediction_cache_ttl: int = 1800  # 30 minutes
