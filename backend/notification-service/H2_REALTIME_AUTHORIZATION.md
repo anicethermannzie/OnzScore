@@ -71,7 +71,8 @@ Capacity-test that query with realistic subscription history and socket counts
 before production rollout. Saturation/timeouts deny protected access; public
 match delivery does not depend on auth availability.
 
-Deploy the auth response extension before notification enforcement. Older auth
+Deploy the auth response extension before notification enforcement and before
+prediction-service (which now requires `plans` for every authenticated request). Older auth
 responses without plans continue to support session-only callers but cannot
 authorize protected realtime subscriptions/delivery. Verify subscriptions
 migrations, period values, webhook health, clocks and primary database routing.
@@ -177,34 +178,68 @@ Introspection checks database time on every new batch: the exact deadline is
 Free without a job/webhook, even when users.plan still reads vip. In-flight
 snapshot boundaries remain as documented.
 
-#### OPEN HIGH-SEVERITY ISSUE: HTTP prediction entitlement outlives payment grace
+#### HTTP prediction entitlement uses the authoritative plan
 
-This must be fixed before this work is merged or deployed. The realtime
-entitlement fix does not resolve it.
+HTTP prediction authorization no longer trusts the JWT `plan` claim. The H2
+billing change keeps `users.plan = 'vip'` during and after a payment-retry
+grace (expiry is enforced at read time, with no webhook), and the baseline
+downgraded `users.plan` on any non-active `customer.subscription.updated`. A
+claim built from `users.plan` therefore outlived the grace: verified against
+disposable PostgreSQL, after grace expiry both existing and newly issued tokens
+still received VIP HTTP analysis. That was a high-severity regression and is
+fixed as follows.
 
-HTTP prediction authorization still trusts the JWT `plan` claim, which is built
-from `users.plan`. The baseline downgraded `users.plan` to Free on any
-`customer.subscription.updated` whose status was not `trialing` or `active`, so
-a past_due subscriber lost HTTP VIP analysis at their next token refresh. The H2
-billing change deliberately keeps `users.plan = 'vip'` while a payment-retry
-grace is open and never writes `users.plan` when the grace expires, because
-expiry is enforced at read time without a webhook. This is a regression
-compared with the baseline HTTP behavior:
+- `prediction-service` already validated the session on every authenticated
+  request (`POST /internal/session-status`, one token). `validate_session` now
+  also returns the `plans[0]` of that same response, and `get_viewer` uses it as
+  the viewer's plan. No second introspection request is made: exactly one per
+  authenticated request, none for anonymous callers.
+- The token is still verified for signature, expiry, `id` and `sid`. Its `plan`
+  and `trial_ends_at` claims are never used for entitlement, on any route and
+  under any failure; `resolve_plan` and the claim-based trial logic were
+  removed so no claim path can be reintroduced by accident.
+- The plan must be exactly `"free"` or `"vip"`. With an active session, a
+  missing, null, non-string, differently cased, unknown or multi-entry `plans`,
+  or an `active` array that is not exactly one boolean, is a 503, never a
+  guess. An inactive session is a 401, but an inactive session that also
+  reports a plan is a 503 (contradictory). Authority outages, timeouts, non-2xx
+  statuses and unparseable bodies remain 503. Successful decisions are not
+  cached, and the existing request deadline and connection limits are unchanged.
+- The response carries no session identifier; the association is positional and
+  exact because the request holds one token and exactly one entry is accepted
+  in each array. Protection against a spoofed authority is the internal API key
+  and the private network, not the payload.
+- Any downgrade now takes effect on the next premium HTTP request, including
+  for tokens issued before it (cancellation, terminal unpaid, `setPlan(free)`,
+  grace expiry, an expired period): prediction-service and notification-service
+  ask the same endpoint and reach the same decision. Anonymous callers still
+  get the public Free responses. All eleven premium routes share `get_viewer`.
+- `/billing/status` and `/profile` still report the raw `users.plan`; they are
+  display values and grant nothing. They can read `vip` after a grace expires.
 
-- During the 72-hour grace, and after it expires, `users.plan` can remain VIP
-  even though authoritative realtime entitlement has ended.
-- Newly issued access tokens therefore still carry `plan: vip`, and can still
-  grant VIP HTTP prediction analysis, until Stripe ends the subscription with a
-  terminal event (canceled or unpaid) or a payment succeeds. That is
-  determined by Stripe's retry schedule, not by the approved 72 hours.
-- Verified against disposable PostgreSQL: after grace expiry with no webhook,
-  `users.plan` stays `vip`, a freshly minted claim set is `plan: vip`, and a
-  further past_due update does not change it.
+Sequencing. Auth-service with this H2 work must be live before prediction-service
+is deployed: an auth-service that does not return `plans` makes every
+authenticated premium request a 503 (fail closed, visible). Rolling auth-service
+back to a pre-H2 version has the same effect. Do not roll prediction-service
+back to a version that reads the claim: that restores the grace-expiry gap and
+the stale-token window.
 
-A fix needs the HTTP path (token issue and refresh, or the entitlement it
-trusts) to use the same authoritative subscription state as realtime, or to
-demote `users.plan` when the grace expires. Do not treat the realtime
-correction as covering HTTP.
+Shared admission budget (mandatory before deployment). One admission budget
+guards `/internal/session-status` for every caller: each authenticated
+prediction-service HTTP request spends one slot, exactly like a notification-service
+validation batch. The defaults (`auth-service/src/config/sessionValidation.js`)
+are 20 requests per second sustained (`SESSION_STATUS_RATE_PER_SECOND`), a burst
+of 40 (`SESSION_STATUS_BURST`) and 2 concurrent requests
+(`SESSION_STATUS_MAX_CONCURRENT`). Requests beyond the budget are answered 429
+or 503 by auth-service, and prediction-service turns any non-2xx authority
+answer into a 503 for the authenticated caller (fail closed; anonymous callers
+are unaffected). A burst of about 26 authenticated requests exceeded the
+defaults in testing. This budget therefore caps authenticated premium HTTP
+traffic platform-wide, shared with realtime. Before deploying, capacity-test
+`/internal/session-status` with the added subscription lookup under the
+combined HTTP and realtime load, with realistic subscription history, and set
+the `SESSION_STATUS_*` values (and the database pool behind them) from that
+test. The defaults are not a production sizing.
 
 Explicit administrative revocation must use `setPlan(client, userId, 'free')`
 or an equivalent operation that also sets `entitlement_revoked = TRUE`. Writing

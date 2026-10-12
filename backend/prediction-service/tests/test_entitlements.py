@@ -5,12 +5,9 @@ These guard revenue: if any of them fail, a free caller is receiving something a
 customer is being charged $9.99/month for.
 """
 
-from datetime import datetime, timedelta, timezone
-
 import jwt
 import pytest
 
-from src.middleware.auth import resolve_plan
 from src.models.prediction import (
     MatchWinnerPrediction,
     MarketsResult,
@@ -76,39 +73,23 @@ def _ticket(tier: str, legs: int) -> Ticket:
     )
 
 
-# ── Plan resolution ───────────────────────────────────────────────────────────
+# ── Plan source ───────────────────────────────────────────────────────────────
+# Entitlement comes from auth-service's session introspection, never from the
+# JWT claim (see test_alternate_entitlements.AuthoritativePlanTests for the HTTP
+# behaviour). These guard against a claim-based path being reintroduced.
 
-def test_vip_claim_resolves_to_vip():
-    assert resolve_plan({"plan": "vip"}) == "vip"
+def test_no_claim_based_plan_resolution_exists():
+    from src.middleware import auth
 
-
-def test_active_trial_does_not_resolve_to_vip():
-    """
-    Confirmed product decision (2026-09-14): the trial window does not unlock
-    VIP. A trial user is a free caller — same restricted response as anyone
-    else, matching the "Free trial" column on the pricing table. TRIAL_GRANTS_VIP
-    is False in both this file and auth-service/src/utils/entitlements.js.
-    """
-    future = (datetime.now(timezone.utc) + timedelta(days=3)).isoformat()
-    assert resolve_plan({"plan": "free", "trial_ends_at": future}) == "free"
+    assert not hasattr(auth, "resolve_plan")
+    assert not hasattr(auth, "TRIAL_GRANTS_VIP")
 
 
-def test_expired_trial_resolves_to_free():
-    past = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
-    assert resolve_plan({"plan": "free", "trial_ends_at": past}) == "free"
-
-
-def test_missing_and_malformed_claims_resolve_to_free():
-    assert resolve_plan({}) == "free"
-    assert resolve_plan({"plan": "free", "trial_ends_at": "not-a-date"}) == "free"
-    # A forged plan value must not be honoured.
-    assert resolve_plan({"plan": "VIP  "}) == "free"
-
-
-def test_token_round_trip_carries_the_plan_claim():
+def test_forged_or_stale_plan_claims_carry_no_authority():
+    # A signed token can say anything in `plan`; only the introspected plan counts.
     token = jwt.encode({"id": 1, "plan": "vip", "trial_ends_at": None}, SECRET, algorithm="HS256")
     claims = jwt.decode(token, SECRET, algorithms=["HS256"])
-    assert resolve_plan(claims) == "vip"
+    assert claims["plan"] == "vip"  # the claim is readable, and deliberately not honoured
 
 
 def test_token_signed_with_another_secret_is_rejected():

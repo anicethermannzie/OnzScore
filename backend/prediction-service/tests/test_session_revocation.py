@@ -31,6 +31,7 @@ class SessionRevocationTests(unittest.IsolatedAsyncioTestCase):
         self.status = 200
         self.requests = 0
         self.response_override = None
+        self.plan = "vip"  # authoritative plan reported by the isolated auth transport
 
         def auth_service(request):
             self.assertEqual(request.headers.get("X-Internal-Api-Key"), self.internal_key)
@@ -38,7 +39,7 @@ class SessionRevocationTests(unittest.IsolatedAsyncioTestCase):
             if self.status == 0:
                 raise httpx.ConnectError("synthetic outage", request=request)
             valid = self.active and self.user_exists and self.session_expires > time.time()
-            return httpx.Response(self.status, json=self.response_override or {"active": [valid]})
+            return httpx.Response(self.status, json=self.response_override or {"active": [valid], "plans": [self.plan if valid else None]})
 
         self.transport_client = httpx.AsyncClient(transport=httpx.MockTransport(auth_service))
         self.patches = [
