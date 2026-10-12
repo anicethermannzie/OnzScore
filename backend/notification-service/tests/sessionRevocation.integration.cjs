@@ -12,7 +12,7 @@ const mockQuery = jest.fn(async (sql, args = []) => {
     const result = { rows: args[0].flatMap((sid, index) => {
       const s = mockSessions.get(sid);
       return s && mockUser && !s.revoked && s.expires_at > new Date() && s.user_id === args[1][index]
-        ? [{ id: sid, user_id: s.user_id }] : [];
+        ? [{ id: sid, user_id: s.user_id, plan: mockUser.plan }] : [];
     }) };
     // Capture the authoritative snapshot before delaying its response.
     const held = mockHoldNext;
@@ -70,6 +70,7 @@ const frontendCleanups = new Set();
 const secret = randomBytes(32).toString('hex');
 const previous = { secret: process.env.JWT_ACCESS_SECRET, url: process.env.AUTH_SERVICE_URL, key: process.env.INTERNAL_API_KEY };
 const password = 'SyntheticPassword123';
+const publicGoal = { matchId: 1, team: 'Synthetic Home', scorer: 'Synthetic Player', minute: 10, newScore: { home: 1, away: 0 } };
 let sid, access, refresh;
 
 function holdNextValidation() {
@@ -219,8 +220,8 @@ test('short-lived successful handshakes cannot restart an unbounded refresh loop
     expect(io.sockets.sockets.get(client.id).user).toBeNull();
     expect(io.sockets.adapter.rooms.has(ROOMS.predictions(1))).toBe(false);
     const publicPacket = new Promise(resolve => client.once(SERVER_EVENTS.MATCH_GOAL, resolve));
-    emitToMatchRoom(io, 1, SERVER_EVENTS.MATCH_GOAL, { synthetic: true });
-    expect(await publicPacket).toEqual({ synthetic: true });
+    emitToMatchRoom(io, 1, SERVER_EVENTS.MATCH_GOAL, publicGoal);
+    expect(await publicPacket).toEqual(publicGoal);
     await new Promise(resolve => setTimeout(resolve, 100));
     expect(frontend.refreshCalls()).toBe(3);
     console.log(JSON.stringify({ authenticatedConnections, refreshRequests: frontend.refreshCalls(),
@@ -258,8 +259,8 @@ test('frontend refreshes on JWT expiry and restores protected and public subscri
   await emitToPredictionsRoom(io, 1, SERVER_EVENTS.PREDICTION_UPDATED, { synthetic: true });
   expect(await prediction).toEqual({ synthetic: true });
   const publicEvent = new Promise(resolve => client.once(SERVER_EVENTS.MATCH_GOAL, resolve));
-  emitToMatchRoom(io, 1, SERVER_EVENTS.MATCH_GOAL, { synthetic: true });
-  expect(await publicEvent).toEqual({ synthetic: true });
+  emitToMatchRoom(io, 1, SERVER_EVENTS.MATCH_GOAL, publicGoal);
+  expect(await publicEvent).toEqual(publicGoal);
 }, 7000);
 
 test.each(['revoked', 'deleted', 'invalid refresh', 'introspection outage'])('frontend %s session falls back to public access without refresh loops', async state => {
@@ -277,8 +278,8 @@ test.each(['revoked', 'deleted', 'invalid refresh', 'introspection outage'])('fr
   expect(io.sockets.sockets.get(client.id).user).toBeNull();
   expect(io.sockets.sockets.get(client.id).rooms.has(ROOMS.predictions(1))).toBe(false);
   const received = new Promise(resolve => client.once(SERVER_EVENTS.MATCH_GOAL, resolve));
-  emitToMatchRoom(io, 1, SERVER_EVENTS.MATCH_GOAL, { synthetic: true });
-  expect(await received).toEqual({ synthetic: true });
+  emitToMatchRoom(io, 1, SERVER_EVENTS.MATCH_GOAL, publicGoal);
+  expect(await received).toEqual(publicGoal);
   expect(frontend.refreshCalls()).toBe(state === 'introspection outage' ? 3 : 1);
   io.sockets.sockets.get(client.id).disconnect(true);
   await new Promise(resolve => setTimeout(resolve, 100));
@@ -343,7 +344,7 @@ test('repeated reauthentication retains handlers and sends each subscription onc
   client.emit(CLIENT_EVENTS.UNSUBSCRIBE_MATCH, { matchId: 1 });
   expect(io.sockets.sockets.get(client.id).rooms.has(ROOMS.match(1))).toBe(true);
   const received = new Promise(resolve => client.once(SERVER_EVENTS.MATCH_GOAL, resolve));
-  emitToMatchRoom(io, 1, SERVER_EVENTS.MATCH_GOAL, { synthetic: true });
+  emitToMatchRoom(io, 1, SERVER_EVENTS.MATCH_GOAL, publicGoal);
   await received;
   expect(handler).toHaveBeenCalledTimes(1);
   client.emit(CLIENT_EVENTS.UNSUBSCRIBE_MATCH, { matchId: 1 });
@@ -478,15 +479,15 @@ test('public match information remains accessible without authentication', async
   const client = await socket(); await subscribe(client, CLIENT_EVENTS.SUBSCRIBE_MATCH);
   mockOutage = true;
   const received = new Promise(resolve => client.once(SERVER_EVENTS.MATCH_GOAL, resolve));
-  emitToMatchRoom(io, 1, SERVER_EVENTS.MATCH_GOAL, { score: '1-0' });
-  expect(await received).toEqual({ score: '1-0' });
+  emitToMatchRoom(io, 1, SERVER_EVENTS.MATCH_GOAL, publicGoal);
+  expect(await received).toEqual(publicGoal);
 });
 
 test('prediction packets sent through public rooms still require an active session', async () => {
   const client = await socket(); await subscribe(client, CLIENT_EVENTS.SUBSCRIBE_MATCH);
   const received = jest.fn(); client.on(SERVER_EVENTS.PREDICTION_UPDATED, received);
   await emitToMatchRoom(io, 1, SERVER_EVENTS.PREDICTION_UPDATED, {});
-  await emitToLeagueRoom(io, 39, SERVER_EVENTS.PREDICTION_UPDATED, {});
+  await emitToLeagueRoom(io, 39, SERVER_EVENTS.PREDICTION_UPDATED, { matchId: 1 });
   expect(received).not.toHaveBeenCalled();
 });
 

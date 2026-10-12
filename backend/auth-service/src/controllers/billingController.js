@@ -7,14 +7,8 @@ const userModel = require('../models/userModel');
 const logger = require('../utils/logger');
 const { frontendOrigin } = require('../utils/frontendOrigin');
 
-// Statuses that mean "this account should see VIP" — mirrors the *effect* of
-// resolve_plan()/effectivePlan() in the entitlement layer, but is evaluated
-// here against Stripe's status rather than a JWT claim, because the webhook
-// is what sets users.plan in the first place. 'trialing' counts as VIP: that
-// is a Stripe-side trial on the subscription itself (e.g. a coupon-driven
-// free period), a different concept from the app's own registration trial
-// (users.trial_ends_at, which does NOT grant VIP — see utils/entitlements.js).
-const VIP_STATUSES = new Set(['trialing', 'active']);
+// Subscription transitions and persisted retry deadlines are enforced by the
+// model inside the signature-verified webhook transaction.
 
 /**
  * Stripe Subscription objects moved current_period_end from the subscription
@@ -26,10 +20,23 @@ const VIP_STATUSES = new Set(['trialing', 'active']);
  * shipping — see the PR description for exactly this caveat.
  */
 function extractCurrentPeriodEnd(subscription) {
-  const unixSeconds = subscription.current_period_end
-    ?? subscription.items?.data?.[0]?.current_period_end
-    ?? null;
-  return unixSeconds ? new Date(unixSeconds * 1000) : null;
+  // Returns null, never a guess, unless the period is verifiable. Current API
+  // versions (dahlia) expose it only per subscription item; older ones put it on
+  // the subscription. A present-but-malformed top-level value is not retried on
+  // the items, and with several items every item must be valid: the earliest end
+  // is the conservative reading (Stripe filters on the minimum item end as well).
+  const toDate = (seconds) => {
+    if (!Number.isSafeInteger(seconds) || seconds <= 0) return null;
+    const date = new Date(seconds * 1000);
+    return Number.isFinite(date.getTime()) ? date : null;
+  };
+  if (subscription.current_period_end !== undefined && subscription.current_period_end !== null) {
+    return toDate(subscription.current_period_end);
+  }
+  const items = subscription.items?.data;
+  if (!Array.isArray(items) || items.length === 0) return null;
+  const ends = items.map((item) => toDate(item?.current_period_end));
+  return ends.every(Boolean) ? new Date(Math.min(...ends.map((date) => date.getTime()))) : null;
 }
 
 /**
@@ -220,6 +227,8 @@ async function handleEvent(client, event) {
       return onSubscriptionDeleted(client, event);
     case 'invoice.payment_failed':
       return onInvoicePaymentFailed(client, event);
+    case 'invoice.paid':
+      return onInvoicePaid(client, event);
     default:
       // Any other event type reaching here means it was selected in the
       // Stripe dashboard webhook config but has no handler — acknowledge it
@@ -250,16 +259,14 @@ async function onCheckoutSessionCompleted(client, event) {
   const stripe = getStripeClient();
   const subscription = await stripe.subscriptions.retrieve(session.subscription);
 
-  await subscriptionModel.upsertSubscription(client, {
-    userId,
+  await subscriptionModel.applyBillingEvent(client, {
+    userId, created: event.created, kind: 'updated',
     stripeCustomerId: session.customer,
     stripeSubscriptionId: subscription.id,
     status: subscription.status,
     currentPeriodEnd: extractCurrentPeriodEnd(subscription),
     cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
   });
-
-  await subscriptionModel.setPlan(client, userId, VIP_STATUSES.has(subscription.status) ? 'vip' : 'free');
 }
 
 async function onSubscriptionUpdated(client, event) {
@@ -277,8 +284,8 @@ async function onSubscriptionUpdated(client, event) {
     return;
   }
 
-  await subscriptionModel.upsertSubscription(client, {
-    userId,
+  await subscriptionModel.applyBillingEvent(client, {
+    userId, created: event.created, kind: 'updated',
     stripeCustomerId: subscription.customer,
     stripeSubscriptionId: subscription.id,
     status: subscription.status,
@@ -286,11 +293,6 @@ async function onSubscriptionUpdated(client, event) {
     cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
   });
 
-  // Covers recovery too: a subscription that went past_due and then
-  // succeeded on a Stripe-retried payment fires this event with
-  // status: 'active'. Without syncing plan here, that account would stay
-  // downgraded (or never-upgraded) until it cancels and resubscribes.
-  await subscriptionModel.setPlan(client, userId, VIP_STATUSES.has(subscription.status) ? 'vip' : 'free');
 }
 
 async function onSubscriptionDeleted(client, event) {
@@ -308,16 +310,14 @@ async function onSubscriptionDeleted(client, event) {
     return;
   }
 
-  await subscriptionModel.upsertSubscription(client, {
-    userId,
+  await subscriptionModel.applyBillingEvent(client, {
+    userId, created: event.created, kind: 'deleted',
     stripeCustomerId: subscription.customer,
     stripeSubscriptionId: subscription.id,
     status: 'canceled',
     currentPeriodEnd: extractCurrentPeriodEnd(subscription),
     cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
   });
-
-  await subscriptionModel.setPlan(client, userId, 'free');
 }
 
 async function onInvoicePaymentFailed(client, event) {
@@ -331,12 +331,11 @@ async function onInvoicePaymentFailed(client, event) {
     return;
   }
 
-  // Deliberately does NOT touch users.plan. Stripe's own retry schedule (its
-  // "smart retries") gets several more attempts before the subscription is
-  // actually canceled, at which point customer.subscription.deleted downgrades
-  // the account. Downgrading on the first failed payment would punish a
-  // temporarily-declined card more harshly than Stripe's own billing does.
-  await subscriptionModel.markPastDue(client, stripeSubscriptionId);
+  await subscriptionModel.applyBillingEvent(client, {
+    userId, stripeSubscriptionId, created: event.created, kind: 'failed',
+    billingReason: invoice.billing_reason, attemptCount: invoice.attempt_count,
+    invoiceId: invoice.id, stripeCustomerId: invoice.customer,
+  });
 }
 
 /**
@@ -356,6 +355,37 @@ async function resolveUserId(client, { metadataUserId, stripeCustomerId }) {
     if (rows[0]) return rows[0].id;
   }
   return null;
+}
+
+module.exports = { createCheckoutSession, createPortalSession, getStatus, webhook };// Signed paid-invoice evidence plus current subscription state ends retry grace.
+/**
+ * Current Stripe invoices report payment as status === 'paid' (no boolean);
+ * older API versions send paid === true. Either is accepted, but a payload
+ * that contradicts itself (open status with paid:true, paid:false with a paid
+ * status) or still shows an outstanding amount is never treated as paid.
+ */
+function isPaidInvoice(invoice) {
+  if (invoice.paid === false) return false;
+  if (invoice.amount_remaining !== undefined && invoice.amount_remaining !== 0) return false;
+  return typeof invoice.status === 'string' ? invoice.status === 'paid' : invoice.paid === true;
+}
+
+async function onInvoicePaid(client, event) {
+  const invoice = event.data.object;
+  const stripeSubscriptionId = extractInvoiceSubscriptionId(invoice);
+  if (!stripeSubscriptionId || !isPaidInvoice(invoice)) return;
+  const userId = await subscriptionModel.findUserIdByStripeSubscriptionId(client, stripeSubscriptionId);
+  if (userId === null) return;
+  const subscription = await getStripeClient().subscriptions.retrieve(stripeSubscriptionId);
+  if (subscription.id !== stripeSubscriptionId || subscription.customer !== invoice.customer) {
+    throw new Error('Inconsistent paid subscription');
+  }
+  await subscriptionModel.applyBillingEvent(client, {
+    userId, stripeSubscriptionId, created: event.created, kind: 'paid',
+    stripeCustomerId: invoice.customer, invoiceId: invoice.id, billingReason: invoice.billing_reason,
+    status: subscription.status, currentPeriodEnd: extractCurrentPeriodEnd(subscription),
+    cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+  });
 }
 
 module.exports = { createCheckoutSession, createPortalSession, getStatus, webhook };

@@ -10,9 +10,8 @@
  * stubbed on a real Stripe client instance.
  *
  * Database access goes through subscriptionModel/userModel, which are mocked
- * here rather than the raw pool — the model layer's own SQL is covered by
- * inspection (upsertSubscription's ON CONFLICT, claimWebhookEvent's atomic
- * claim) rather than re-tested against a fake pool for every controller case.
+ * here rather than the raw pool. paymentGrace.postgres.cjs exercises actual
+ * signed handlers, model SQL and transaction ordering against disposable PG.
  */
 
 const Stripe = require('stripe');
@@ -233,10 +232,10 @@ describe('webhook', () => {
     await billingController.webhook(req, res);
 
     expect(res.statusCode).toBe(200);
-    expect(subscriptionModel.upsertSubscription).toHaveBeenCalledWith(client, expect.objectContaining({
+    expect(subscriptionModel.applyBillingEvent).toHaveBeenCalledWith(client, expect.objectContaining({
       userId: 7, stripeSubscriptionId: 'sub_123', status: 'active',
     }));
-    expect(subscriptionModel.setPlan).toHaveBeenCalledWith(client, 7, 'vip');
+    expect(subscriptionModel.applyBillingEvent).toHaveBeenCalledWith(client, expect.objectContaining({ status: 'active' }));
     expect(client.calls).toContain('COMMIT');
     expect(client.calls).not.toContain('ROLLBACK');
   });
@@ -255,11 +254,33 @@ describe('webhook', () => {
     const res = makeRes();
     await billingController.webhook(req, res);
 
-    expect(subscriptionModel.upsertSubscription).toHaveBeenCalledWith(
+    expect(subscriptionModel.applyBillingEvent).toHaveBeenCalledWith(
       client, expect.objectContaining({ status: 'canceled' })
     );
-    expect(subscriptionModel.setPlan).toHaveBeenCalledWith(client, 7, 'free');
+    expect(subscriptionModel.applyBillingEvent).toHaveBeenCalledWith(client, expect.objectContaining({ kind: 'deleted' }));
     expect(res.statusCode).toBe(200);
+  });
+
+  test('current period end is read from the verified API-version location and never guessed', async () => {
+    const client = makeTxClient();
+    pool.connect.mockResolvedValue(client);
+    subscriptionModel.claimWebhookEvent.mockResolvedValue(true);
+    subscriptionModel.findUserIdByStripeSubscriptionId.mockResolvedValue(7);
+    const periodSent = async (fields) => {
+      subscriptionModel.applyBillingEvent.mockClear();
+      await billingController.webhook(signedRequest({ id: 'evt_' + Math.random(), created: 1_700_000_000, type: 'customer.subscription.updated',
+        data: { object: { id: 'sub_123', customer: 'cus_1', status: 'active', cancel_at_period_end: false, ...fields } } }), makeRes());
+      return subscriptionModel.applyBillingEvent.mock.calls[0][1].currentPeriodEnd;
+    };
+    expect(await periodSent({ current_period_end: 1_800_000_000 })).toEqual(new Date(1_800_000_000_000));
+    expect(await periodSent({ items: { data: [{ current_period_end: 1_800_000_000 }] } })).toEqual(new Date(1_800_000_000_000));
+    expect(await periodSent({ items: { data: [{ current_period_end: 1_900_000_000 }, { current_period_end: 1_800_000_000 }] } }))
+      .toEqual(new Date(1_800_000_000_000)); // earliest item end
+    for (const fields of [{}, { current_period_end: 'x' }, { current_period_end: -1 }, { current_period_end: 1.5 }, { current_period_end: true },
+      { current_period_end: 'x', items: { data: [{ current_period_end: 1_800_000_000 }] } }, // malformed top-level is not papered over
+      { items: { data: [] } }, { items: { data: [{ current_period_end: 1_800_000_000 }, { current_period_end: null }] } }]) {
+      expect(await periodSent(fields)).toBeNull();
+    }
   });
 
   test('customer.subscription.updated syncs plan from the new status (past_due recovery)', async () => {
@@ -281,10 +302,10 @@ describe('webhook', () => {
     // A subscription that recovered from past_due to active must re-upgrade
     // the account — without this, a customer whose retried payment succeeds
     // stays downgraded until they cancel and resubscribe.
-    expect(subscriptionModel.setPlan).toHaveBeenCalledWith(client, 7, 'vip');
+    expect(subscriptionModel.applyBillingEvent).toHaveBeenCalledWith(client, expect.objectContaining({ status: 'active' }));
   });
 
-  test('invoice.payment_failed marks the subscription past_due without touching users.plan', async () => {
+  test('invoice.payment_failed delegates renewal evidence to atomic grace policy', async () => {
     const client = makeTxClient();
     pool.connect.mockResolvedValue(client);
     subscriptionModel.claimWebhookEvent.mockResolvedValue(true);
@@ -293,11 +314,11 @@ describe('webhook', () => {
     const req = signedRequest({
       id: 'evt_4',
       type: 'invoice.payment_failed',
-      data: { object: { subscription: 'sub_123', customer: 'cus_1' } },
+      data: { object: { id: 'in_renewal', subscription: 'sub_123', customer: 'cus_1', billing_reason: 'subscription_cycle', attempt_count: 1 } },
     });
     await billingController.webhook(req, makeRes());
 
-    expect(subscriptionModel.markPastDue).toHaveBeenCalledWith(client, 'sub_123');
+    expect(subscriptionModel.applyBillingEvent).toHaveBeenCalledWith(client, expect.objectContaining({ kind: 'failed', stripeSubscriptionId: 'sub_123', billingReason: 'subscription_cycle', attemptCount: 1, invoiceId: 'in_renewal' }));
     // Entitlement is untouched here — Stripe gets more retry attempts before
     // the subscription actually cancels.
     expect(subscriptionModel.setPlan).not.toHaveBeenCalled();
@@ -317,8 +338,37 @@ describe('webhook', () => {
     await billingController.webhook(req, res);
 
     expect(res.statusCode).toBe(200);
-    expect(subscriptionModel.upsertSubscription).not.toHaveBeenCalled();
+    expect(subscriptionModel.applyBillingEvent).not.toHaveBeenCalled();
     expect(subscriptionModel.setPlan).not.toHaveBeenCalled();
+  });
+
+  test('signed invoice.paid forwards confirmed subscription state to grace recovery', async () => {
+    const client = makeTxClient(); pool.connect.mockResolvedValue(client);
+    subscriptionModel.claimWebhookEvent.mockResolvedValue(true);
+    subscriptionModel.findUserIdByStripeSubscriptionId.mockResolvedValue(7);
+    mockStripeClient.subscriptions.retrieve.mockResolvedValue({ id: 'sub_123', customer: 'cus_1', status: 'active', current_period_end: 1_800_000_000 });
+    const req = signedRequest({ id: 'evt_paid', created: 1_700_000_000, type: 'invoice.paid',
+      data: { object: { id: 'in_renewal', subscription: 'sub_123', customer: 'cus_1', paid: true, billing_reason: 'subscription_cycle' } } });
+    const res = makeRes(); await billingController.webhook(req, res);
+    expect(res.statusCode).toBe(200);
+    expect(subscriptionModel.applyBillingEvent).toHaveBeenCalledWith(client, expect.objectContaining({ kind: 'paid', invoiceId: 'in_renewal', status: 'active' }));
+  });
+
+  test('invoice.paid with status paid and no paid boolean is forwarded; unpaid look-alikes are not', async () => {
+    const paidInvoice = (overrides = {}) => signedRequest({ id: 'evt_' + Math.random(), created: 1_700_000_000, type: 'invoice.paid',
+      data: { object: { id: 'in_renewal', customer: 'cus_1', status: 'paid', amount_remaining: 0, billing_reason: 'subscription_cycle',
+        parent: { subscription_details: { subscription: 'sub_123' } }, ...overrides } } });
+    const client = makeTxClient(); pool.connect.mockResolvedValue(client);
+    subscriptionModel.claimWebhookEvent.mockResolvedValue(true);
+    subscriptionModel.findUserIdByStripeSubscriptionId.mockResolvedValue(7);
+    mockStripeClient.subscriptions.retrieve.mockResolvedValue({ id: 'sub_123', customer: 'cus_1', status: 'active', current_period_end: 1_800_000_000 });
+    await billingController.webhook(paidInvoice(), makeRes());
+    expect(subscriptionModel.applyBillingEvent).toHaveBeenCalledTimes(1);
+    expect(subscriptionModel.applyBillingEvent).toHaveBeenCalledWith(client, expect.objectContaining({ kind: 'paid', invoiceId: 'in_renewal', status: 'active' }));
+    for (const overrides of [{ status: 'open' }, { status: 'open', paid: true }, { status: 'paid', paid: false }, { status: 'paid', amount_remaining: 1 }]) {
+      await billingController.webhook(paidInvoice(overrides), makeRes());
+    }
+    expect(subscriptionModel.applyBillingEvent).toHaveBeenCalledTimes(1);
   });
 
   test('an unhandled event type is acknowledged without side effects', async () => {
@@ -331,7 +381,7 @@ describe('webhook', () => {
     await billingController.webhook(req, res);
 
     expect(res.statusCode).toBe(200);
-    expect(subscriptionModel.upsertSubscription).not.toHaveBeenCalled();
+    expect(subscriptionModel.applyBillingEvent).not.toHaveBeenCalled();
     expect(client.calls).toContain('COMMIT');
   });
 

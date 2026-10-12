@@ -32,8 +32,51 @@ after(async () => { await Promise.all([pool.end(), sessionPool.end()]); });
 
 test('real PostgreSQL session query enforces ownership and existing users', async () => {
   const s = await sessions.create(userId);
-  assert.deepEqual(await sessions.activeForClaims([{ sid: s.id, id: userId }]), [{ id: s.id, user_id: userId }]);
+  // The complete row: H2 adds the authoritative plan; a registered user with no subscription is Free.
+  assert.deepEqual(await sessions.activeForClaims([{ sid: s.id, id: userId }]), [{ id: s.id, user_id: userId, plan: 'free' }]);
   assert.deepEqual(await sessions.activeForClaims([{ sid: s.id, id: userId + 1 }]), []);
+});
+
+let seq = 0;
+async function newUser(plan, subscription) {
+  const n = ++seq;
+  const { rows } = await pool.query(`INSERT INTO users(username,email,password_hash,plan)
+    VALUES ($1,$2,'synthetic-unused-hash',$3) RETURNING id`, [`plan-user-${n}`, `plan-user-${n}@example.com`, plan]);
+  if (subscription) {
+    await pool.query(`INSERT INTO subscriptions(user_id,stripe_customer_id,stripe_subscription_id,status,current_period_end)
+      VALUES ($1,$2,$3,'active',NOW()+INTERVAL '1 hour')`, [rows[0].id, `cus_${n}`, `sub_${n}`]);
+  }
+  return rows[0].id;
+}
+
+test('plan metadata reflects authoritative state: Free, VIP, and unproven VIP', async () => {
+  const free = await newUser('free'), vip = await newUser('vip', true), unproven = await newUser('vip');
+  const a = await sessions.create(free), b = await sessions.create(vip), c = await sessions.create(unproven);
+  const rows = await sessions.activeForClaims([{ sid: a.id, id: free }, { sid: b.id, id: vip }, { sid: c.id, id: unproven }]);
+  const plans = Object.fromEntries(rows.map(row => [row.user_id, row.plan]));
+  assert.deepEqual(rows.map(row => Object.keys(row).sort()), rows.map(() => ['id', 'plan', 'user_id']));
+  assert.deepEqual(plans, { [free]: 'free', [vip]: 'vip', [unproven]: 'free' }); // users.plan alone never yields VIP
+});
+
+test('a VIP plan never bypasses revocation, expiry, ownership or user deletion', async () => {
+  const vip = await newUser('vip', true), other = await newUser('free');
+  const revoked = await sessions.create(vip), expired = await sessions.create(vip), live = await sessions.create(vip);
+  await sessions.revoke(revoked.token);
+  await pool.query("UPDATE auth_sessions SET expires_at=NOW()-INTERVAL '1 second' WHERE id=$1", [expired.id]);
+  assert.deepEqual(await sessions.activeForClaims([{ sid: revoked.id, id: vip }]), []);
+  assert.deepEqual(await sessions.activeForClaims([{ sid: expired.id, id: vip }]), []);
+  assert.deepEqual(await sessions.activeForClaims([{ sid: live.id, id: other }]), []); // another user's identity
+  assert.deepEqual(await sessions.activeForClaims([{ sid: live.id, id: vip }]), [{ id: live.id, user_id: vip, plan: 'vip' }]);
+  await pool.query('DELETE FROM users WHERE id=$1', [vip]);
+  assert.deepEqual(await sessions.activeForClaims([{ sid: live.id, id: vip }]), []);
+});
+
+test('malformed identifiers fail closed instead of matching a session', async () => {
+  const s = await sessions.create(userId);
+  await assert.rejects(sessions.activeForClaims([{ sid: 'not-a-uuid', id: userId }]));
+  assert.deepEqual(await sessions.activeForClaims([{ sid: undefined, id: userId }]), []); // NULL matches nothing
+  await assert.rejects(sessions.activeForClaims([{ sid: s.id, id: 'abc' }]));
+  assert.deepEqual(await sessions.activeForClaims([]), []);
 });
 
 test('logout revokes the active session in PostgreSQL', async () => {

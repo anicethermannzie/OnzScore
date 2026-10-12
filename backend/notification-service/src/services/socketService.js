@@ -4,7 +4,8 @@ const jwt = require('jsonwebtoken');
 const { randomInt } = require('crypto');
 const { CLIENT_EVENTS, SERVER_EVENTS, ROOMS } = require('./notificationTypes');
 const logger = require('../utils/logger');
-const { validateSession } = require('./sessionValidation');
+const { validateSession, validateEntitlement } = require('./sessionValidation');
+const { identifier, classifyEvent, PUBLIC_MATCH_EVENT, publicPayload, predictionPayload } = require('./realtimePolicy');
 
 function verifyAccess(token) {
   try {
@@ -21,12 +22,12 @@ function removeAccess(socket) {
   socket.disconnect(true);
 }
 
-async function authorizeSocket(socket) {
+async function authorizeSocket(socket, requireEntitlement = false) {
   if (socket.authInvalid || !verifyAccess(socket.accessToken)) {
     if (socket.accessToken) removeAccess(socket);
     return false;
   }
-  const active = await validateSession(socket.accessToken);
+  const active = await (requireEntitlement ? validateEntitlement(socket.accessToken) : validateSession(socket.accessToken));
   if (!active || socket.authInvalid || !verifyAccess(socket.accessToken)) {
     removeAccess(socket);
     return false;
@@ -106,53 +107,67 @@ function leaveRoom(socket, io, roomName, meta = {}) {
 // ── Event handler registration ────────────────────────────────────────────────
 
 function registerClientEvents(socket, io) {
+  const validId = value => { try { return identifier(value); } catch { return null; } };
+  const pendingPredictionSubscriptions = new Map();
   // ── Match subscription ────────────────────────────────────────────────────
-  socket.on(CLIENT_EVENTS.SUBSCRIBE_MATCH, ({ matchId } = {}) => {
-    if (!matchId) return;
+  socket.on(CLIENT_EVENTS.SUBSCRIBE_MATCH, payload => {
+    const matchId = validId(payload?.matchId); if (!matchId) return;
     joinRoom(socket, io, ROOMS.match(matchId), { matchId });
   });
 
-  socket.on(CLIENT_EVENTS.UNSUBSCRIBE_MATCH, ({ matchId } = {}) => {
-    if (!matchId) return;
+  socket.on(CLIENT_EVENTS.UNSUBSCRIBE_MATCH, payload => {
+    const matchId = validId(payload?.matchId); if (!matchId) return;
     leaveRoom(socket, io, ROOMS.match(matchId), { matchId });
   });
 
   // ── League subscription ───────────────────────────────────────────────────
-  socket.on(CLIENT_EVENTS.SUBSCRIBE_LEAGUE, ({ leagueId } = {}) => {
-    if (!leagueId) return;
+  socket.on(CLIENT_EVENTS.SUBSCRIBE_LEAGUE, payload => {
+    const leagueId = validId(payload?.leagueId); if (!leagueId) return;
     joinRoom(socket, io, ROOMS.league(leagueId), { leagueId });
   });
 
-  socket.on(CLIENT_EVENTS.UNSUBSCRIBE_LEAGUE, ({ leagueId } = {}) => {
-    if (!leagueId) return;
+  socket.on(CLIENT_EVENTS.UNSUBSCRIBE_LEAGUE, payload => {
+    const leagueId = validId(payload?.leagueId); if (!leagueId) return;
     leaveRoom(socket, io, ROOMS.league(leagueId), { leagueId });
   });
 
   // ── Prediction subscription ───────────────────────────────────────────────
-  // Prediction updates are paid content. HTTP entitlement is enforced in
-  // prediction-service, so admitting anonymous sockets to this room would leave
-  // the realtime channel as an open side door to the same data.
-  socket.on(CLIENT_EVENTS.SUBSCRIBE_PREDICTIONS, async ({ matchId } = {}) => {
-    if (!matchId) return;
-
-    if (!socket.user || !await authorizeSocket(socket) || !socket.connected) {
-      logger.warn('Rejected prediction subscription from unauthenticated socket', {
-        socketId: socket.id,
-        matchId,
-      });
-      socket.emit('subscription:denied', {
-        room: 'predictions',
-        matchId,
-        reason: 'Sign in to receive live prediction updates.',
-      });
-      return;
+  // Free sessions may subscribe, but authorization and payload shaping happen
+  // again per delivery. Room membership never conveys premium entitlement.
+  socket.on(CLIENT_EVENTS.SUBSCRIBE_PREDICTIONS, async payload => {
+    const matchId = validId(payload?.matchId); if (!matchId) return;
+    const operation = {};
+    pendingPredictionSubscriptions.set(matchId, operation);
+    try {
+      if (!socket.user || !await authorizeSocket(socket, true) || !socket.connected) {
+        logger.warn('Rejected prediction subscription from unauthenticated socket', {
+          socketId: socket.id,
+          matchId,
+        });
+        socket.emit('subscription:denied', {
+          room: 'predictions',
+          matchId,
+          reason: 'Sign in to receive live prediction updates.',
+        });
+        return;
+      }
+      // An unsubscribe or newer subscription can supersede an outstanding
+      // authorization request without letting its callback restore the room.
+      if (pendingPredictionSubscriptions.get(matchId) === operation) {
+        joinRoom(socket, io, ROOMS.predictions(matchId), { matchId, userId: socket.user.id });
+      }
+    } finally {
+      if (pendingPredictionSubscriptions.get(matchId) === operation) pendingPredictionSubscriptions.delete(matchId);
     }
-
-    joinRoom(socket, io, ROOMS.predictions(matchId), { matchId, userId: socket.user.id });
+  });
+  socket.on('unsubscribe:predictions', payload => {
+    const matchId = validId(payload?.matchId);
+    if (matchId) { pendingPredictionSubscriptions.delete(matchId); leaveRoom(socket, io, ROOMS.predictions(matchId)); }
   });
 
   // ── Lifecycle ─────────────────────────────────────────────────────────────
   socket.on('disconnect', (reason) => {
+    pendingPredictionSubscriptions.clear();
     logger.info('Client disconnected', {
       socketId: socket.id,
       userId: socket.user?.id ?? 'anonymous',
@@ -210,33 +225,39 @@ function initSocketService(io) {
 // ── Emit helpers (used by other services) ────────────────────────────────────
 
 function emitToMatchRoom(io, matchId, event, data) {
-  if (event === SERVER_EVENTS.PREDICTION_UPDATED) {
-    return emitProtected(io, ROOMS.match(matchId), event, data);
-  }
-  io.to(ROOMS.match(matchId)).emit(event, data);
+  return emitToRooms(io, [ROOMS.match(identifier(matchId))], event, data, matchId);
 }
 
 function emitToLeagueRoom(io, leagueId, event, data) {
-  if (event === SERVER_EVENTS.PREDICTION_UPDATED) {
-    return emitProtected(io, ROOMS.league(leagueId), event, data);
-  }
-  io.to(ROOMS.league(leagueId)).emit(event, data);
+  return emitToRooms(io, [ROOMS.league(identifier(leagueId))], event, data, data.matchId);
 }
 
-async function emitProtected(io, room, event, data) {
-  const ids = [...(io.sockets.adapter.rooms.get(room) || [])];
-  await Promise.all(ids.map(async id => {
+function emitToRooms(io, rooms, event, data, matchId) {
+  const classification = classifyEvent(event);
+  matchId = identifier(matchId);
+  if (classification === PUBLIC_MATCH_EVENT) {
+    io.to(rooms).emit(event, publicPayload(event, data, matchId));
+    return;
+  }
+  const ids = [...new Set(rooms.flatMap(room => [...(io.sockets.adapter.rooms.get(room) || [])]))];
+  return Promise.all(ids.map(async id => {
     const socket = io.sockets.sockets.get(id);
-    if (socket && socket.user && await authorizeSocket(socket) && socket.connected && socket.rooms.has(room)) {
+    if (!socket?.user || socket.authInvalid || !verifyAccess(socket.accessToken)) return;
+    const entitlement = await validateEntitlement(socket.accessToken);
+    if (!entitlement || socket.authInvalid || !verifyAccess(socket.accessToken)) {
+      removeAccess(socket); return;
+    }
+    if (socket.connected && rooms.some(room => socket.rooms.has(room))) {
       // Volatile packets are excluded from Socket.IO's recovery buffer. Replaying
       // a previously authorized prediction after revocation would bypass checks.
-      socket.volatile.emit(event, data);
+      socket.volatile.emit(event, predictionPayload(data, entitlement.plan, matchId));
     }
   }));
 }
 
 function emitToPredictionsRoom(io, matchId, event, data) {
-  return emitProtected(io, ROOMS.predictions(matchId), event, data);
+  if (event !== SERVER_EVENTS.PREDICTION_UPDATED) throw new Error('Invalid prediction event');
+  return emitToRooms(io, [ROOMS.predictions(identifier(matchId))], event, data, matchId);
 }
 
 // ── Stats helper ──────────────────────────────────────────────────────────────
@@ -260,6 +281,7 @@ module.exports = {
   emitToMatchRoom,
   emitToLeagueRoom,
   emitToPredictionsRoom,
+  emitToRooms,
   getRoomStats,
   roomSize,
 };

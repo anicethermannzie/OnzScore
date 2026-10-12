@@ -38,9 +38,9 @@ afterAll(async () => {
 beforeEach(() => { pool.query.mockReset(); });
 
 test('valid signed tokens are checked in one ownership-bound query', async () => {
-  pool.query.mockResolvedValue({ rows: [{ id: sid, user_id: 7 }] });
+  pool.query.mockResolvedValue({ rows: [{ id: sid, user_id: 7, plan: 'free' }] });
   const result = await check([token(), token({ id: 8 })]);
-  expect(result).toEqual({ status: 200, body: { active: [true, false] }, cache: 'no-store' });
+  expect(result).toEqual({ status: 200, body: { active: [true, false], plans: ['free', null] }, cache: 'no-store' });
   expect(pool.query).toHaveBeenCalledTimes(1);
   const [sql, args] = pool.query.mock.calls[0];
   expect(sql).toMatch(/JOIN users/);
@@ -51,7 +51,7 @@ test('valid signed tokens are checked in one ownership-bound query', async () =>
 
 test.each(['revoked', 'expired session', 'deleted user'])('%s is denied', async () => {
   pool.query.mockResolvedValue({ rows: [] });
-  expect((await check([token()])).body).toEqual({ active: [false] });
+  expect((await check([token()])).body).toEqual({ active: [false], plans: [null] });
 });
 
 test('expired, forged and incomplete tokens never query PostgreSQL', async () => {
@@ -77,6 +77,17 @@ test('batch size and credential shape are bounded', async () => {
 test('an empty verified batch avoids a database query', async () => {
   expect(await activeForClaims([])).toEqual([]);
   expect(pool.query).not.toHaveBeenCalled();
+});
+
+test('authoritative plans override stale JWT and registration-trial claims', async () => {
+  pool.query.mockResolvedValue({ rows: [{ id: sid, user_id: 7, plan: 'free' }] });
+  expect((await check([token({ plan: 'vip', trial_ends_at: '2099-01-01' })])).body.plans).toEqual(['free']);
+  pool.query.mockResolvedValue({ rows: [{ id: sid, user_id: 7, plan: 'vip' }] });
+  expect((await check([token({ plan: 'free' })])).body.plans).toEqual(['vip']);
+  const [sql] = pool.query.mock.calls[0];
+  expect(sql).toMatch(/u.plan='vip'/);
+  expect(sql).toMatch(/status IN \('active','trialing'\)/);
+  expect(sql).toMatch(/subscription.current_period_end>NOW\(\)/);
 });
 
 test('direct access and spoofed forwarding headers do not replace service credentials', async () => {

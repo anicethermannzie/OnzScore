@@ -14,9 +14,10 @@ try {
 
 const { httpServer, io } = require('./app');
 const { redis, subscriber, waitUntilReady } = require('./config/redis');
-const { initSocketService, emitToPredictionsRoom, emitToMatchRoom, emitToLeagueRoom } = require('./services/socketService');
+const { initSocketService } = require('./services/socketService');
+const { forwardRedisMessage } = require('./services/redisForwarding');
 const { startMatchPolling } = require('./services/matchPollingService');
-const { REDIS_CHANNELS, SERVER_EVENTS } = require('./services/notificationTypes');
+const { REDIS_CHANNELS } = require('./services/notificationTypes');
 const logger = require('./utils/logger');
 
 const PORT = parseInt(process.env.PORT, 10) || 3003;
@@ -32,44 +33,7 @@ const PORT = parseInt(process.env.PORT, 10) || 3003;
  *   { type: "match:event", matchId, leagueId, event: "match:goal", data: { ... } }
  */
 function handleRedisMessage(channel, raw) {
-  if (channel !== REDIS_CHANNELS.NOTIFICATIONS) return;
-
-  let payload;
-  try {
-    payload = JSON.parse(raw);
-  } catch (err) {
-    logger.error('Invalid JSON on Redis channel', { channel, raw, error: err.message });
-    return;
-  }
-
-  const { type, matchId, leagueId, data = {} } = payload;
-
-  if (!type || !matchId) {
-    logger.warn('Redis message missing required fields', { payload });
-    return;
-  }
-
-  switch (type) {
-    case 'prediction:updated':
-      emitToPredictionsRoom(io, matchId, SERVER_EVENTS.PREDICTION_UPDATED, { matchId, prediction: data });
-      logger.info('Prediction update forwarded to room', { matchId });
-      break;
-
-    case 'match:event': {
-      // Generic escape hatch: another service can push any match event via Redis
-      const { event, eventData = {} } = data;
-      if (!event) break;
-      emitToMatchRoom(io, matchId, event, { matchId, ...eventData });
-      if (leagueId) {
-        emitToLeagueRoom(io, leagueId, event, { matchId, ...eventData });
-      }
-      logger.info('Match event forwarded from Redis', { event, matchId, leagueId });
-      break;
-    }
-
-    default:
-      logger.debug('Unknown Redis notification type', { type, matchId });
-  }
+  void forwardRedisMessage(io, channel, raw);
 }
 
 // ── Bootstrap ─────────────────────────────────────────────────────────────────

@@ -49,7 +49,12 @@ function createSessionValidator({
       const result = await response.json();
       if (!Array.isArray(result.active) || result.active.length !== entries.length ||
           result.active.some(value => typeof value !== 'boolean')) throw new Error('Invalid response');
-      decisions = result.active;
+      // Older authorities remain usable for session-only callers. Missing or
+      // malformed entitlement metadata can never authorize prediction delivery.
+      const plans = Array.isArray(result.plans) && result.plans.length === entries.length
+        ? result.plans : [];
+      decisions = result.active.map((isActive, index) => ({ active: isActive,
+        plan: isActive && ['free', 'vip'].includes(plans[index]) ? plans[index] : null }));
     } catch { /* Fail closed; never log credentials or upstream details. */ }
     finally {
       entries.forEach(([, entry], index) => entry.resolve(decisions[index]));
@@ -74,20 +79,28 @@ function createSessionValidator({
     }
     armExpiry();
   }
-  function validateSession(token) {
-    if (typeof token !== 'string' || !token || token.length > 4096) return Promise.resolve(false);
-    if (pending.has(token)) return pending.get(token).promise;
-    if (pending.size >= maxPending) { metrics.saturated++; return Promise.resolve(false); }
-    let resolve;
-    const promise = new Promise(done => { resolve = done; });
-    const entry = { promise, resolve, deadline: Date.now() + queueTimeoutMs };
+  function validation(token, entitlement) {
+    const denied = () => Promise.resolve(entitlement ? null : false);
+    if (typeof token !== 'string' || !token || token.length > 4096) return denied();
+    if (pending.has(token)) return pending.get(token)[entitlement ? 'entitlementPromise' : 'promise'];
+    if (pending.size >= maxPending) { metrics.saturated++; return denied(); }
+    let resolveSession, resolveEntitlement;
+    const promise = new Promise(done => { resolveSession = done; });
+    const entitlementPromise = new Promise(done => { resolveEntitlement = done; });
+    const resolve = decision => {
+      resolveSession(decision?.active === true);
+      resolveEntitlement(decision?.active === true && decision.plan ? { plan: decision.plan } : null);
+    };
+    const entry = { promise, entitlementPromise, resolve, deadline: Date.now() + queueTimeoutMs };
     pending.set(token, entry);
     if (pending.size === 1) armExpiry();
     metrics.peakPending = Math.max(metrics.peakPending, pending.size);
     schedule();
-    return promise;
+    return entitlement ? entitlementPromise : promise;
   }
-  return { validateSession, stats: () => ({ ...metrics, active, pending: pending.size }) };
+  return { validateSession: token => validation(token, false),
+    validateEntitlement: token => validation(token, true),
+    stats: () => ({ ...metrics, active, pending: pending.size }) };
 }
 
 const validator = createSessionValidator();

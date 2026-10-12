@@ -30,9 +30,13 @@ router.post('/session-status', (req, res, next) => {
       } catch { return null; }
     });
     const rows = await sessions.activeForClaims(claims.filter(Boolean));
-    const active = new Set(rows.map(row => `${row.id}:${row.user_id}`));
-    return res.json({ active: claims.map(c => Boolean(c && c.exp * 1000 > Date.now() &&
-      active.has(`${c.sid.toLowerCase()}:${c.id}`))) });
+    const active = new Map(rows.map(row => [`${row.id}:${row.user_id}`, row]));
+    const decisions = claims.map(c => c && c.exp * 1000 > Date.now()
+      ? active.get(`${c.sid.toLowerCase()}:${c.id}`) : null);
+    // Additive contract: existing HTTP consumers still use active. Realtime
+    // consumers require plans from this authoritative query, never JWT claims.
+    return res.json({ active: decisions.map(Boolean),
+      plans: decisions.map(row => row && ['free', 'vip'].includes(row.plan) ? row.plan : null) });
   } catch {
     logger.error('Session validation unavailable');
     return res.status(503).json({ error: 'Session validation unavailable' });

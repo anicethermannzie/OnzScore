@@ -59,8 +59,24 @@ async function active(id) {
 // session to its user and require the user to still exist, even without cascades.
 async function activeForClaims(claims) {
   if (!claims.length) return [];
-  const { rows } = await sessionPool.query(`SELECT s.id, s.user_id FROM auth_sessions s
+  const { rows } = await sessionPool.query(`SELECT s.id, s.user_id,
+    CASE WHEN u.plan='vip' AND NOT subscription.entitlement_revoked AND (
+      (subscription.status IN ('active','trialing') AND isfinite(subscription.current_period_end)
+        AND subscription.current_period_end>NOW())
+      OR (subscription.status='past_due' AND subscription.retry_eligible
+        AND isfinite(subscription.first_payment_failed_at) AND isfinite(subscription.payment_grace_until)
+        AND subscription.first_payment_failed_at<=NOW()
+        AND subscription.payment_grace_until>NOW()
+        AND subscription.payment_grace_until=subscription.first_payment_failed_at+INTERVAL '72 hours'
+        AND length(subscription.grace_invoice_id)>0)
+    ) THEN 'vip' ELSE 'free' END AS plan
+    FROM auth_sessions s
     JOIN users u ON u.id=s.user_id
+    LEFT JOIN LATERAL (
+      SELECT status, current_period_end, retry_eligible, first_payment_failed_at,
+        payment_grace_until, grace_invoice_id, entitlement_revoked FROM subscriptions WHERE user_id=u.id
+      ORDER BY created_at DESC, id DESC LIMIT 1
+    ) subscription ON TRUE
     JOIN unnest($1::uuid[], $2::integer[]) AS requested(id,user_id)
       ON requested.id=s.id AND requested.user_id=s.user_id
     WHERE s.revoked=FALSE AND s.expires_at>NOW()`,
