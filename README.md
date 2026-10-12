@@ -148,11 +148,18 @@ Make sure you have the following installed:
 4. **Access the application**
    ```
    Frontend:        http://localhost:3000
-   API Gateway:     http://localhost:8080
-   Auth Service:    http://localhost:3001
-   Match Service:   http://localhost:3002
-   Prediction API:  http://localhost:8000
-   Grafana:         http://localhost:3003
+   API Gateway:     http://localhost          (/api/auth, /api/matches, /api/predictions, /api/notifications, /socket.io)
+   Auth Service:    http://localhost:3001     (loopback only — for a Next.js dev server run on the host)
+   Notifications:   http://localhost:3003     (loopback only — the browser's Socket.IO endpoint)
+   ```
+
+   PostgreSQL, Redis, the match service and the prediction service are **not**
+   published to the host; they are reachable only from other containers (and
+   through the gateway for the two services). To reach them from your machine
+   (`psql`, `redis-cli`, FastAPI `/docs`), opt in to loopback-only mappings:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.dev-ports.yml up -d
    ```
 
 > **Note:** For local development without Docker, see the [Development Guide](./docs/development.md).
