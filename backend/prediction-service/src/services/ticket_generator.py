@@ -189,6 +189,15 @@ _SELECTION_LABELS: dict[str, str] = {
     "away_lead_anytime": "{away} to Lead at Anytime",
 }
 
+# Lines no ticket recommends, whatever the model says: 5+ and 6+ goal games
+# are rare in real football, so a high probability on them means the inputs
+# were thin or extreme (early season, lopsided cup ties), not that the match
+# will be a goal-fest. They stay visible as markets on the match page.
+_NEVER_IN_TICKETS: frozenset[str] = frozenset({
+    "btts_yes_over_4_5", "btts_yes_over_5_5",
+    "btts_no_over_4_5", "btts_no_over_5_5",
+})
+
 # Market-type grouping for diversity enforcement
 _MARKET_GROUP: dict[str, str] = {
     "home_win": "1x2", "draw": "1x2", "away_win": "1x2",
@@ -524,7 +533,7 @@ def _select_legs(
         stops a ticket from reading as 3 different markets that are all,
         underneath, the same "this team dominates" bet on a lopsided fixture
     """
-    eligible = [o for o in options if o.probability >= min_prob]
+    eligible = [o for o in options if o.probability >= min_prob and o.market not in _NEVER_IN_TICKETS]
 
     avg_legs = (min_legs + max_legs) / 2
     ideal_leg_odds = target_min_odds ** (1 / avg_legs)
