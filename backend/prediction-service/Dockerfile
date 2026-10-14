@@ -34,6 +34,7 @@ COPY --chown=appuser:appgroup --from=builder /root/.local /home/appuser/.local
 
 # Copy application source
 COPY src/ ./src/
+COPY migrations/ ./migrations/
 
 # Make the user-local bin available and set Python runtime flags
 ENV PATH="/home/appuser/.local/bin:$PATH" \

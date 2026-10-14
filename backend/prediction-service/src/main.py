@@ -6,11 +6,13 @@ from datetime import datetime
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import FastAPI
 
+from src.config.database import close_database, init_database
 from src.config.redis_client import init_redis, close_redis
 from src.config.settings import settings
 from src.routers.prediction_router import router as prediction_router
 from src.services.match_data_service import match_data_service
 from src.services.session_validation import close_client as close_session_client
+from src.services.track_record import run_grading_job
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 # Replaces bare print() calls: levels, timestamps and module names, on stdout
@@ -50,6 +52,7 @@ async def warm_today_predictions_cache() -> None:
 async def lifespan(app: FastAPI):
     # Startup
     await init_redis()
+    ledger = await init_database()
 
     if not settings.jwt_access_secret:
         # Supplied credentials fail closed with 503 without the shared secret.
@@ -58,6 +61,10 @@ async def lifespan(app: FastAPI):
             "JWT_ACCESS_SECRET is not set — authenticated requests will be rejected "
             "with 503; anonymous public/free access remains available"
         )
+
+    # Rebuild the job list on every startup so a job from a previous lifespan
+    # (tests restart the app in-process) never starts the scheduler on its own.
+    scheduler.remove_all_jobs()
 
     if settings.enable_prediction_warmup:
         scheduler.add_job(
@@ -68,10 +75,23 @@ async def lifespan(app: FastAPI):
             id="warm_today_cache",
             replace_existing=True,
         )
-        scheduler.start()
-        logger.info("Scheduler started")
     else:
         logger.info("Prediction cache warm-up disabled (ENABLE_PREDICTION_WARMUP=false)")
+
+    if ledger is not None:
+        # Grades only predictions someone was actually shown, so it spends
+        # quota in proportion to real usage — unlike the warm-up job.
+        scheduler.add_job(
+            run_grading_job,
+            trigger="interval",
+            minutes=settings.track_record_grading_interval_minutes,
+            id="grade_track_record",
+            replace_existing=True,
+        )
+
+    if scheduler.get_jobs():
+        scheduler.start()
+        logger.info("Scheduler started (%s)", ", ".join(j.id for j in scheduler.get_jobs()))
 
     yield
 
@@ -80,6 +100,7 @@ async def lifespan(app: FastAPI):
         scheduler.shutdown(wait=False)
     await match_data_service.aclose()
     await close_session_client()
+    await close_database()
     await close_redis()
     logger.info("Shutdown complete")
 

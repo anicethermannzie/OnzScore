@@ -5,6 +5,7 @@ Routes:
   GET /predictions/tickets/today              — risk-tiered tickets for today
   GET /predictions/tickets/{tier}             — tickets for a specific tier
   GET /predictions/today                      — predictions for all of today's fixtures
+  GET /predictions/track-record               — measured accuracy of past predictions (public)
   GET /predictions/league/{league_id}         — predictions for a league's upcoming fixtures
   GET /predictions/smart-picks/today          — auto-selected best matches of the day
   GET /predictions/smart-picks/date/{date}    — auto-selected best matches for a date
@@ -65,7 +66,9 @@ from src.services.prediction_service import (
     predict_fixtures_by_date,
     predict_league_fixtures,
 )
+from src.models.track_record import TrackRecordResponse
 from src.services.smart_match_filter import SmartMatchFilter
+from src.services.track_record import TrackRecordUnavailable, get_track_record
 
 logger = logging.getLogger(__name__)
 
@@ -147,6 +150,27 @@ async def get_tier_tickets(
 
 
 # ── GET /predictions/today ────────────────────────────────────────────────────
+
+@router.get(
+    "/track-record",
+    response_model=TrackRecordResponse,
+    summary="Measured track record of past predictions",
+    description=(
+        "Accuracy of every 1X2 prediction recorded before kick-off and graded "
+        "against the 90-minute score. Public by design: the record is the proof, "
+        "so it is the same for every plan. Cached for 5 minutes."
+    ),
+    responses={503: {"model": ErrorResponse, "description": "Track record unavailable"}},
+)
+async def get_track_record_route():
+    try:
+        return await get_track_record()
+    except TrackRecordUnavailable:
+        raise HTTPException(status_code=503, detail="Track record is temporarily unavailable.")
+    except Exception:
+        logger.exception("Track record query failed")
+        raise HTTPException(status_code=503, detail="Track record is temporarily unavailable.")
+
 
 @router.get(
     "/today",

@@ -26,6 +26,7 @@ from src.config.settings import settings
 from src.models.prediction import FullPredictionResult, PredictionResult, Ticket
 from src.services.match_data_service import MatchDataService, MatchServiceError, match_data_service
 from src.services.ticket_generator import ticket_generator
+from src.services.track_record import record_prediction
 
 logger = logging.getLogger(__name__)
 
@@ -134,7 +135,18 @@ def _extract_fixture_meta(fx: dict) -> dict:
         "league_name": fx["league"].get("name", ""),
         "season": fx["league"]["season"],
         "kickoff": kickoff,
+        "status": (fx.get("fixture", {}).get("status") or {}).get("short", ""),
     }
+
+
+async def _record(result: PredictionResult, meta: dict) -> None:
+    """Lock a pre-kick-off prediction into the track-record ledger (never raises)."""
+    await record_prediction(
+        result,
+        kickoff=meta["kickoff"],
+        status=meta["status"],
+        league_name=meta["league_name"],
+    )
 
 
 async def _fetch_supporting_data(
@@ -215,7 +227,7 @@ async def _build_prediction(
         meta, fixture_id, svc
     )
 
-    return predict(
+    result = predict(
         fixture_id=fixture_id,
         home_team_id=meta["home_team_id"],
         away_team_id=meta["away_team_id"],
@@ -228,6 +240,8 @@ async def _build_prediction(
         h2h_fixtures=h2h_fixtures,
         odds_response=odds_response,
     )
+    await _record(result, meta)
+    return result
 
 
 async def _build_full_prediction(
@@ -249,7 +263,7 @@ async def _build_full_prediction(
         meta, fixture_id, svc
     )
 
-    return predict_with_markets(
+    result = predict_with_markets(
         fixture_id=fixture_id,
         home_team_id=meta["home_team_id"],
         away_team_id=meta["away_team_id"],
@@ -264,6 +278,8 @@ async def _build_full_prediction(
         odds_response=odds_response,
         kickoff=meta["kickoff"],
     )
+    await _record(result, meta)
+    return result
 
 
 # ── Public service functions ──────────────────────────────────────────────────

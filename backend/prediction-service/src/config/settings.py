@@ -41,10 +41,35 @@ class Settings(BaseSettings):
     # predictable daily user base can opt in.
     enable_prediction_warmup: bool = False
 
+    # ── Track record (PostgreSQL) ────────────────────────────────────────────
+    # Every 1X2 prediction served before kick-off is written to a ledger and
+    # graded against the final score, so the accuracy shown to users is
+    # measured, not claimed. Leaving DB_HOST empty disables the ledger: the
+    # service still predicts, and /predictions/track-record answers 503.
+    db_host: str = ""
+    db_port: int = 5432
+    db_name: str = "betaction"
+    db_user: str = "postgres"
+    db_password: str = ""
+    db_connect_timeout: float = 5.0
+
+    # Grading costs one match-service fixture lookup per finished prediction,
+    # so the batch is bounded to keep API-Football quota predictable.
+    track_record_grading_interval_minutes: int = 30
+    track_record_grading_batch: int = 25
+    # Bump when the algorithm changes so results stay attributable to a model.
+    model_version: str = "v1"
+
     # ── Algorithm defaults ───────────────────────────────────────────────────
     league_avg_goals: float = 1.5  # average goals per team per match
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", protected_namespaces=()
+    )
+
+    @property
+    def track_record_enabled(self) -> bool:
+        return bool(self.db_host)
 
     @property
     def is_production(self) -> bool:

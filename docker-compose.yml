@@ -187,13 +187,23 @@ services:
       # plan claim. Without it every caller is treated as anonymous/free.
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in root .env}
       ENVIRONMENT:       development
+      # Track-record ledger: its own tables in the shared database, applied
+      # from backend/prediction-service/migrations at startup.
+      DB_HOST:           postgres
+      DB_PORT:           "5432"
+      DB_NAME:           ${POSTGRES_DB}
+      DB_USER:           ${POSTGRES_USER}
+      DB_PASSWORD:       ${POSTGRES_PASSWORD}
     # No host port: reached through the gateway (/api/predictions/) or, from
     # other containers, as http://prediction-service:8000.
     secrets:
       - redis_password
     volumes:
       - ./backend/prediction-service/src:/app/src
+      - ./backend/prediction-service/migrations:/app/migrations
     depends_on:
+      postgres:
+        condition: service_healthy
       redis:
         condition: service_healthy
       match-service:
