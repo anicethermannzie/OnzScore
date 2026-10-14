@@ -63,7 +63,7 @@ export default function ProfilePage() {
   // /api/auth/profile requires a valid access token — so this is a redirect for
   // the user's benefit, not the security boundary.
   useEffect(() => {
-    if (initialized && !isAuthenticated) router.push('/login');
+    if (initialized && !isAuthenticated) router.replace('/login');
   }, [initialized, isAuthenticated, router]);
 
   // GET /billing/status hits the database directly, so it reflects a just-

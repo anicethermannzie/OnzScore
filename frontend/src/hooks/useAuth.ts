@@ -11,12 +11,16 @@ export function useAuth() {
   const store  = useAuthStore();
   useEffect(() => { void useAuthStore.getState().initialize(); }, []);
 
+  // Auth redirects use router.replace, not push: the login/register form (or
+  // a page the user may no longer see) must not stay in history, otherwise
+  // Back lands on a form that immediately sends the user forward again.
+
   // ── Login → redirect to Picks, where today's signal sets are waiting ─────
 
   const login = useCallback(
     async (email: string, password: string) => {
       await store.login(email, password);
-      router.push('/picks');
+      router.replace('/picks');
     },
     [store, router]
   );
@@ -26,7 +30,7 @@ export function useAuth() {
   const register = useCallback(
     async (username: string, email: string, password: string) => {
       await store.register(username, email, password);
-      router.push('/login?registered=1');
+      router.replace('/login?registered=1');
     },
     [store, router]
   );
@@ -39,7 +43,7 @@ export function useAuth() {
     // clearing the stores that components are still subscribed to.
     disconnectSocket();
     resetUserState();
-    router.push('/login');
+    router.replace('/login');
   }, [store, router]);
 
   // ── Delete account → disconnect socket, clear store, send to / ───────────
@@ -51,7 +55,7 @@ export function useAuth() {
     // logout above.
     disconnectSocket();
     resetUserState();
-    router.push('/');
+    router.replace('/');
   }, [store, router]);
 
   // ── Forgot password → stays on the page; caller shows its own success UI ──
@@ -64,13 +68,13 @@ export function useAuth() {
 
   const resetPassword = useCallback(async (token: string, password: string) => {
     await store.resetPassword(token, password);
-    router.push('/login?reset=1');
+    router.replace('/login?reset=1');
   }, [store, router]);
 
   // ── Guard: redirect unauthenticated users to /login ───────────────────────
 
   const requireAuth = useCallback(() => {
-    if (store.initialized && !store.isAuthenticated) router.push('/login');
+    if (store.initialized && !store.isAuthenticated) router.replace('/login');
   }, [store.initialized, store.isAuthenticated, router]);
 
   return {
