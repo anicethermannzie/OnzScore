@@ -175,3 +175,32 @@ describe('matchController', () => {
     });
   });
 });
+
+describe('getCompetition', () => {
+  const competitionService = require('../../services/competitionService');
+  const res = () => ({ status: jest.fn().mockReturnThis(), json: jest.fn().mockReturnThis() });
+
+  test('unknown competitions are 404 without an upstream call', async () => {
+    const spy = jest.spyOn(competitionService, 'build');
+    const r = res();
+    await matchController.getCompetition({ params: { leagueId: '999999' }, query: {} }, r);
+    expect(r.status).toHaveBeenCalledWith(404);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  test('invalid season is 400', async () => {
+    const r = res();
+    await matchController.getCompetition({ params: { leagueId: '2' }, query: { season: 'abc' } }, r);
+    expect(r.status).toHaveBeenCalledWith(400);
+  });
+
+  test('returns the built competition', async () => {
+    const spy = jest.spyOn(competitionService, 'build').mockResolvedValue({ season: 2026, standings: [], knockout: [] });
+    const r = res();
+    await matchController.getCompetition({ params: { leagueId: '2' }, query: {} }, r);
+    expect(spy).toHaveBeenCalledWith(2, null);
+    expect(r.status).toHaveBeenCalledWith(200);
+    spy.mockRestore();
+  });
+});

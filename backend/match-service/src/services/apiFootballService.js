@@ -106,6 +106,24 @@ const apiFootballService = {
    * @param {string|number} leagueId
    * @param {string|number} season - 4-digit year, e.g. 2024
    */
+  /**
+   * GET /leagues?id={leagueId}
+   * League metadata with every season (one flagged current: true).
+   */
+  getLeagueInfo: async (leagueId) => {
+    const { data } = await apiFootball.get('/leagues', { params: { id: leagueId } });
+    return data;
+  },
+
+  /**
+   * GET /fixtures?league={leagueId}&season={season}
+   * Every fixture of a league season (used for knockout brackets).
+   */
+  getLeagueFixtures: async (leagueId, season) => {
+    const { data } = await apiFootball.get('/fixtures', { params: { league: leagueId, season } });
+    return data;
+  },
+
   getStandings: async (leagueId, season) => {
     const { data } = await apiFootball.get('/standings', {
       params: { league: leagueId, season },

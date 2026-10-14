@@ -2,6 +2,7 @@ const apiFootballService = require('../services/apiFootballService');
 const logger = require('../utils/logger');
 const { calculateMomentum } = require('../services/momentumCalculator');
 const { trackOddsSnapshot } = require('../services/oddsTracker');
+const competitionService = require('../services/competitionService');
 const { CLUB_LEAGUES, INTERNATIONAL_COMPETITIONS, ALL_LEAGUES } = require('../config/leagues');
 
 /**
@@ -228,6 +229,31 @@ const matchController = {
    * GET /leagues/:leagueId/standings
    * Query param: ?season=2024  (defaults to current year)
    */
+  /**
+   * GET /leagues/:leagueId/competition?season=YYYY
+   * Current season (provider's) tables for every group plus the knockout
+   * bracket for cup formats. Only configured competitions, so arbitrary ids
+   * cannot spend the upstream quota.
+   */
+  getCompetition: async (req, res) => {
+    const leagueId = Number(req.params.leagueId);
+    if (!ALL_LEAGUES.some((l) => l.id === leagueId)) {
+      return res.status(404).json({ error: 'Competition not found' });
+    }
+    const season = req.query.season === undefined ? null : Number(req.query.season);
+    if (season !== null && (!Number.isInteger(season) || season < 2000 || season > 2100)) {
+      return res.status(400).json({ error: 'Invalid season' });
+    }
+    try {
+      const data = await competitionService.build(leagueId, season);
+      if (!data) return res.status(404).json({ error: 'Competition not found' });
+      return res.status(200).json({ success: true, ...data });
+    } catch (err) {
+      logger.error('Upstream request failed', { handler: 'getCompetition', error: err.message });
+      return res.status(err.status || 502).json({ error: 'Failed to fetch competition' });
+    }
+  },
+
   getStandings: async (req, res) => {
     try {
       const { leagueId } = req.params;

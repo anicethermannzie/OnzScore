@@ -36,6 +36,9 @@ const cacheKeys = {
   /** League standings — key includes season so they don't collide year-on-year */
   standings: (leagueId, season) => `cache:/leagues/${leagueId}/standings/${season}`,
 
+  /** Competition view (tables + knockout bracket) */
+  competition: (leagueId, season) => `cache:/leagues/${leagueId}/competition/${season}`,
+
   /** Team statistics within a league season */
   teamStats: (teamId, leagueId, season) => `cache:/teams/${teamId}/stats/${leagueId}/${season}`,
 

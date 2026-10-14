@@ -340,6 +340,40 @@ export interface Standing {
   away: { played: number; win: number; draw: number; lose: number; goals: { for: number; against: number } };
 }
 
+// ── Competition view (GET /leagues/:id/competition) ──────────────────────────
+
+export interface TieTeam { id: number; name: string; logo: string }
+
+export interface TieLeg {
+  id: number;
+  date: string;
+  status: string;
+  home: TieTeam;
+  away: TieTeam;
+  goals: { home: number | null; away: number | null };
+  penalty: { home: number | null; away: number | null };
+}
+
+export interface KnockoutTie {
+  teamA: TieTeam;
+  teamB: TieTeam;
+  /** Goals over finished legs; null before the first leg is played. */
+  aggregate: { a: number; b: number } | null;
+  winnerId: number | null;
+  legs: TieLeg[];
+}
+
+export interface KnockoutRound { name: string; ties: KnockoutTie[] }
+
+export interface Competition {
+  league: { id: number; name: string; type: 'League' | 'Cup' | string; logo?: string; country: string | null };
+  season: number;
+  /** One table per group; null when the tables could not be loaded. */
+  standings: Standing[][] | null;
+  /** Knockout rounds in order; null when they could not be loaded. */
+  knockout: KnockoutRound[] | null;
+}
+
 // ── Sidebar / navigation data ─────────────────────────────────────────────────
 
 export interface PopularLeague {

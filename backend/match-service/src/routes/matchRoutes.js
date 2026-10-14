@@ -151,6 +151,16 @@ router.get('/leagues/international', cache(cache.TTL.ONE_HOUR), matchController.
 // GET /leagues/clubs  — cache 1 hour
 router.get('/leagues/clubs', cache(cache.TTL.ONE_HOUR), matchController.getClubLeagues);
 
+// GET /leagues/:leagueId/competition?season=YYYY  — cache 10 minutes
+// Tables + knockout bracket; short TTL so results show on match nights.
+router.get(
+  '/leagues/:leagueId/competition',
+  cache(10 * 60, (req) =>
+    cacheKeys.competition(req.params.leagueId, req.query.season || 'current')
+  ),
+  matchController.getCompetition
+);
+
 // GET /leagues/:leagueId/standings?season=YYYY  — cache 1 hour
 // Season is part of the key so tables do not collide year-on-year.
 router.get(

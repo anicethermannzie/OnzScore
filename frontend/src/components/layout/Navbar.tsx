@@ -24,6 +24,7 @@ const APP_NAV_LINKS = [
   { href: '/matches', label: tk('Matches'), badge: null },
   { href: '/picks', label: tk('Picks'), badge: tk('NEW') },
   { href: '/predictions', label: tk('Predictions'), badge: null },
+  { href: '/leagues', label: tk('Competitions'), badge: null },
   { href: '/my-picks', label: tk('My picks'), badge: null },
   { href: '/track-record', label: tk('Track record'), badge: null },
 ];

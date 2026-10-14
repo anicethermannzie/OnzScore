@@ -1,5 +1,5 @@
 import axios, { type AxiosError, type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
-import type { MatchOutcome, User } from '@/types';
+import type { Competition, MatchOutcome, User } from '@/types';
 import { authTokens } from '@/lib/authTokens';
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost/api';
 export const api = axios.create({ baseURL: BASE_URL, timeout: 12000, headers: { 'Content-Type': 'application/json' } });
@@ -74,6 +74,8 @@ export const matchApi = {
   odds:       (id: number)                 => api.get(`/matches/${id}/odds`),
   statistics: (id: number)                 => api.get(`/matches/${id}/statistics`),
   h2h:        (t1: number, t2: number)     => api.get(`/matches/h2h/${t1}/${t2}`),
+  // Current season's tables + knockout bracket (cup formats).
+  competition: (leagueId: number) => api.get<Competition>(`/leagues/${leagueId}/competition`),
   standings:  (leagueId: number, season?: number) =>
     api.get(`/leagues/${leagueId}/standings`, { params: { season } }),
   teamStats:  (teamId: number, leagueId: number, season?: number) =>
