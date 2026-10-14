@@ -1,9 +1,10 @@
-﻿import type { Metadata } from 'next';
+﻿import type { Metadata, Viewport } from 'next';
 import { cookies, headers } from 'next/headers';
 import localFont from 'next/font/local';
 import '@/styles/globals.css';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { NavigationTracker } from '@/lib/navigation';
+import { ServiceWorkerRegistrar } from '@/components/pwa/ServiceWorkerRegistrar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { LocaleProvider } from '@/i18n/LocaleProvider';
 import { LOCALE_COOKIE, resolveLocale } from '@/i18n/config';
@@ -33,8 +34,9 @@ export const metadata: Metadata = {
   icons: {
     icon: '/brand/favicon.svg',
     shortcut: '/brand/favicon.svg',
-    apple: '/brand/matchwise-mark.svg',
+    apple: '/icons/apple-touch-icon.png',
   },
+  appleWebApp: { capable: true, title: 'MatchWise', statusBarStyle: 'black-translucent' },
   openGraph: {
     title:       'MatchWise - AI-powered football predictions',
     description: 'AI-powered football predictions: match probabilities, model-implied price, and statistical analysis.',
@@ -47,6 +49,10 @@ export const metadata: Metadata = {
     description: 'AI-powered football predictions: match probabilities, model-implied price, and statistical analysis.',
   },
   keywords:    ['football', 'soccer', 'predictions', 'live scores', 'match analysis', 'MatchWise', 'ZahTech'],
+};
+
+export const viewport: Viewport = {
+  themeColor: '#0A0C0F',
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -63,6 +69,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <LocaleProvider initialLocale={locale}>
           <TooltipProvider delayDuration={300}>
             <NavigationTracker />
+            <ServiceWorkerRegistrar />
             <MainLayout>
               {children}
             </MainLayout>
