@@ -177,6 +177,10 @@ export interface Prediction {
   /** Withheld from free callers — the breakdown is a VIP entitlement. */
   factors?: PredictionFactors | null;
   cached: boolean;
+  /** The prediction published before kick-off, unchanged since. */
+  locked?: boolean;
+  /** Computed after kick-off (nobody opened the match before): not in the track record. */
+  after_kickoff?: boolean;
   generated_at: string;
   markets?: PredictionMarkets;
 }

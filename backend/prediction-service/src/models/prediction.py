@@ -51,6 +51,12 @@ class PredictionResult(BaseModel):
     factors: Optional[PredictionFactors] = None
 
     cached: bool = False
+    # True: this is the prediction published before kick-off, unchanged since.
+    locked: bool = False
+    # True: nobody asked for this match before kick-off, so it was computed
+    # afterwards from data that may already include the match. Not part of the
+    # track record; the UI says so.
+    after_kickoff: bool = False
     generated_at: datetime = Field(default_factory=datetime.utcnow)
 
 

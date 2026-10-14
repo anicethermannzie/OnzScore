@@ -30,7 +30,7 @@ from typing import Optional
 from src.config.database import get_pool
 from src.config.redis_client import get_redis, note_redis_failure
 from src.config.settings import settings
-from src.models.prediction import PredictionResult
+from src.models.prediction import FullPredictionResult, PredictionResult
 from src.models.track_record import (
     ConfidenceRecord,
     LeagueRecord,
@@ -151,9 +151,10 @@ def _round(value) -> Optional[float]:
 _UPSERT_SQL = """
 INSERT INTO prediction_ledger (
     fixture_id, league_id, league_name, home_team, away_team, kickoff,
-    predicted, confidence, home_win_prob, draw_prob, away_win_prob, model_version
+    predicted, confidence, home_win_prob, draw_prob, away_win_prob, model_version,
+    snapshot, markets_snapshot
 )
-SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
+SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14::jsonb
 WHERE $6 > now()
 ON CONFLICT (fixture_id) DO UPDATE SET
     league_name   = EXCLUDED.league_name,
@@ -164,11 +165,51 @@ ON CONFLICT (fixture_id) DO UPDATE SET
     draw_prob     = EXCLUDED.draw_prob,
     away_win_prob = EXCLUDED.away_win_prob,
     model_version = EXCLUDED.model_version,
+    snapshot      = EXCLUDED.snapshot,
+    -- A 1X2-only refresh keeps the last full multi-market snapshot.
+    markets_snapshot = COALESCE(EXCLUDED.markets_snapshot, prediction_ledger.markets_snapshot),
     predicted_at  = now()
 WHERE prediction_ledger.graded_at IS NULL
   AND prediction_ledger.voided_at IS NULL
   AND prediction_ledger.kickoff > now()
 """
+
+
+def _base_json(result: PredictionResult) -> str:
+    """The 1X2 part of a prediction (a FullPredictionResult minus its markets)."""
+    return result.model_dump_json(include=set(PredictionResult.model_fields), exclude={"cached"})
+
+
+async def read_frozen(fixture_id: int, *, full: bool) -> Optional[PredictionResult]:
+    """
+    The prediction served before kick-off, or None (no ledger, never shown
+    before kick-off, voided, or recorded before snapshots existed).
+    full=True asks for the multi-market snapshot. Never raises.
+    """
+    pool = get_pool()
+    if pool is None:
+        return None
+    try:
+        row = await asyncio.wait_for(
+            pool.fetchrow(
+                "SELECT snapshot::text AS s, markets_snapshot::text AS m FROM prediction_ledger "
+                "WHERE fixture_id = $1 AND voided_at IS NULL",
+                fixture_id,
+            ),
+            timeout=RECORD_WRITE_TIMEOUT,
+        )
+    except Exception:
+        logger.warning("Frozen prediction read failed for fixture %s", fixture_id, exc_info=True)
+        return None
+    if row is None:
+        return None
+    try:
+        if full:
+            return FullPredictionResult.model_validate_json(row["m"]) if row["m"] else None
+        return PredictionResult.model_validate_json(row["s"]) if row["s"] else None
+    except Exception:
+        logger.warning("Frozen prediction for fixture %s does not parse", fixture_id, exc_info=True)
+        return None
 
 
 async def record_prediction(
@@ -206,6 +247,8 @@ async def record_prediction(
                 result.draw,
                 result.away_win,
                 settings.model_version,
+                _base_json(result),
+                result.model_dump_json() if isinstance(result, FullPredictionResult) else None,
             ),
             timeout=RECORD_WRITE_TIMEOUT,
         )

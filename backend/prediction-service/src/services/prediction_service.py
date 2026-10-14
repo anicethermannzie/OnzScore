@@ -23,10 +23,10 @@ from datetime import datetime
 from src.algorithm.predictor import predict, predict_with_markets
 from src.config.redis_client import get_redis, note_redis_failure
 from src.config.settings import settings
-from src.models.prediction import FullPredictionResult, PredictionResult, Ticket
+from src.models.prediction import FullPredictionResult, MatchWinnerPrediction, PredictionResult, Ticket
 from src.services.match_data_service import MatchDataService, MatchServiceError, match_data_service
 from src.services.ticket_generator import ticket_generator
-from src.services.track_record import record_prediction
+from src.services.track_record import read_frozen, record_prediction
 
 logger = logging.getLogger(__name__)
 
@@ -139,6 +139,15 @@ def _extract_fixture_meta(fx: dict) -> dict:
     }
 
 
+# Statuses where the match has kicked off (in play, interrupted or over).
+# Postponed/cancelled matches are not here: they have not been played.
+STARTED = {"1H", "HT", "2H", "ET", "BT", "P", "SUSP", "INT", "LIVE", "FT", "AET", "PEN"}
+
+
+def _started(meta: dict) -> bool:
+    return meta.get("status") in STARTED
+
+
 async def _record(result: PredictionResult, meta: dict) -> None:
     """Lock a pre-kick-off prediction into the track-record ledger (never raises)."""
     await record_prediction(
@@ -223,6 +232,13 @@ async def _build_prediction(
         raise ValueError(f"Fixture {fixture_id} not found in match-service response")
 
     meta = _extract_fixture_meta(fixtures_list[0])
+    # After kick-off, serve exactly what was published before it: a
+    # recomputation would use live odds and stats that already contain this
+    # match, and the call would drift toward the result.
+    frozen_base = await read_frozen(fixture_id, full=False) if _started(meta) else None
+    if frozen_base is not None:
+        return frozen_base.model_copy(update={"locked": True, "cached": False})
+
     home_stats, away_stats, h2h_fixtures, odds_response = await _fetch_supporting_data(
         meta, fixture_id, svc
     )
@@ -240,6 +256,8 @@ async def _build_prediction(
         h2h_fixtures=h2h_fixtures,
         odds_response=odds_response,
     )
+    if _started(meta):
+        result = result.model_copy(update={"after_kickoff": True})
     await _record(result, meta)
     return result
 
@@ -259,6 +277,12 @@ async def _build_full_prediction(
         raise ValueError(f"Fixture {fixture_id} not found in match-service response")
 
     meta = _extract_fixture_meta(fixtures_list[0])
+    started = _started(meta)
+    if started:
+        frozen = await read_frozen(fixture_id, full=True)
+        if frozen is not None:
+            return frozen.model_copy(update={"locked": True, "cached": False})
+
     home_stats, away_stats, h2h_fixtures, odds_response = await _fetch_supporting_data(
         meta, fixture_id, svc
     )
@@ -278,6 +302,18 @@ async def _build_full_prediction(
         odds_response=odds_response,
         kickoff=meta["kickoff"],
     )
+    if started:
+        # Only the 1X2 call was published before kick-off: keep it, and say
+        # the other markets were computed afterwards.
+        base = await read_frozen(fixture_id, full=False)
+        keep = {"home_win", "draw", "away_win", "prediction", "confidence", "factors",
+                "home_market_odds", "draw_market_odds", "away_market_odds"}
+        update: dict = {"after_kickoff": True}
+        if base is not None:
+            update.update({k: getattr(base, k) for k in keep if k in type(base).model_fields})
+            update["markets"] = result.markets.model_copy(update={"one_x_two": MatchWinnerPrediction(
+                home_win=base.home_win, draw=base.draw, away_win=base.away_win)})
+        result = result.model_copy(update=update)
     await _record(result, meta)
     return result
 
