@@ -17,8 +17,10 @@ import { PopularLeaguesGrid }    from '@/components/home/PopularLeaguesGrid';
 import { TicketSummarySection }  from '@/components/tickets/TicketSummary';
 import { MatchCard }             from '@/components/matches/MatchCard';
 import { LoadingSkeleton }       from '@/components/common/LoadingSkeleton';
+import { useLocale } from '@/i18n/LocaleProvider';
 
 import type { ApiFixture, Prediction } from '@/types';
+import { tk } from '@/i18n/translate';
 
 // ── Confidence rank (for hero selection) ─────────────────────────────────────
 
@@ -51,17 +53,18 @@ const LEAGUE_PILLS = [
   { id: 140, name: 'La Liga' },
   { id: 135, name: 'Serie A' },
   { id: 2, name: 'Champions League' },
-  { id: 1, name: 'World Cup' },
+  { id: 1, name: tk('World Cup') },
   { id: 4, name: 'UEFA Euro' },
   { id: 9, name: 'Copa America' },
   { id: 5, name: 'Nations League' },
-  { id: 10, name: 'Friendlies' },
+  { id: 10, name: tk('Friendlies') },
 ];
 
 function TodayMatchesSection({
   fixtures, predictionMap, isLoading, hasError, onRetry,
 }: TodaySectionProps) {
-  const dateLabel = format(new Date(), 'EEEE, MMMM d');
+  const { t, dateLocale } = useLocale();
+  const dateLabel = format(new Date(), t('EEEE, MMMM d'), { locale: dateLocale });
   const [activeTab, setActiveTab] = useState<'all' | 'club' | 'international'>('all');
   const [selectedLeague, setSelectedLeague] = useState<number | null>(null);
 
@@ -92,7 +95,7 @@ function TodayMatchesSection({
     <section className="space-y-4">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2 flex-wrap">
-          <h2 className="section-title">Today&apos;s Matches</h2>
+          <h2 className="section-title">{t("Today's Matches")}</h2>
           <span className="hidden sm:inline text-xs text-muted-foreground">
             — {dateLabel}
           </span>
@@ -101,7 +104,7 @@ function TodayMatchesSection({
           href="/matches"
           className="flex items-center gap-1 text-xs text-primary hover:underline shrink-0"
         >
-          View all <ArrowRight className="h-3 w-3" />
+          {t('View all')} <ArrowRight className="h-3 w-3" />
         </Link>
       </div>
 
@@ -121,7 +124,7 @@ function TodayMatchesSection({
                 : 'border-border bg-card text-muted-foreground hover:text-foreground'
             )}
           >
-            {tab}
+            {t(tab === 'all' ? 'All' : tab === 'club' ? 'Club' : 'International')}
           </button>
         ))}
       </div>
@@ -140,7 +143,7 @@ function TodayMatchesSection({
               : 'border-border bg-card text-muted-foreground hover:text-foreground'
           )}
         >
-          All Leagues
+          {t('All Leagues')}
         </button>
         {LEAGUE_PILLS.map((league) => (
           <button
@@ -153,7 +156,7 @@ function TodayMatchesSection({
                 : 'border-border bg-card text-muted-foreground hover:text-foreground'
             )}
           >
-            {league.name}
+            {t(league.name)}
           </button>
         ))}
       </div>
@@ -167,22 +170,22 @@ function TodayMatchesSection({
       ) : hasError ? (
         // Distinct from the empty state below: the schedule is unknown, not empty.
         <ErrorState
-          title="Today's matches are unavailable"
-          detail="We couldn't reach the match feed. Your account is fine — please try again in a moment."
+          title={t("Today's matches are unavailable")}
+          detail={t("We couldn't reach the match feed. Your account is fine — please try again in a moment.")}
           onRetry={onRetry}
         />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={CalendarDays}
-          title="No matches scheduled matching the filters"
-          description="Try another competition or league, or check back closer to kick-off."
+          title={t('No matches scheduled matching the filters')}
+          description={t('Try another competition or league, or check back closer to kick-off.')}
         />
       ) : activeTab === 'all' && selectedLeague === null ? (
         <div className="space-y-6">
           {/* Club Leagues Section */}
           {clubMatches.length > 0 && (
             <div className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground pl-2 border-l-2 border-primary">Club Leagues</h3>
+              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground pl-2 border-l-2 border-primary">{t('Club Leagues')}</h3>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {clubMatches.slice(0, 6).map((f) => (
                   <MatchCard
@@ -198,7 +201,7 @@ function TodayMatchesSection({
           {/* International Section */}
           {internationalMatches.length > 0 && (
             <div className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground pl-2 border-l-2 border-hold">International Competitions</h3>
+              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground pl-2 border-l-2 border-hold">{t('International Competitions')}</h3>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {internationalMatches.slice(0, 6).map((f) => (
                   <MatchCard

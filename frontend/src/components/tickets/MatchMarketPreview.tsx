@@ -9,6 +9,8 @@ import { buildMarkets, type MarketOption } from '@/lib/markets';
 import { useBetSlipStore } from '@/stores/betSlipStore';
 import { OddsButton } from '@/components/match/OddsButton';
 import type { ApiFixture, Prediction } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
+import { useMarketLabel } from '@/i18n/marketLabels';
 
 interface MatchMarketPreviewProps {
   match: ApiFixture;
@@ -16,6 +18,8 @@ interface MatchMarketPreviewProps {
 }
 
 export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProps) {
+  const t = useT();
+  const ml = useMarketLabel();
   const [isExpanded, setIsExpanded] = useState(false);
   
   const { selections, addSelection, removeSelection } = useBetSlipStore();
@@ -144,7 +148,7 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
             </div>
             
             <h4 className="text-sm font-bold text-foreground truncate">
-              {match.teams.home.name} <span className="text-muted-foreground font-normal">vs</span> {match.teams.away.name}
+              {match.teams.home.name} <span className="text-muted-foreground font-normal">{t('vs')}</span> {match.teams.away.name}
             </h4>
           </div>
         </div>
@@ -167,7 +171,7 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
             {popularMarkets.map((market) => (
               <div key={market.id} className="space-y-1.5">
                 <span className="label tracking-widest text-muted-foreground pl-1">
-                  {market.name}
+                  {ml(market.name)}
                 </span>
                 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -176,7 +180,7 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
                     return (
                       <OddsButton
                         key={opt.name}
-                        label={opt.name}
+                        label={ml(opt.name)}
                         odds={opt.decimalOdds}
                         isSelected={isSelected}
                         onClick={() => handleToggleSelection(market.name, opt.name, opt.decimalOdds)}
@@ -194,7 +198,7 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
               href={`/predictions/${match.fixture.id}`}
               className="inline-flex items-center gap-1.5 text-xs text-primary font-bold uppercase tracking-wider hover:text-primary-hover ] transition-colors bg-primary/10 border border-primary/20 hover:bg-primary/15 rounded-lg px-3 py-2"
             >
-              Open full match intelligence
+              {t('Open full match intelligence')}
               <ExternalLink className="h-3 w-3" />
             </Link>
           </div>

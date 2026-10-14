@@ -17,6 +17,7 @@ import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
 
 import type { ApiFixture, Prediction } from '@/types';
 import type { StatusFilter } from '@/components/matches/MatchFilters';
+import { useLocale } from '@/i18n/LocaleProvider';
 
 // ── Skeleton shown while Suspense resolves ────────────────────────────────────
 
@@ -36,6 +37,7 @@ function MatchesPageSkeleton() {
 // ── Inner component (uses useSearchParams) ────────────────────────────────────
 
 function MatchesContent() {
+  const { t, dateLocale } = useLocale();
   const router       = useRouter();
   const searchParams = useSearchParams();
   const todayStr     = getTodayString();
@@ -213,10 +215,10 @@ function MatchesContent() {
     });
 
     return [
-      { id: null as number | null, name: 'All Leagues', flag: '🌍' },
+      { id: null as number | null, name: t('All Leagues'), flag: '🌍' },
       ...Array.from(leaguesMap.values()),
     ];
-  }, [fixtures, compType]);
+  }, [fixtures, compType, t]);
 
   // ── Live count (for red dot in MatchFilters) ───────────────────────────────
   const liveCount = useMemo(
@@ -226,41 +228,41 @@ function MatchesContent() {
 
   // ── Context-aware empty message ────────────────────────────────────────────
   const emptyMessage = useMemo(() => {
-    const dateLabel = date === todayStr ? 'today' : `on ${format(parseISO(date), 'MMMM d')}`;
+    const dateLabel = date === todayStr ? t('today') : t('on {date}', { date: format(parseISO(date), t('MMMM d'), { locale: dateLocale }) });
 
     if (status === 'live') {
-      return 'No live matches right now — check upcoming matches.';
+      return t('No live matches right now — check upcoming matches.');
     }
     if (league !== null) {
       const leagueName = filtered.length === 0 && fixtures.find((f) => f.league.id === league)?.league.name;
       return leagueName
-        ? `No ${leagueName} matches ${dateLabel}.`
-        : `No matches from this league ${dateLabel}.`;
+        ? t('No {league} matches {when}.', { league: leagueName, when: dateLabel })
+        : t('No matches from this league {when}.', { when: dateLabel });
     }
-    return `No matches scheduled ${dateLabel}.`;
-  }, [status, league, date, todayStr, filtered.length, fixtures]);
+    return t('No matches scheduled {when}.', { when: dateLabel });
+  }, [status, league, date, todayStr, filtered.length, fixtures, t, dateLocale]);
 
   // ── Header subtitle ────────────────────────────────────────────────────────
   const subtitle = useMemo(() => {
     const dateLabel =
-      date === todayStr ? 'Today' : format(parseISO(date), 'EEE, MMM d');
-    if (loadError) return `${dateLabel} · feed unavailable`;
-    const count = isLoading ? '' : ` · ${fixtures.length} match${fixtures.length !== 1 ? 'es' : ''}`;
+      date === todayStr ? t('Today') : format(parseISO(date), t('EEE, MMM d'), { locale: dateLocale });
+    if (loadError) return `${dateLabel} · ${t('feed unavailable')}`;
+    const count = isLoading ? '' : ` · ${t(fixtures.length !== 1 ? '{n} matches' : '{n} match', { n: fixtures.length })}`;
     return `${dateLabel}${count}`;
-  }, [date, todayStr, fixtures.length, isLoading, loadError]);
+  }, [date, todayStr, fixtures.length, isLoading, loadError, t, dateLocale]);
 
   return (
     <div className="min-h-screen bg-background"><div className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
       {/* ── Page header ── */}
       <div className="mb-5">
-        <div className="flex items-center gap-2 label text-primary"><Activity className="h-3.5 w-3.5" aria-hidden="true" /> Match intelligence</div>
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight md:text-4xl">Matches</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{subtitle} · Open a fixture to see the full model read.</p>
+        <div className="flex items-center gap-2 label text-primary"><Activity className="h-3.5 w-3.5" aria-hidden="true" /> {t('Match intelligence')}</div>
+        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight md:text-4xl">{t('Matches')}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{subtitle} · {t('Open a fixture to see the full model read.')}</p>
       </div>
 
       {/* ── Sticky filter bar ── */}
       <div className="sticky top-14 z-40 -mx-4 px-4 md:-mx-6 md:px-6 pb-4 pt-1 bg-background/95 border-b border-border/70 space-y-3 mb-6">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"><DatePicker selectedDate={date} onChange={handleDateChange} /><label className="relative block w-full lg:max-w-xs"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" /><span className="sr-only">Search teams or leagues</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search teams or leagues" className="h-10 w-full rounded border border-border bg-card pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary focus:ring-1 focus:ring-primary" /></label></div>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"><DatePicker selectedDate={date} onChange={handleDateChange} /><label className="relative block w-full lg:max-w-xs"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" /><span className="sr-only">{t('Search teams or leagues')}</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Search teams or leagues')} className="h-10 w-full rounded border border-border bg-card pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary focus:ring-1 focus:ring-primary" /></label></div>
         
         {/* Competition Type Tabs */}
         <div className="flex items-center gap-2 border-b border-border pb-2"><SlidersHorizontal className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
@@ -277,7 +279,7 @@ function MatchesContent() {
                   : 'border-border bg-card text-muted-foreground hover:text-foreground'
               )}
             >
-              {tab}
+              {t(tab === 'all' ? 'All' : tab === 'club' ? 'Club' : 'International')}
             </button>
           ))}
         </div>
@@ -295,8 +297,8 @@ function MatchesContent() {
       {/* ── Match list ── */}
       {loadError && !isLoading ? (
         <ErrorState
-          title="Matches are unavailable"
-          detail="We couldn't reach the match feed, so we can't show the schedule for this date."
+          title={t('Matches are unavailable')}
+          detail={t("We couldn't reach the match feed, so we can't show the schedule for this date.")}
           onRetry={() => { setLoadedKey(null); setReloadToken((n) => n + 1); }}
         />
       ) : (

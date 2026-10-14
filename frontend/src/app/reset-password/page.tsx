@@ -10,8 +10,10 @@ import { AuthForm, Field, OrDivider, ErrorAlert } from '@/components/auth/AuthFo
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/i18n/LocaleProvider';
 
 export default function ResetPasswordPage() {
+  const t = useT();
   const { resetPassword, isLoading, error, clearError } = useAuth();
   const hydrated = useHydrated();
   const token = hydrated ? new URLSearchParams(window.location.search).get('token') : null;
@@ -26,15 +28,15 @@ export default function ResetPasswordPage() {
     clearError();
 
     if (password.length < 8) {
-      setSubmitError('Password must be at least 8 characters.');
+      setSubmitError(t('Password must be at least 8 characters.'));
       return;
     }
     if (password !== confirmPass) {
-      setSubmitError('Passwords do not match.');
+      setSubmitError(t('Passwords do not match.'));
       return;
     }
     if (!token) {
-      setSubmitError('This reset link is missing its token. Request a new one.');
+      setSubmitError(t('This reset link is missing its token. Request a new one.'));
       return;
     }
 
@@ -47,17 +49,17 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthForm
-      title="Choose a new password"
-      subtitle="This also signs you out everywhere else, in case someone other than you had access."
+      title={t('Choose a new password')}
+      subtitle={t('This also signs you out everywhere else, in case someone other than you had access.')}
     >
       {hydrated && !token ? (
-        <ErrorAlert message="This reset link is missing its token. Request a new one from the forgot-password page." />
+        <ErrorAlert message={t('This reset link is missing its token. Request a new one from the forgot-password page.')} />
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4 mt-2">
-          <Field label="New Password" htmlFor="password">
+          <Field label={t('New Password')} htmlFor="password">
             <PasswordInput
               id="password"
-              placeholder="Min 8 characters"
+              placeholder={t('Min 8 characters')}
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -68,13 +70,13 @@ export default function ResetPasswordPage() {
           </Field>
 
           <Field
-            label="Confirm New Password"
+            label={t('Confirm New Password')}
             htmlFor="confirm-password"
-            error={confirmPass && password !== confirmPass ? 'Passwords do not match' : undefined}
+            error={confirmPass && password !== confirmPass ? t('Passwords do not match') : undefined}
           >
             <PasswordInput
               id="confirm-password"
-              placeholder="Repeat your new password"
+              placeholder={t('Repeat your new password')}
               autoComplete="new-password"
               value={confirmPass}
               onChange={(e) => setConfirmPass(e.target.value)}
@@ -93,10 +95,10 @@ export default function ResetPasswordPage() {
             {isLoading ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Resetting…
+                {t('Resetting…')}
               </>
             ) : (
-              'Reset password'
+              t('Reset password')
             )}
           </Button>
         </form>
@@ -105,9 +107,9 @@ export default function ResetPasswordPage() {
       <OrDivider />
 
       <p className="text-center text-sm text-muted-foreground">
-        Remembered your password?{' '}
+        {t('Remembered your password?')}{' '}
         <Link href="/login" className="text-primary hover:text-primary font-semibold hover:underline transition-colors">
-          Sign In
+          {t('Sign In')}
         </Link>
       </p>
     </AuthForm>

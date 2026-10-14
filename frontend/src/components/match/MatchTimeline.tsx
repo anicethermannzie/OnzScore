@@ -8,6 +8,7 @@ import { logger } from '@/lib/logger';
 import { EmptyState, ErrorState } from '@/components/common/StateMessage';
 import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
 import type { ApiEvent } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
 
 const POLL_INTERVAL_MS = 20_000;
 
@@ -92,6 +93,7 @@ function EventIcon({ type, detail }: { type: string; detail: string }) {
 }
 
 function EventRow({ item, isNew }: { item: TimelineEvent; isNew: boolean }) {
+  const t = useT();
   const { event, minute, scoreAfter } = item;
   const type = event.type.toLowerCase();
 
@@ -109,7 +111,7 @@ function EventRow({ item, isNew }: { item: TimelineEvent; isNew: boolean }) {
         {type === 'goal' && (
           <>
             <span className="font-bold text-foreground">{scoreAfter.home}-{scoreAfter.away}</span>{' '}
-            <span className="text-foreground">{event.player?.name ?? 'Unknown player'}</span>
+            <span className="text-foreground">{event.player?.name ?? t('Unknown player')}</span>
             {event.assist?.name && (
               <span className="text-muted-foreground"> ({event.assist.name})</span>
             )}
@@ -118,15 +120,15 @@ function EventRow({ item, isNew }: { item: TimelineEvent; isNew: boolean }) {
 
         {type === 'subst' && (
           <span className="text-foreground">
-            <span className="text-down">↓ {event.assist?.name ?? 'Unknown player'}</span>
+            <span className="text-down">↓ {event.assist?.name ?? t('Unknown player')}</span>
             {' → '}
-            <span className="text-primary">↑ {event.player?.name ?? 'Unknown player'}</span>
+            <span className="text-primary">↑ {event.player?.name ?? t('Unknown player')}</span>
           </span>
         )}
 
         {type === 'card' && (
           <span className="text-foreground">
-            {event.player?.name ?? 'Unknown player'}
+            {event.player?.name ?? t('Unknown player')}
             <span className="text-muted-foreground"> — {event.detail}</span>
             {event.comments && <span className="text-muted-foreground"> ({event.comments})</span>}
           </span>
@@ -144,11 +146,12 @@ function EventRow({ item, isNew }: { item: TimelineEvent; isNew: boolean }) {
 }
 
 function HalfDivider({ half, score }: { half: 1 | 2; score: { home: number; away: number } }) {
+  const t = useT();
   return (
     <div className="flex items-center gap-3 py-3">
       <div className="h-px flex-1 bg-border" />
       <span className="label whitespace-nowrap">
-        {half === 2 ? '2nd Half' : '1st Half'} <span className="num">{score.home}-{score.away}</span>
+        {half === 2 ? t('2nd Half') : t('1st Half')} <span className="num">{score.home}-{score.away}</span>
       </span>
       <div className="h-px flex-1 bg-border" />
     </div>
@@ -161,6 +164,7 @@ interface MatchTimelineProps {
 }
 
 export function MatchTimeline({ fixtureId, isLive }: MatchTimelineProps) {
+  const t = useT();
   const [timeline, setTimeline] = useState<TimelineEvent[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -218,14 +222,14 @@ export function MatchTimeline({ fixtureId, isLive }: MatchTimelineProps) {
   }
 
   if (failed) {
-    return <ErrorState title="Commentary unavailable" detail="We couldn't load the event log for this match." />;
+    return <ErrorState title={t('Commentary unavailable')} detail={t("We couldn't load the event log for this match.")} />;
   }
 
   if (!timeline || timeline.length === 0) {
     return (
       <EmptyState
-        title="No events yet"
-        description={isLive ? 'Commentary will appear here as the match happens.' : 'No goals, cards, or substitutions were recorded for this match.'}
+        title={t('No events yet')}
+        description={isLive ? t('Commentary will appear here as the match happens.') : t('No goals, cards, or substitutions were recorded for this match.')}
       />
     );
   }

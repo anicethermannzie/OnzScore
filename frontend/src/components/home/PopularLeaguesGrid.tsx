@@ -1,12 +1,16 @@
-﻿import Link from 'next/link';
+﻿'use client';
+
+import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { POPULAR_LEAGUES } from '@/types';
 import { LeagueLogo } from '@/components/leagues/LeagueLogo';
+import { useT } from '@/i18n/LocaleProvider';
 
 export function PopularLeaguesGrid() {
+  const t = useT();
   return (
     <section>
-      <h2 className="section-title mb-4">Popular Leagues</h2>
+      <h2 className="section-title mb-4">{t('Popular Leagues')}</h2>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
         {POPULAR_LEAGUES.map((league) => (

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { authApi } from '@/lib/api';
 import { authTokens } from '@/lib/authTokens';
 import type { User } from '@/types';
+import { tk } from '@/i18n/translate';
 function message(err: unknown, fallback: string) {
   const data = (err as { response?: { data?: { error?: string; message?: string } } })?.response?.data;
   return data?.error ?? data?.message ?? fallback;
@@ -43,7 +44,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
   logout: async () => {
     try { await authApi.logout(); }
-    catch (err) { set({ error: 'Logout failed. Please retry.' }); throw err; }
+    catch (err) { set({ error: tk('Logout failed. Please retry.') }); throw err; }
     authTokens.clear(); set({ user: null, isAuthenticated: false, error: null });
   },
   deleteAccount: async (password) => {

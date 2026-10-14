@@ -6,6 +6,7 @@ import { ArrowRight } from 'lucide-react';
 import { predictionApi } from '@/lib/api';
 import { formatRate, hasEnoughSample, parseTrackRecord } from '@/lib/trackRecord';
 import type { TrackRecord } from '@/types';
+import { useLocale } from '@/i18n/LocaleProvider';
 
 // Replaces the old StatsBar, whose "10,000+ active users" and "85% peak
 // accuracy" were typed in by hand. Every figure here is either read live from
@@ -14,6 +15,7 @@ const LEAGUES_COVERED = 25; // match-service/src/config/leagues.js: 11 club + 14
 const MARKETS_MODELLED = 18;
 
 export function TrackRecordStrip() {
+  const { t, intlLocale } = useLocale();
   const [record, setRecord] = useState<TrackRecord | null>(null);
 
   useEffect(() => {
@@ -28,10 +30,10 @@ export function TrackRecordStrip() {
   const enough = record ? hasEnoughSample(record.overall, record.min_sample) : false;
 
   const stats = [
-    { value: graded === null ? '—' : graded.toLocaleString('en-US'), label: 'Predictions graded' },
-    { value: enough ? formatRate(record!.overall.accuracy) : 'Building', label: enough ? 'Measured hit rate' : 'Hit rate · early sample' },
-    { value: String(MARKETS_MODELLED), label: 'Markets modelled' },
-    { value: String(LEAGUES_COVERED), label: 'Competitions covered' },
+    { value: graded === null ? '—' : graded.toLocaleString(intlLocale), label: t('Predictions graded') },
+    { value: enough ? formatRate(record!.overall.accuracy) : t('Building'), label: enough ? t('Measured hit rate') : t('Hit rate · early sample') },
+    { value: String(MARKETS_MODELLED), label: t('Markets modelled') },
+    { value: String(LEAGUES_COVERED), label: t('Competitions covered') },
   ];
 
   return (
@@ -45,7 +47,7 @@ export function TrackRecordStrip() {
         ))}
       </div>
       <div className="border-t border-border py-3 text-center">
-        <Link href="/track-record" className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-label text-primary hover:underline">See every graded pick <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
+        <Link href="/track-record" className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-label text-primary hover:underline">{t('See every graded pick')} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
       </div>
     </section>
   );

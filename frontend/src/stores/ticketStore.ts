@@ -3,6 +3,7 @@ import { ticketApi } from '@/lib/api';
 import { logger, userMessage } from '@/lib/logger';
 import { ticketLabel } from '@/lib/tiers';
 import type { Ticket, TicketTierKey } from '@/types';
+import { tk } from '@/i18n/translate';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -78,7 +79,7 @@ export const useTicketStore = create<TicketState>()((set, get) => ({
       logger.error('Failed to load tickets', err);
       set({
         tickets: [],
-        error: userMessage(err, "We couldn't load today's picks. Please try again shortly."),
+        error: userMessage(err, tk("We couldn't load today's picks. Please try again shortly.")),
       });
     } finally {
       set({ isLoading: false });

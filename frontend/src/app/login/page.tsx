@@ -9,8 +9,10 @@ import { useAuth } from '@/hooks/useAuth';
 import { AuthForm, AuthInput, Field, OrDivider, ErrorAlert, SuccessAlert } from '@/components/auth/AuthForm';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/i18n/LocaleProvider';
 
 export default function LoginPage() {
+  const t = useT();
   const { login, isLoading, error, clearError } = useAuth();
 
   const [email,        setEmail]        = useState('');
@@ -36,20 +38,20 @@ export default function LoginPage() {
 
   return (
     <AuthForm
-      title="Welcome Back"
-      subtitle="Sign in to continue to MatchWise intelligence."
+      title={t('Welcome Back')}
+      subtitle={t('Sign in to continue to MatchWise intelligence.')}
     >
       {/* Registration success banner */}
       {registered && (
-        <SuccessAlert message="Account created! Sign in to get started." />
+        <SuccessAlert message={t('Account created! Sign in to get started.')} />
       )}
       {resetDone && (
-        <SuccessAlert message="Password reset. Sign in with your new password." />
+        <SuccessAlert message={t('Password reset. Sign in with your new password.')} />
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4 mt-2">
         {/* Email */}
-        <Field label="Email" htmlFor="email">
+        <Field label={t('Email')} htmlFor="email">
           <AuthInput
             id="email"
             type="email"
@@ -62,10 +64,10 @@ export default function LoginPage() {
         </Field>
 
         {/* Password */}
-        <Field label="Password" htmlFor="password">
+        <Field label={t('Password')} htmlFor="password">
           <PasswordInput
             id="password"
-            placeholder="Enter your password"
+            placeholder={t('Enter your password')}
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -75,7 +77,7 @@ export default function LoginPage() {
 
         <p className="text-right text-xs">
           <Link href="/forgot-password" className="text-muted-foreground hover:text-primary transition-colors">
-            Forgot password?
+            {t('Forgot password?')}
           </Link>
         </p>
 
@@ -91,10 +93,10 @@ export default function LoginPage() {
           {isLoading ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Signing in…
+              {t('Signing in…')}
             </>
           ) : (
-            'Sign In'
+            t('Sign In')
           )}
         </Button>
       </form>
@@ -103,9 +105,9 @@ export default function LoginPage() {
 
       {/* Sign up link */}
       <p className="text-center text-sm text-muted-foreground">
-        Don&apos;t have an account?{' '}
+        {t("Don't have an account?")}{' '}
         <Link href="/register" className="text-primary hover:text-primary font-semibold hover:underline transition-colors">
-          Sign Up
+          {t('Sign Up')}
         </Link>
       </p>
 

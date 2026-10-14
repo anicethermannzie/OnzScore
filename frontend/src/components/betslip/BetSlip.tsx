@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { useT } from '@/i18n/LocaleProvider';
+import { useMarketLabel } from '@/i18n/marketLabels';
 import { X, Copy, Check, ChevronUp, Trash2 } from 'lucide-react';
 import { useBetSlipStore } from '@/stores/betSlipStore';
 
@@ -11,6 +13,8 @@ import { useBetSlipStore } from '@/stores/betSlipStore';
 // are gone rather than reworded.
 export function BetSlip() {
   const pathname = usePathname();
+  const t = useT();
+  const ml = useMarketLabel();
   const {
     selections,
     isExpanded,
@@ -66,18 +70,18 @@ export function BetSlip() {
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
               {count}
             </span>
-            <span className="font-bold text-foreground uppercase tracking-wider text-xs">My Picks</span>
+            <span className="font-bold text-foreground uppercase tracking-wider text-xs">{t('My Picks')}</span>
           </div>
 
           <div className="text-foreground text-xs font-semibold">
-            Combined probability{' '}
+            {t('Combined probability')}{' '}
             <span className="font-bold text-primary">{(combinedProbability * 100).toFixed(0)}%</span>
           </div>
 
           <div className="flex items-center gap-2">
             <span
               className="px-2 py-0.5 rounded border border-primary/40 bg-primary/15 text-xs font-bold text-primary"
-              title="Combined model profile"
+              title={t('Combined model profile')}
             >
               {formatAmerican(combinedOdds)}
             </span>
@@ -96,9 +100,9 @@ export function BetSlip() {
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-foreground tracking-wide">My Picks</h2>
+                <h2 className="text-base font-bold text-foreground tracking-wide">{t('My Picks')}</h2>
                 <span className="text-xs bg-muted text-foreground/80 font-bold px-2 py-0.5 rounded-sm">
-                  {count} Pick{count > 1 ? 's' : ''}
+                  {t(count > 1 ? '{n} picks' : '{n} pick', { n: count })}
                 </span>
               </div>
               <div className="flex items-center gap-3">
@@ -106,12 +110,12 @@ export function BetSlip() {
                   onClick={clearAll}
                   className="text-xs font-bold text-muted-foreground hover:text-down flex items-center gap-1 transition-colors"
                 >
-                  <Trash2 className="h-3 w-3" /> Clear All
+                  <Trash2 className="h-3 w-3" /> {t('Clear All')}
                 </button>
                 <button
                   onClick={toggleExpanded}
                   className="p-1 rounded-full hover:bg-muted text-muted-foreground transition-colors"
-                  aria-label="Close My Picks"
+                  aria-label={t('Close My Picks')}
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -128,20 +132,20 @@ export function BetSlip() {
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="text-xs font-bold text-foreground truncate">{s.matchName}</p>
                     <p className="text-[11px] font-medium text-muted-foreground">
-                      {s.market} · <span className="text-primary font-semibold">{s.selection}</span>
+                      {ml(s.market)} · <span className="text-primary font-semibold">{ml(s.selection)}</span>
                     </p>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <span
                       className="text-xs font-bold text-primary border border-primary/20 bg-primary/5 px-2 py-0.5 rounded"
-                      title="Market odds"
+                      title={t('Market odds')}
                     >
                       {formatAmerican(s.odds)}
                     </span>
                     <button
                       onClick={() => removeSelection(s.id)}
                       className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                      aria-label={`Remove ${s.selection}`}
+                      aria-label={t('Remove {item}', { item: ml(s.selection) })}
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -154,11 +158,11 @@ export function BetSlip() {
             <div className="border-t border-border bg-background p-6 space-y-4 shrink-0">
               <div className="space-y-2 text-xs font-bold text-muted-foreground px-1">
                 <div className="flex justify-between">
-                  <span>Combined model profile</span>
+                  <span>{t('Combined model profile')}</span>
                   <span className="text-foreground font-bold text-sm">{formatAmerican(combinedOdds)}</span>
                 </div>
                 <div className="flex justify-between items-baseline">
-                  <span>Combined probability</span>
+                  <span>{t('Combined probability')}</span>
                   <span className="text-primary font-bold text-base">{(combinedProbability * 100).toFixed(0)}%</span>
                 </div>
               </div>
@@ -168,7 +172,7 @@ export function BetSlip() {
                   onClick={handleCopy}
                   type="button"
                   className="col-span-1 flex items-center justify-center p-3 rounded-lg border border-border hover:bg-muted text-foreground/80 transition-colors"
-                  title="Copy picks as text"
+                  title={t('Copy picks as text')}
                 >
                   {copied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
                 </button>
@@ -177,7 +181,7 @@ export function BetSlip() {
                   type="button"
                   className="col-span-4 py-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-bold tracking-wide text-sm uppercase transition-colors"
                 >
-                  Save Signal Set
+                  {t('Save Signal Set')}
                 </button>
               </div>
             </div>

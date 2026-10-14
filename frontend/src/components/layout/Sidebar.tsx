@@ -6,15 +6,17 @@ import { cn } from '@/lib/utils';
 import { POPULAR_LEAGUES } from '@/types';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { LeagueLogo } from '@/components/leagues/LeagueLogo';
+import { useT } from '@/i18n/LocaleProvider';
 
 export function Sidebar() {
   const pathname = usePathname();
+  const t = useT();
 
   return (
     <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-border bg-card">
       <ScrollArea className="flex-1 py-4">
         <div className="px-3">
-          <p className="section-title px-2 mb-3">Leagues</p>
+          <p className="section-title px-2 mb-3">{t('Leagues')}</p>
 
           <nav className="space-y-0.5">
             {POPULAR_LEAGUES.map((league) => {
@@ -44,7 +46,7 @@ export function Sidebar() {
         </div>
 
         <div className="mt-4 border-t border-border pt-3 px-5">
-          <p className="label">Data · API-Football</p>
+          <p className="label">{t('Data')} · API-Football</p>
         </div>
       </ScrollArea>
     </aside>

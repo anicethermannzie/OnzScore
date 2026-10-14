@@ -7,6 +7,7 @@ import { MatchCard } from './MatchCard';
 import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
 import { cn, isMatchInProgress } from '@/lib/utils';
 import type { ApiFixture, ApiLeague, Prediction } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -140,9 +141,10 @@ export function MatchList({
   isLoading,
   groupByLeague = false,
   collapsible   = false,
-  emptyMessage  = 'No matches found.',
+  emptyMessage,
   predictions,
 }: MatchListProps) {
+  const t = useT();
   // Set of collapsed group keys
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
@@ -171,7 +173,7 @@ export function MatchList({
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center gap-3">
         <CalendarX className="h-10 w-10 text-muted-foreground/30" />
-        <p className="text-sm text-muted-foreground max-w-xs">{emptyMessage}</p>
+        <p className="text-sm text-muted-foreground max-w-xs">{emptyMessage ?? t('No matches found.')}</p>
       </div>
     );
   }

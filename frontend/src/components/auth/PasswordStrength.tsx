@@ -2,6 +2,8 @@
 
 import { Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useT } from '@/i18n/LocaleProvider';
+import { tk } from '@/i18n/translate';
 
 interface Requirement {
   label: string;
@@ -12,10 +14,10 @@ type StrengthLevel = 'weak' | 'medium' | 'strong';
 
 function assess(password: string): { score: number; level: StrengthLevel; reqs: Requirement[] } {
   const reqs: Requirement[] = [
-    { label: 'At least 8 characters',       met: password.length >= 8              },
-    { label: 'Contains a number',            met: /\d/.test(password)               },
-    { label: 'Contains a special character', met: /[^a-zA-Z0-9]/.test(password)    },
-    { label: 'Contains an uppercase letter', met: /[A-Z]/.test(password)            },
+    { label: tk('At least 8 characters'),       met: password.length >= 8              },
+    { label: tk('Contains a number'),            met: /\d/.test(password)               },
+    { label: tk('Contains a special character'), met: /[^a-zA-Z0-9]/.test(password)    },
+    { label: tk('Contains an uppercase letter'), met: /[A-Z]/.test(password)            },
   ];
 
   const score = reqs.filter((r) => r.met).length;
@@ -33,6 +35,7 @@ interface PasswordStrengthProps {
 }
 
 export function PasswordStrength({ password, className }: PasswordStrengthProps) {
+  const t = useT();
   if (!password) return null;
 
   const { score, level, reqs } = assess(password);
@@ -48,9 +51,9 @@ export function PasswordStrength({ password, className }: PasswordStrengthProps)
     'text-down';
 
   const levelLabel =
-    level === 'strong' ? 'Strong' :
-    level === 'medium' ? 'Medium' :
-    'Weak';
+    level === 'strong' ? t('Strong') :
+    level === 'medium' ? t('Medium') :
+    t('Weak');
 
   return (
     <div className={cn('space-y-2.5 mt-2', className)}>
@@ -84,7 +87,7 @@ export function PasswordStrength({ password, className }: PasswordStrengthProps)
               'text-[11px] leading-tight',
               req.met ? 'text-foreground/65' : 'text-muted-foreground/45'
             )}>
-              {req.label}
+              {t(req.label)}
             </span>
           </div>
         ))}

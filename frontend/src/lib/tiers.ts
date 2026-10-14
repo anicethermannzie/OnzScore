@@ -1,4 +1,5 @@
 import type { Ticket, TicketTierKey } from '@/types';
+import { tk } from '@/i18n/translate';
 
 /**
  * Display labels for the four confidence tiers. The enum values themselves
@@ -8,13 +9,14 @@ import type { Ticket, TicketTierKey } from '@/types';
  * ticket is deliberately ignored for the same reason.
  */
 export const TIER_LABELS: Record<TicketTierKey, string> = {
-  ultra_safe: 'Steady',
-  safe:       'Balanced',
-  moderate:   'Bold',
-  risky:      'Long Shot',
+  ultra_safe: tk('Steady'),
+  safe:       tk('Balanced'),
+  moderate:   tk('Bold'),
+  risky:      tk('Long Shot'),
 };
 
 export function ticketLabel(ticket: Pick<Ticket, 'tier' | 'name' | 'type'>): string {
-  if (ticket.type === 'custom') return 'Custom Combo';
+  // Returns the English label; render it through t().
+  if (ticket.type === 'custom') return tk('Custom Combo');
   return TIER_LABELS[ticket.tier] ?? ticket.name;
 }

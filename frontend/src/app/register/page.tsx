@@ -9,8 +9,10 @@ import { AuthForm, AuthInput, Field, OrDivider, ErrorAlert } from '@/components/
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/i18n/LocaleProvider';
 
 export default function RegisterPage() {
+  const t = useT();
   const { register, isLoading, error, clearError } = useAuth();
 
   const [username,     setUsername]     = useState('');
@@ -28,19 +30,19 @@ export default function RegisterPage() {
 
     // Client-side validation
     if (username.trim().length < 3) {
-      setSubmitError('Username must be at least 3 characters.');
+      setSubmitError(t('Username must be at least 3 characters.'));
       return;
     }
     if (password.length < 8) {
-      setSubmitError('Password must be at least 8 characters.');
+      setSubmitError(t('Password must be at least 8 characters.'));
       return;
     }
     if (password !== confirmPass) {
-      setSubmitError('Passwords do not match.');
+      setSubmitError(t('Passwords do not match.'));
       return;
     }
     if (!agreedTerms) {
-      setSubmitError('You must agree to the Terms of Service.');
+      setSubmitError(t('You must agree to the Terms of Service.'));
       return;
     }
 
@@ -53,12 +55,12 @@ export default function RegisterPage() {
 
   return (
     <AuthForm
-      title="Create Account"
-      subtitle="Create your free MatchWise intelligence account."
+      title={t('Create Account')}
+      subtitle={t('Create your free MatchWise intelligence account.')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Username */}
-        <Field label="Username" htmlFor="username">
+        <Field label={t('Username')} htmlFor="username">
           <AuthInput
             id="username"
             type="text"
@@ -73,7 +75,7 @@ export default function RegisterPage() {
         </Field>
 
         {/* Email */}
-        <Field label="Email" htmlFor="email">
+        <Field label={t('Email')} htmlFor="email">
           <AuthInput
             id="email"
             type="email"
@@ -86,10 +88,10 @@ export default function RegisterPage() {
         </Field>
 
         {/* Password + strength */}
-        <Field label="Password" htmlFor="password">
+        <Field label={t('Password')} htmlFor="password">
           <PasswordInput
             id="password"
-            placeholder="Min 8 characters"
+            placeholder={t('Min 8 characters')}
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -101,13 +103,13 @@ export default function RegisterPage() {
 
         {/* Confirm password */}
         <Field
-          label="Confirm Password"
+          label={t('Confirm Password')}
           htmlFor="confirm-password"
-          error={confirmPass && password !== confirmPass ? 'Passwords do not match' : undefined}
+          error={confirmPass && password !== confirmPass ? t('Passwords do not match') : undefined}
         >
           <PasswordInput
             id="confirm-password"
-            placeholder="Repeat your password"
+            placeholder={t('Repeat your password')}
             autoComplete="new-password"
             value={confirmPass}
             onChange={(e) => setConfirmPass(e.target.value)}
@@ -126,8 +128,7 @@ export default function RegisterPage() {
             required
           />
           <span className="text-xs text-muted-foreground leading-relaxed">
-            I agree to the Terms of Service and Privacy Policy. Legal documents
-            will be provided before publication.
+            {t('I agree to the Terms of Service and Privacy Policy. Legal documents will be provided before publication.')}
           </span>
         </label>
 
@@ -143,10 +144,10 @@ export default function RegisterPage() {
           {isLoading ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Creating account…
+              {t('Creating account…')}
             </>
           ) : (
-            'Create Account'
+            t('Create Account')
           )}
         </Button>
       </form>
@@ -155,9 +156,9 @@ export default function RegisterPage() {
 
       {/* Sign in link */}
       <p className="text-center text-sm text-muted-foreground">
-        Already have an account?{' '}
+        {t('Already have an account?')}{' '}
         <Link href="/login" className="text-primary hover:text-primary font-semibold hover:underline transition-colors">
-          Sign In
+          {t('Sign In')}
         </Link>
       </p>
     </AuthForm>

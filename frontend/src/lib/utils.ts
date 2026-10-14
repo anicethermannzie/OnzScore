@@ -1,6 +1,7 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { format, parseISO, isToday, isTomorrow, isYesterday } from 'date-fns';
+import { format, parseISO, isToday, isTomorrow, isYesterday, type Locale as DateFnsLocale } from 'date-fns';
+import { tk } from '@/i18n/translate';
 
 // ── shadcn/ui utility ────────────────────────────────────────────────────────
 
@@ -10,13 +11,17 @@ export function cn(...inputs: ClassValue[]) {
 
 // ── Date / time helpers ───────────────────────────────────────────────────────
 
-export function formatMatchDate(dateString: string): string {
+export function formatMatchDate(
+  dateString: string,
+  t: (text: string) => string = (text) => text,
+  locale?: DateFnsLocale,
+): string {
   try {
     const date = parseISO(dateString);
-    if (isToday(date))     return `Today • ${format(date, 'HH:mm')}`;
-    if (isTomorrow(date))  return `Tomorrow • ${format(date, 'HH:mm')}`;
-    if (isYesterday(date)) return `Yesterday • ${format(date, 'HH:mm')}`;
-    return format(date, 'MMM d • HH:mm');
+    if (isToday(date))     return `${t('Today')} • ${format(date, 'HH:mm')}`;
+    if (isTomorrow(date))  return `${t('Tomorrow')} • ${format(date, 'HH:mm')}`;
+    if (isYesterday(date)) return `${t('Yesterday')} • ${format(date, 'HH:mm')}`;
+    return format(date, t('MMM d • HH:mm'), { locale });
   } catch {
     return dateString;
   }
@@ -30,9 +35,11 @@ export function formatTime(dateString: string): string {
   }
 }
 
-export function formatFullDate(dateString: string): string {
+export function formatFullDate(dateString: string, locale?: DateFnsLocale): string {
   try {
-    return format(parseISO(dateString), 'EEEE, MMMM d, yyyy');
+    // French reads "mercredi 14 octobre 2026"; English keeps its own order.
+    const pattern = locale?.code?.startsWith('fr') ? 'EEEE d MMMM yyyy' : 'EEEE, MMMM d, yyyy';
+    return format(parseISO(dateString), pattern, { locale });
   } catch {
     return dateString;
   }
@@ -80,9 +87,9 @@ export function isMatchInProgress(status: string): boolean {
 }
 
 export function getMatchStatusLabel(status: string, elapsed: number | null): string {
-  if (LIVE_STATUSES.has(status))   return elapsed ? `${elapsed}'` : 'LIVE';
-  if (HT_STATUSES.has(status))     return 'HT';
-  if (FINISH_STATUSES.has(status)) return 'FT';
+  if (LIVE_STATUSES.has(status))   return elapsed ? `${elapsed}'` : tk('LIVE');
+  if (HT_STATUSES.has(status))     return tk('HT');
+  if (FINISH_STATUSES.has(status)) return tk('FT');
   return '';
 }
 
@@ -103,9 +110,9 @@ export function getPredictionColors(prediction: string) {
 
 export function getConfidenceConfig(confidence: string) {
   switch (confidence) {
-    case 'high':   return { label: 'High',   color: 'text-primary', bg: 'bg-primary', width: '85%' };
-    case 'medium': return { label: 'Medium', color: 'text-hold',    bg: 'bg-hold',    width: '55%' };
-    case 'low':    return { label: 'Low',    color: 'text-down',    bg: 'bg-down',    width: '25%' };
+    case 'high':   return { label: tk('High'),   color: 'text-primary', bg: 'bg-primary', width: '85%' };
+    case 'medium': return { label: tk('Medium'), color: 'text-hold',    bg: 'bg-hold',    width: '55%' };
+    case 'low':    return { label: tk('Low'),    color: 'text-down',    bg: 'bg-down',    width: '25%' };
     default:       return { label: 'N/A',    color: 'text-muted-foreground', bg: 'bg-muted-foreground', width: '0%' };
   }
 }

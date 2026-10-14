@@ -1,4 +1,5 @@
 import type { MatchOutcome, RecordSummary, SettledPrediction, TrackRecord } from '@/types';
+import { tk } from '@/i18n/translate';
 
 /** Percentage with one decimal, or an em dash when nothing is graded yet. */
 export function formatRate(value: number | null | undefined): string {
@@ -24,8 +25,15 @@ export function edgeOverBaseline(record: TrackRecord): number | null {
 export function outcomeLabel(outcome: MatchOutcome, home: string, away: string): string {
   if (outcome === 'HOME_WIN') return home;
   if (outcome === 'AWAY_WIN') return away;
-  return 'Draw';
+  return tk('Draw');
 }
+
+// Server-written strings rendered through t(): the void reasons and the
+// methodology text served by prediction-service (services/track_record.py).
+export const SERVER_STRINGS = [
+  tk('cancelled'), tk('abandoned'), tk('awarded'), tk('walkover'), tk('postponed'), tk('unresolved'),
+  tk('Every match-result (1X2) prediction Matchwise shows before kick-off is saved with its probabilities and locked when the match starts. After the final whistle it is graded against the 90-minute score. Cancelled or abandoned matches are voided, never removed. Accuracy is correct picks divided by graded picks. The Brier score measures how good the probabilities were (0 is perfect; guessing one third each scores 0.667).'),
+];
 
 export type SettledStatus = 'correct' | 'missed' | 'void';
 

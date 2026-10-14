@@ -9,6 +9,8 @@ import { EmptyState, ErrorState } from '@/components/common/StateMessage';
 import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
 import { AlgorithmBreakdown } from '@/components/predictions/AlgorithmBreakdown';
 import type { DeepAnalysisData, DeepAnalysisResponse, Prediction } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
+import { tk } from '@/i18n/translate';
 
 /**
  * AI Insights tab.
@@ -23,14 +25,15 @@ import type { DeepAnalysisData, DeepAnalysisResponse, Prediction } from '@/types
  */
 
 const DISCLAIMER_FALLBACK =
-  'No result is ever guaranteed. This is statistical analysis for informational purposes only.';
+  tk('No result is ever guaranteed. This is statistical analysis for informational purposes only.');
 
 function ConfidenceBar({ value }: { value: number }) {
+  const t = useT();
   const pct = Math.max(0, Math.min(100, value));
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between">
-        <span className="label text-muted-foreground">Confidence</span>
+        <span className="label text-muted-foreground">{t('Confidence')}</span>
         <span className="num text-xs font-semibold text-foreground">{pct}%</span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -41,10 +44,11 @@ function ConfidenceBar({ value }: { value: number }) {
 }
 
 function UpgradeLock({ label }: { label: string }) {
+  const t = useT();
   return (
     <div className="flex items-center gap-2.5 rounded-lg border border-dashed border-border bg-card/50 p-3">
       <Lock className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-xs text-muted-foreground">{t(label)}</p>
     </div>
   );
 }
@@ -57,6 +61,7 @@ interface AiInsightsPanelProps {
 }
 
 export function AiInsightsPanel({ fixtureId, prediction }: AiInsightsPanelProps) {
+  const t = useT();
   const [response, setResponse] = useState<DeepAnalysisResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -89,11 +94,11 @@ export function AiInsightsPanel({ fixtureId, prediction }: AiInsightsPanelProps)
   }
 
   if (failed) {
-    return <ErrorState title="AI Insights unavailable" detail="We couldn't load the analysis for this match. Please try again shortly." />;
+    return <ErrorState title={t('AI Insights unavailable')} detail={t("We couldn't load the analysis for this match. Please try again shortly.")} />;
   }
 
   if (!response) {
-    return <EmptyState icon={Sparkles} title="No insights available" description="Our model needs enough recent data for both teams before it can analyze this match." />;
+    return <EmptyState icon={Sparkles} title={t('No insights available')} description={t('Our model needs enough recent data for both teams before it can analyze this match.')} />;
   }
 
   const data: DeepAnalysisData = response.data;
@@ -107,7 +112,7 @@ export function AiInsightsPanel({ fixtureId, prediction }: AiInsightsPanelProps)
       {/* 🎯 Smart Recommendation */}
       <section className="rounded-lg border border-border bg-card p-4 space-y-3">
         <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
-          <TrendingUp className="h-4 w-4 text-primary" aria-hidden="true" /> Smart Recommendation
+          <TrendingUp className="h-4 w-4 text-primary" aria-hidden="true" /> {t('Smart Recommendation')}
         </h3>
 
         {rec.market ? (
@@ -122,14 +127,14 @@ export function AiInsightsPanel({ fixtureId, prediction }: AiInsightsPanelProps)
             {rec.reasoning ? (
               <p className="text-xs text-muted-foreground leading-relaxed">{rec.reasoning}</p>
             ) : !isVip ? (
-              <UpgradeLock label="Upgrade to VIP to see the reasoning behind this pick." />
+              <UpgradeLock label={tk('Upgrade to VIP to see the reasoning behind this pick.')} />
             ) : null}
             {rec.warning && (
               <p className="text-xs text-hold">{rec.warning}</p>
             )}
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">No standout market for this match today.</p>
+          <p className="text-xs text-muted-foreground">{t('No standout market for this match today.')}</p>
         )}
       </section>
 
@@ -138,13 +143,13 @@ export function AiInsightsPanel({ fixtureId, prediction }: AiInsightsPanelProps)
         <section className="flex items-start gap-2.5 rounded-lg border border-amber-900/40 bg-amber-500/10 p-3.5">
           <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1">
-            <p className="text-xs font-semibold text-amber-200">Market Odds Alert</p>
+            <p className="text-xs font-semibold text-amber-200">{t('Market Odds Alert')}</p>
             {data.odds_analysis.anomaly_reasons?.length ? (
               <ul className="text-xs text-amber-200/80 space-y-0.5">
                 {data.odds_analysis.anomaly_reasons.map((reason) => <li key={reason}>{reason}</li>)}
               </ul>
             ) : !isVip ? (
-              <p className="text-xs text-amber-200/80">Upgrade to VIP to see why this match was flagged.</p>
+              <p className="text-xs text-amber-200/80">{t('Upgrade to VIP to see why this match was flagged.')}</p>
             ) : null}
           </div>
         </section>
@@ -153,10 +158,9 @@ export function AiInsightsPanel({ fixtureId, prediction }: AiInsightsPanelProps)
       {/* 📈 Top vs Bottom Context */}
       {hasTopVsBottom && (
         <section className="rounded-lg border border-border bg-card p-4 space-y-2">
-          <h3 className="text-sm font-bold text-foreground">Top vs Bottom Context</h3>
+          <h3 className="text-sm font-bold text-foreground">{t('Top vs Bottom Context')}</h3>
           <p className="text-xs text-muted-foreground">
-            {data.top_vs_bottom.top_team === 'home' ? 'Home' : 'Away'} side (pos. {data.top_vs_bottom.top_position})
-            {' '}faces a bottom-table opponent (pos. {data.top_vs_bottom.bottom_position}) — a {data.top_vs_bottom.position_gap}-place gap.
+            {t(data.top_vs_bottom.top_team === 'home' ? 'Home side (pos. {top}) faces a bottom-table opponent (pos. {bottom}) — a {gap}-place gap.' : 'Away side (pos. {top}) faces a bottom-table opponent (pos. {bottom}) — a {gap}-place gap.', { top: data.top_vs_bottom.top_position ?? '', bottom: data.top_vs_bottom.bottom_position ?? '', gap: data.top_vs_bottom.position_gap ?? '' })}
           </p>
           {data.top_vs_bottom.alert_message && (
             <p className="text-xs text-hold">{data.top_vs_bottom.alert_message}</p>
@@ -177,16 +181,16 @@ export function AiInsightsPanel({ fixtureId, prediction }: AiInsightsPanelProps)
       {/* 📊 All 18 Markets */}
       <section className="rounded-lg border border-border bg-card p-4 space-y-3">
         <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
-          <BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" /> All Markets
+          <BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" /> {t('All Markets')}
         </h3>
         {hasMarketsTable ? (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="text-left text-muted-foreground border-b border-border">
-                  <th className="py-1.5 pr-2 font-medium">Market</th>
-                  <th className="py-1.5 px-2 font-medium text-right">Market odds</th>
-                  <th className="py-1.5 pl-2 font-medium text-right">In range</th>
+                  <th className="py-1.5 pr-2 font-medium">{t('Market')}</th>
+                  <th className="py-1.5 px-2 font-medium text-right">{t('Market odds')}</th>
+                  <th className="py-1.5 pl-2 font-medium text-right">{t('In range')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
@@ -203,7 +207,7 @@ export function AiInsightsPanel({ fixtureId, prediction }: AiInsightsPanelProps)
             </table>
           </div>
         ) : (
-          <UpgradeLock label="Upgrade to VIP to see the full side-by-side market comparison." />
+          <UpgradeLock label={tk('Upgrade to VIP to see the full side-by-side market comparison.')} />
         )}
       </section>
 
@@ -211,18 +215,18 @@ export function AiInsightsPanel({ fixtureId, prediction }: AiInsightsPanelProps)
           own VIP lock when prediction.factors is null. */}
       {prediction && (
         <section className="rounded-lg border border-border bg-card p-4 space-y-3">
-          <h3 className="text-sm font-bold text-foreground">How We Got Here</h3>
+          <h3 className="text-sm font-bold text-foreground">{t('How We Got Here')}</h3>
           <AlgorithmBreakdown prediction={prediction} />
           {prediction.confidence && (
             <p className="text-[11px] text-muted-foreground">
-              Model confidence: {prediction.confidence} · {formatProbability(Math.max(prediction.home_win, prediction.draw, prediction.away_win))} on the favoured outcome.
+              {t('Model confidence: {level} · {prob} on the favoured outcome.', { level: t(`${prediction.confidence} confidence`), prob: formatProbability(Math.max(prediction.home_win, prediction.draw, prediction.away_win)) })}
             </p>
           )}
         </section>
       )}
 
       <p className="text-[10px] text-muted-foreground text-center pt-2">
-        {response.disclaimer || DISCLAIMER_FALLBACK}
+        {t(response.disclaimer || DISCLAIMER_FALLBACK)}
       </p>
     </div>
   );

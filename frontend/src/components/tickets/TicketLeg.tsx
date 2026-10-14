@@ -2,6 +2,8 @@
 
 import { cn } from '@/lib/utils';
 import type { TicketLeg as TicketLegType } from '@/types';
+import { useLocale } from '@/i18n/LocaleProvider';
+import { useSelectionLabel } from '@/i18n/selections';
 
 function probColor(p: number): string {
   if (p >= 0.70) return 'bg-primary';
@@ -27,8 +29,10 @@ interface TicketLegProps {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function TicketLeg({ leg, index, tierColor, tierBg }: TicketLegProps) {
+  const { t, intlLocale } = useLocale();
+  const sel = useSelectionLabel();
   const kickoffLabel = leg.kickoff
-    ? new Date(leg.kickoff).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    ? new Date(leg.kickoff).toLocaleTimeString(intlLocale, { hour: '2-digit', minute: '2-digit' })
     : null;
 
   return (
@@ -59,9 +63,9 @@ export function TicketLeg({ leg, index, tierColor, tierBg }: TicketLegProps) {
         {/* Selection */}
         <div className="flex items-center gap-2">
           <span className={cn('text-[13px] font-semibold', tierColor)}>
-            {leg.selection}
+            {sel(leg.selection)}
           </span>
-          <span className="num text-[11px] text-muted-foreground">Model-implied price {leg.odds}</span>
+          <span className="num text-[11px] text-muted-foreground">{t('Model-implied price')} {leg.odds}</span>
         </div>
 
         {/* Probability bar */}

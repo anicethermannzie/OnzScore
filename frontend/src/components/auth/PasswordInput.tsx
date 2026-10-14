@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useT } from '@/i18n/LocaleProvider';
 
 interface PasswordInputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
@@ -10,6 +11,7 @@ interface PasswordInputProps
 }
 
 export function PasswordInput({ className, error, ...props }: PasswordInputProps) {
+  const t = useT();
   const [show, setShow] = useState(false);
 
   return (
@@ -31,7 +33,7 @@ export function PasswordInput({ className, error, ...props }: PasswordInputProps
         type="button"
         tabIndex={-1}
         onClick={() => setShow((v) => !v)}
-        aria-label={show ? 'Hide password' : 'Show password'}
+        aria-label={show ? t('Hide password') : t('Show password')}
         className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-muted-foreground transition-colors"
       >
         {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

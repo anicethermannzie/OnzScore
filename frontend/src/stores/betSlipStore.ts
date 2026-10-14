@@ -3,6 +3,7 @@ import { TIER_LABELS } from '@/lib/tiers';
 import type { Ticket, TicketTierKey } from '@/types';
 import { useProfileStore } from './profileStore';
 import { useToastStore } from './toastStore';
+import { tk } from '@/i18n/translate';
 
 export interface BetSelection {
   id: string; // unique key in format "matchId:market"
@@ -198,7 +199,7 @@ Built with Matchwise 🎯`;
     // was called from (My Picks, or the /picks custom builder) empties and
     // re-renders the instant clearAll() runs above, which previously wiped
     // out any inline "saved" confirmation before the user could act on it.
-    useToastStore.getState().showToast('Signal Set saved', '/profile', 'View in Profile');
+    useToastStore.getState().showToast(tk('Signal Set saved'), '/profile', tk('View in Profile'));
   },
 
   // Seeds the editable builder from an AI-proposed or previously-saved

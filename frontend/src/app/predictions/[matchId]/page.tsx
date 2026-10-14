@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import { useGoBack } from '@/lib/navigation';
+import { useT } from '@/i18n/LocaleProvider';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
@@ -79,6 +80,7 @@ function PageSkeleton() {
 export default function PredictionPage() {
   const { matchId } = useParams<{ matchId: string }>();
   const goBack      = useGoBack('/matches');
+  const t           = useT();
   const fixtureId   = parseInt(matchId, 10);
 
   const [fixture,    setFixture]    = useState<ApiFixture | null>(null);
@@ -497,12 +499,12 @@ export default function PredictionPage() {
     return (
       <div className="px-4 md:px-6 py-10 max-w-3xl mx-auto">
         <ErrorState
-          title="We couldn't load this match"
-          detail="The match feed is not responding. Please try again in a moment."
+          title={t("We couldn't load this match")}
+          detail={t('The match feed is not responding. Please try again in a moment.')}
           onRetry={retry}
         />
         <div className="flex justify-center">
-          <Button variant="outline" onClick={goBack}>Back</Button>
+          <Button variant="outline" onClick={goBack}>{t('Back')}</Button>
         </div>
       </div>
     );
@@ -512,8 +514,8 @@ export default function PredictionPage() {
     return (
       <div className="px-4 md:px-6 py-16 max-w-3xl mx-auto flex flex-col items-center gap-4 text-center">
         <Trophy className="h-12 w-12 text-muted-foreground/30" />
-        <p className="text-muted-foreground text-sm">Match not found.</p>
-        <Button variant="outline" onClick={goBack}>Back</Button>
+        <p className="text-muted-foreground text-sm">{t('Match not found.')}</p>
+        <Button variant="outline" onClick={goBack}>{t('Back')}</Button>
       </div>
     );
   }

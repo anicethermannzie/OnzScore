@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { billingApi } from '@/lib/api';
 import { logger, userMessage } from '@/lib/logger';
 import type { BillingStatus, SubscriptionDetail } from '@/types';
+import { tk } from '@/i18n/translate';
 
 /**
  * Billing/plan state for the current user.
@@ -64,7 +65,7 @@ export const useSubscriptionStore = create<SubscriptionState>((set) => ({
       return data;
     } catch (err) {
       logger.error('Failed to load billing status', err);
-      set({ error: userMessage(err, "Couldn't load your subscription status.") });
+      set({ error: userMessage(err, tk("Couldn't load your subscription status.")) });
       return null;
     } finally {
       set({ isLoading: false });
@@ -83,7 +84,7 @@ export const useSubscriptionStore = create<SubscriptionState>((set) => ({
       logger.error('Failed to start checkout', err);
       set({
         isRedirecting: false,
-        error: userMessage(err, "Couldn't start checkout. Please try again."),
+        error: userMessage(err, tk("Couldn't start checkout. Please try again.")),
       });
     }
   },
@@ -97,7 +98,7 @@ export const useSubscriptionStore = create<SubscriptionState>((set) => ({
       logger.error('Failed to open billing portal', err);
       set({
         isRedirecting: false,
-        error: userMessage(err, "Couldn't open subscription management. Please try again."),
+        error: userMessage(err, tk("Couldn't open subscription management. Please try again.")),
       });
     }
   },

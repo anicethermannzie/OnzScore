@@ -15,6 +15,7 @@ import { TicketCard }        from '@/components/tickets/TicketCard';
 import { EmptyState }        from '@/components/common/StateMessage';
 import { LoadingSkeleton }   from '@/components/common/LoadingSkeleton';
 import { ProfileWorkspace }   from '@/components/profile/ProfileWorkspace';
+import { useLocale } from '@/i18n/LocaleProvider';
 
 // ── Avatar color (hash-based, deterministic) ──────────────────────────────────
 
@@ -46,6 +47,7 @@ function getAvatarBg(name: string): string {
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function ProfilePage() {
+  const { t, dateLocale } = useLocale();
   const { user, isAuthenticated, initialized, logout, deleteAccount, error } = useAuth();
   const router = useRouter();
   const { savedTickets, removeTicket } = useProfileStore();
@@ -101,22 +103,22 @@ export default function ProfilePage() {
   // a label distinction for the user, not a difference in what they can see.
   const trialEndsAt = trialEndsAtRaw ? new Date(trialEndsAtRaw) : null;
   const trialActive = trialEndsAt !== null && trialEndsAt.getTime() > mountedAt;
-  const planLabel = plan === 'vip' ? 'VIP' : trialActive ? 'Free trial' : 'Free plan';
-  const restrictedDetail = 'One combo a day, three picks per combo, six markets per match.';
+  const planLabel = plan === 'vip' ? 'VIP' : trialActive ? t('Free trial') : t('Free plan');
+  const restrictedDetail = t('One combo a day, three picks per combo, six markets per match.');
 
   const renewalNote = (() => {
     if (plan !== 'vip' || !subscription) return null;
     if (!subscription.currentPeriodEnd) return null;
-    const date = formatFullDate(subscription.currentPeriodEnd);
+    const date = formatFullDate(subscription.currentPeriodEnd, dateLocale);
     return subscription.cancelAtPeriodEnd
-      ? `Cancels on ${date} — you'll keep VIP until then.`
-      : `Renews ${date}.`;
+      ? t("Cancels on {date} — you'll keep VIP until then.", { date })
+      : t('Renews {date}.', { date });
   })();
 
   const planDetail = plan === 'vip'
-    ? `Full access to every market, confidence level and analysis breakdown.${renewalNote ? ` ${renewalNote}` : ''}`
+    ? `${t('Full access to every market, confidence level and analysis breakdown.')}${renewalNote ? ` ${renewalNote}` : ''}`
     : trialActive
-      ? `${restrictedDetail} Trial period ends ${formatFullDate(trialEndsAt!.toISOString())}.`
+      ? `${restrictedDetail} ${t('Trial period ends {date}.', { date: formatFullDate(trialEndsAt!.toISOString(), dateLocale) })}`
       : restrictedDetail;
 
   // A Stripe customer exists (billing history of some kind) whenever the

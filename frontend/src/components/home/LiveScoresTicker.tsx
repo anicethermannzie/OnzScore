@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useLiveMatches } from '@/hooks/useLiveMatches';
 import { isMatchInProgress } from '@/lib/utils';
 import type { ApiFixture } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
+import { tk } from '@/i18n/translate';
 
 // ── Countdown helper ──────────────────────────────────────────────────────────
 
@@ -23,7 +25,7 @@ function useClock(): number | null {
 function countdownLabel(targetMs: number | null, now: number | null): string {
   if (targetMs === null || now === null) return '';
   const diff = targetMs - now;
-  if (diff <= 0) return 'Starting now';
+  if (diff <= 0) return tk('Starting now');
   const h = Math.floor(diff / 3_600_000);
   const m = Math.floor((diff % 3_600_000) / 60_000);
   const seconds = Math.floor((diff % 60_000) / 1_000);
@@ -33,6 +35,7 @@ function countdownLabel(targetMs: number | null, now: number | null): string {
 // ── Single ticker item ────────────────────────────────────────────────────────
 
 function TickerItem({ fixture }: { fixture: ApiFixture }) {
+  const t = useT();
   const { fixture: f, teams, goals } = fixture;
   const inProgress = isMatchInProgress(f.status.short);
   const elapsed    = f.status.elapsed;
@@ -79,7 +82,7 @@ function TickerItem({ fixture }: { fixture: ApiFixture }) {
           <span className="text-[10px] text-down font-semibold">{elapsed}&prime;</span>
         )}
         {f.status.short === 'HT' && (
-          <span className="text-[10px] text-hold font-semibold">HT</span>
+          <span className="text-[10px] text-hold font-semibold">{t('HT')}</span>
         )}
       </div>
 
@@ -128,6 +131,7 @@ interface LiveScoresTickerProps {
 }
 
 export function LiveScoresTicker({ upcomingFixtures = [] }: LiveScoresTickerProps) {
+  const t = useT();
   const { fixtures: liveFixtures, loading } = useLiveMatches();
 
   // Duplicate items for seamless infinite scroll loop
@@ -154,7 +158,7 @@ export function LiveScoresTicker({ upcomingFixtures = [] }: LiveScoresTickerProp
       )
     : undefined;
 
-  const countdown = countdownLabel(nextMs, now);
+  const countdown = t(countdownLabel(nextMs, now));
 
   // Auto-scroll (RAF-based, pause on hover / touch)
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -218,17 +222,17 @@ export function LiveScoresTicker({ upcomingFixtures = [] }: LiveScoresTickerProp
           <span className="relative flex h-1.5 w-1.5 shrink-0">
             <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-muted-foreground/40" />
           </span>
-          <span>No live matches right now</span>
+          <span>{t('No live matches right now')}</span>
 
           {nextFixture && countdown && (
             <>
               <span className="text-border mx-1">·</span>
               <span>
-                Next:{' '}
+                {t('Next:')}{' '}
                 <span className="text-foreground font-medium">
-                  {nextFixture.teams.home.name} vs {nextFixture.teams.away.name}
+                  {nextFixture.teams.home.name} {t('vs')} {nextFixture.teams.away.name}
                 </span>{' '}
-                in{' '}
+                {t('in')}{' '}
                 <span className="text-primary font-semibold">{countdown}</span>
               </span>
             </>

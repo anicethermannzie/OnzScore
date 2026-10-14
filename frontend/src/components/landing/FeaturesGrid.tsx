@@ -2,27 +2,30 @@
 
 import React from 'react';
 import { Layers, Shield, Sliders, RefreshCw, LineChart } from 'lucide-react';
+import { useT } from '@/i18n/LocaleProvider';
+import { tk } from '@/i18n/translate';
 
 const FEATURES = [
-  { n: '01', title: '18 Markets',        description: 'Match result, over/under, BTTS, corners, correct score — every market modelled.', icon: Layers },
-  { n: '02', title: '4 Confidence Levels', description: 'Steady, Balanced, Bold, Long Shot. Pick the band that matches your outlook.', icon: Shield },
-  { n: '03', title: 'Build Your Own',    description: 'Assemble custom signal sets from the market analysis, pick by pick.',                  icon: Sliders },
-  { n: '04', title: 'Real-Time Updates', description: 'Live scores and probabilities move as the matches do.',                          icon: RefreshCw },
-  { n: '05', title: 'Public Track Record', description: 'Every pick locked at kick-off and graded after the whistle, misses included.',                             icon: LineChart },
+  { n: '01', title: tk('18 Markets'),        description: tk('Match result, over/under, BTTS, corners, correct score — every market modelled.'), icon: Layers },
+  { n: '02', title: tk('4 Confidence Levels'), description: tk('Steady, Balanced, Bold, Long Shot. Pick the band that matches your outlook.'), icon: Shield },
+  { n: '03', title: tk('Build Your Own'),    description: tk('Assemble custom signal sets from the market analysis, pick by pick.'),                  icon: Sliders },
+  { n: '04', title: tk('Real-Time Updates'), description: tk('Live scores and probabilities move as the matches do.'),                          icon: RefreshCw },
+  { n: '05', title: tk('Public Track Record'), description: tk('Every pick locked at kick-off and graded after the whistle, misses included.'),                             icon: LineChart },
 ];
 
 export function FeaturesGrid() {
+  const t = useT();
   return (
     <section id="features" className="py-20 bg-background border-t border-border scroll-mt-14">
       <div className="max-w-7xl mx-auto px-4 md:px-6">
 
         <div className="max-w-2xl mb-12 space-y-2">
-          <p className="section-title">What you get</p>
+          <p className="section-title">{t('What you get')}</p>
           <h2 className="font-mono text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-            Everything the desk needs
+            {t('Everything the desk needs')}
           </h2>
           <p className="text-sm text-muted-foreground">
-            One tool for reading the matches, weighing the risk, and keeping score.
+            {t('One tool for reading the matches, weighing the risk, and keeping score.')}
           </p>
         </div>
 
@@ -37,10 +40,10 @@ export function FeaturesGrid() {
               </div>
               <div className="space-y-1.5">
                 <h3 className="font-mono text-[13px] font-semibold uppercase tracking-wide text-foreground">
-                  {title}
+                  {t(title)}
                 </h3>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  {description}
+                  {t(description)}
                 </p>
               </div>
             </div>

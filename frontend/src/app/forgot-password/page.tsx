@@ -7,8 +7,10 @@ import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { AuthForm, AuthInput, Field, OrDivider, ErrorAlert, SuccessAlert } from '@/components/auth/AuthForm';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/i18n/LocaleProvider';
 
 export default function ForgotPasswordPage() {
+  const t = useT();
   const { forgotPassword, isLoading, error, clearError } = useAuth();
 
   const [email, setEmail] = useState('');
@@ -30,14 +32,14 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthForm
-      title="Reset your password"
-      subtitle="Enter the email on your account and we'll send you a reset link."
+      title={t('Reset your password')}
+      subtitle={t("Enter the email on your account and we'll send you a reset link.")}
     >
       {sent ? (
-        <SuccessAlert message="If that email is registered, a password reset link has been sent. Check your inbox." />
+        <SuccessAlert message={t('If that email is registered, a password reset link has been sent. Check your inbox.')} />
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4 mt-2">
-          <Field label="Email" htmlFor="email">
+          <Field label={t('Email')} htmlFor="email">
             <AuthInput
               id="email"
               type="email"
@@ -59,10 +61,10 @@ export default function ForgotPasswordPage() {
             {isLoading ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Sending…
+                {t('Sending…')}
               </>
             ) : (
-              'Send reset link'
+              t('Send reset link')
             )}
           </Button>
         </form>
@@ -71,9 +73,9 @@ export default function ForgotPasswordPage() {
       <OrDivider />
 
       <p className="text-center text-sm text-muted-foreground">
-        Remembered your password?{' '}
+        {t('Remembered your password?')}{' '}
         <Link href="/login" className="text-primary hover:text-primary font-semibold hover:underline transition-colors">
-          Sign In
+          {t('Sign In')}
         </Link>
       </p>
     </AuthForm>

@@ -3,6 +3,7 @@
 import { ArrowUp, ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { MatchOdds, Prediction } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
 
 interface OddsComparisonProps {
   odds:       MatchOdds;
@@ -45,9 +46,10 @@ function OddsRow({ code, label, odds, implied, ourProb, tone }: OddsRowProps) {
 }
 
 export function OddsComparison({ odds, prediction, className }: OddsComparisonProps) {
+  const t = useT();
   const rows: OddsRowProps[] = [
     { code: '1', label: prediction.home_team, odds: odds.homeWin, implied: impliedProb(odds.homeWin), ourProb: prediction.home_win, tone: 'text-primary' },
-    { code: 'X', label: 'Draw',                odds: odds.draw,    implied: impliedProb(odds.draw),    ourProb: prediction.draw,     tone: 'text-hold' },
+    { code: 'X', label: t('Draw'),                odds: odds.draw,    implied: impliedProb(odds.draw),    ourProb: prediction.draw,     tone: 'text-hold' },
     { code: '2', label: prediction.away_team, odds: odds.awayWin, implied: impliedProb(odds.awayWin), ourProb: prediction.away_win, tone: 'text-down' },
   ];
 
@@ -59,7 +61,7 @@ export function OddsComparison({ odds, prediction, className }: OddsComparisonPr
   return (
     <div className={cn('space-y-2', className)}>
       <div className="flex items-center justify-between">
-        <p className="label">Market odds · {odds.bookmaker}</p>
+        <p className="label">{t('Market odds')} · {odds.bookmaker}</p>
         {isValueBet && (
           <span className="tick bg-primary/10 text-primary">
             <ArrowUp className="h-3 w-3" /> Value
@@ -69,16 +71,16 @@ export function OddsComparison({ odds, prediction, className }: OddsComparisonPr
 
       <div className="grid grid-cols-[auto_1fr_auto_auto_auto_auto] gap-x-3 pb-1 border-b border-border label">
         <span className="w-4" />
-        <span>Outcome</span>
-        <span className="w-12 text-right">Odds</span>
-        <span className="w-14 text-right">Impl</span>
-        <span className="w-14 text-right">Model</span>
-        <span className="w-14 text-right">Edge</span>
+        <span>{t('Outcome')}</span>
+        <span className="w-12 text-right">{t('Odds')}</span>
+        <span className="w-14 text-right">{t('Impl')}</span>
+        <span className="w-14 text-right">{t('Model')}</span>
+        <span className="w-14 text-right">{t('Edge')}</span>
       </div>
 
       {rows.map((row) => <OddsRow key={row.code} {...row} />)}
 
-      <p className="label pt-1">Market odds are indicative only · not advice</p>
+      <p className="label pt-1">{t('Market odds are indicative only · not advice')}</p>
     </div>
   );
 }

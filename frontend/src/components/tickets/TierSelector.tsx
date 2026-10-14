@@ -3,6 +3,8 @@
 import { cn } from '@/lib/utils';
 import { TIER_LABELS } from '@/lib/tiers';
 import type { Ticket, TicketTierKey } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
+import { tk } from '@/i18n/translate';
 
 // ── Tier config — one signal colour per confidence band ─────────────────────
 
@@ -15,10 +17,10 @@ export const TIER_META: Record<TicketTierKey, {
   activeColor:  string;
   activeBorder: string;
 }> = {
-  ultra_safe: { label: TIER_LABELS.ultra_safe, range: '~2x combined odds', dot: 'bg-up',            color: 'text-up',        emoji: '🟢', activeColor: 'bg-up/10',        activeBorder: 'border-b-2 border-up' },
-  safe:       { label: TIER_LABELS.safe, range: '~6x combined odds', dot: 'bg-foreground/60', color: 'text-foreground', emoji: '🔵', activeColor: 'bg-muted',       activeBorder: 'border-b-2 border-foreground/40' },
-  moderate:   { label: TIER_LABELS.moderate, range: '~12x combined odds', dot: 'bg-hold',          color: 'text-hold',      emoji: '🟡', activeColor: 'bg-hold/10',      activeBorder: 'border-b-2 border-hold' },
-  risky:      { label: TIER_LABELS.risky, range: '12x+ combined odds', dot: 'bg-down',          color: 'text-down',      emoji: '🔴', activeColor: 'bg-down/10',      activeBorder: 'border-b-2 border-down' },
+  ultra_safe: { label: TIER_LABELS.ultra_safe, range: tk('~2x combined odds'), dot: 'bg-up',            color: 'text-up',        emoji: '🟢', activeColor: 'bg-up/10',        activeBorder: 'border-b-2 border-up' },
+  safe:       { label: TIER_LABELS.safe, range: tk('~6x combined odds'), dot: 'bg-foreground/60', color: 'text-foreground', emoji: '🔵', activeColor: 'bg-muted',       activeBorder: 'border-b-2 border-foreground/40' },
+  moderate:   { label: TIER_LABELS.moderate, range: tk('~12x combined odds'), dot: 'bg-hold',          color: 'text-hold',      emoji: '🟡', activeColor: 'bg-hold/10',      activeBorder: 'border-b-2 border-hold' },
+  risky:      { label: TIER_LABELS.risky, range: tk('12x+ combined odds'), dot: 'bg-down',          color: 'text-down',      emoji: '🔴', activeColor: 'bg-down/10',      activeBorder: 'border-b-2 border-down' },
 };
 
 interface TierSelectorProps {
@@ -28,14 +30,15 @@ interface TierSelectorProps {
 }
 
 export function TierSelector({ tickets, selectedTier, onSelect }: TierSelectorProps) {
+  const t = useT();
   const countForTier = (tier: TicketTierKey) => tickets.filter((t) => t.tier === tier).length;
 
   const tiers: Array<{ key: TicketTierKey | 'all'; label: string; sub: string; dot?: string; color?: string; count?: number }> = [
-    { key: 'all', label: 'All profiles', sub: `${tickets.length} signal sets` },
+    { key: 'all', label: t('All profiles'), sub: t('{n} signal sets', { n: tickets.length }) },
     ...Object.entries(TIER_META).map(([key, m]) => ({
       key:   key as TicketTierKey,
-      label: m.label,
-      sub:   m.range,
+      label: t(m.label),
+      sub:   t(m.range),
       dot:   m.dot,
       color: m.color,
       count: countForTier(key as TicketTierKey),

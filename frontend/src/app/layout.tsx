@@ -1,9 +1,12 @@
 ﻿import type { Metadata } from 'next';
+import { cookies, headers } from 'next/headers';
 import localFont from 'next/font/local';
 import '@/styles/globals.css';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { NavigationTracker } from '@/lib/navigation';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { LocaleProvider } from '@/i18n/LocaleProvider';
+import { LOCALE_COOKIE, resolveLocale } from '@/i18n/config';
 
 // Display + UI face — technical, geometric, not a default.
 const display = localFont({
@@ -46,20 +49,25 @@ export const metadata: Metadata = {
   keywords:    ['football', 'soccer', 'predictions', 'live scores', 'match analysis', 'MatchWise', 'ZahTech'],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Language chosen on the server so the first paint is already in it:
+  // the visitor's FR/EN choice (cookie), else their browser language.
+  const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value, (await headers()).get('accept-language'));
   return (
     <html
-      lang="en"
+      lang={locale}
       className={`${display.variable} ${mono.variable}`}
       suppressHydrationWarning
     >
       <body>
-        <TooltipProvider delayDuration={300}>
-          <NavigationTracker />
-          <MainLayout>
-            {children}
-          </MainLayout>
-        </TooltipProvider>
+        <LocaleProvider initialLocale={locale}>
+          <TooltipProvider delayDuration={300}>
+            <NavigationTracker />
+            <MainLayout>
+              {children}
+            </MainLayout>
+          </TooltipProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

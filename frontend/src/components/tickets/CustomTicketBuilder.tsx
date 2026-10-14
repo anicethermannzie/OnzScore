@@ -5,8 +5,12 @@ import { Copy, Check, Trash2, Bookmark, Info, Sparkles } from 'lucide-react';
 import { useBetSlipStore } from '@/stores/betSlipStore';
 import { cn } from '@/lib/utils';
 import { TIER_LABELS } from '@/lib/tiers';
+import { useT } from '@/i18n/LocaleProvider';
+import { useMarketLabel } from '@/i18n/marketLabels';
 
 export function CustomTicketBuilder() {
+  const t = useT();
+  const ml = useMarketLabel();
   const {
     selections,
     removeSelection,
@@ -54,9 +58,9 @@ export function CustomTicketBuilder() {
         <div className="h-12 w-12 rounded-full bg-primary/10 border border-primary/25 flex items-center justify-center text-primary mb-4 animate-live-pulse">
           <Sparkles className="h-5 w-5" />
         </div>
-        <h3 className="text-base font-bold text-foreground">Your Custom Signal Set</h3>
+        <h3 className="text-base font-bold text-foreground">{t('Your Custom Signal Set')}</h3>
         <p className="mt-2 text-xs text-muted-foreground max-w-[260px] leading-relaxed">
-          No selections yet. Browse matches above and add selections to build your signal set.
+          {t('No selections yet. Browse matches above and add selections to build your signal set.')}
         </p>
       </div>
     );
@@ -70,16 +74,16 @@ export function CustomTicketBuilder() {
       {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-border mb-4">
         <div>
-          <h3 className="text-base font-bold text-foreground tracking-wide">Your Analysis Set</h3>
+          <h3 className="text-base font-bold text-foreground tracking-wide">{t('Your Analysis Set')}</h3>
           <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mt-0.5">
-            {legsCount} signal{legsCount > 1 ? 's' : ''} selected
+            {t(legsCount > 1 ? '{n} signals selected' : '{n} signal selected', { n: legsCount })}
           </p>
         </div>
         
         {/* Risk Badge */}
         <span className={cn('text-xs font-bold px-2.5 py-1 rounded-sm border flex items-center gap-1.5 transition-colors duration-150', activeRisk.color)}>
           <span>{activeRisk.emoji}</span>
-          <span>{activeRisk.label}</span>
+          <span>{t(activeRisk.label)}</span>
         </span>
       </div>
 
@@ -93,7 +97,7 @@ export function CustomTicketBuilder() {
             <div className="min-w-0 flex-1 space-y-1">
               <p className="text-xs font-bold text-foreground truncate">{s.matchName}</p>
               <p className="text-[11px] font-medium text-muted-foreground">
-                {s.market} · <span className="text-primary font-semibold">{s.selection}</span>
+                {ml(s.market)} · <span className="text-primary font-semibold">{ml(s.selection)}</span>
               </p>
             </div>
             
@@ -104,7 +108,7 @@ export function CustomTicketBuilder() {
               <button
                 onClick={() => removeSelection(s.id)}
                 className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                title="Remove selection"
+                title={t('Remove selection')}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -119,7 +123,7 @@ export function CustomTicketBuilder() {
         {/* Metrics Grid */}
         <div className="grid grid-cols-2 gap-3 text-xs font-bold text-muted-foreground">
           <div className="bg-card/50 border border-border p-2.5 rounded-lg flex flex-col justify-between gap-1">
-            <span>Aggregate model-implied price</span>
+            <span>{t('Aggregate model-implied price')}</span>
             <span className="text-foreground font-bold text-base">
               {combinedOdds.toFixed(2)}
             </span>
@@ -127,7 +131,7 @@ export function CustomTicketBuilder() {
 
           <div className="bg-card/50 border border-border p-2.5 rounded-lg flex flex-col justify-between gap-1 col-span-2">
             <div className="flex items-center justify-between">
-              <span>Aggregate probability estimate</span>
+              <span>{t('Aggregate probability estimate')}</span>
               <span className="text-foreground font-bold">
                 {(combinedProb * 100).toFixed(0)}%
               </span>
@@ -141,7 +145,7 @@ export function CustomTicketBuilder() {
           </div>
         </div>
 
-        <p className="text-[11px] leading-relaxed text-muted-foreground/70">Aggregate estimate assumes selections are independent and is not a calibrated joint probability.</p>
+        <p className="text-[11px] leading-relaxed text-muted-foreground/70">{t('Aggregate estimate assumes selections are independent and is not a calibrated joint probability.')}</p>
 
         {/* Action Buttons */}
         <div className="grid grid-cols-3 gap-2">
@@ -150,17 +154,17 @@ export function CustomTicketBuilder() {
             onClick={handleCopy}
             type="button"
             className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-bold text-xs ] transition-colors"
-            title="Copy signal set as text"
+            title={t('Copy signal set as text')}
           >
             {copied ? (
               <>
                 <Check className="h-3.5 w-3.5 text-primary" />
-                Copied
+                {t('Copied')}
               </>
             ) : (
               <>
                 <Copy className="h-3.5 w-3.5 text-muted-foreground" />
-                Copy
+                {t('Copy')}
               </>
             )}
           </button>
@@ -170,10 +174,10 @@ export function CustomTicketBuilder() {
             onClick={handleSave}
             type="button"
             className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-bold text-xs ] transition-colors"
-            title="Save signal set to profile history"
+            title={t('Save signal set to profile history')}
           >
             <Bookmark className="h-3.5 w-3.5 text-muted-foreground" />
-            Save
+            {t('Save')}
           </button>
 
           {/* Clear All */}
@@ -181,13 +185,13 @@ export function CustomTicketBuilder() {
             onClick={clearAll}
             type="button"
             className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg border border-red-950/20 bg-card hover:bg-down/10 text-down font-bold text-xs ] transition-colors"
-            title="Clear all selections"
+            title={t('Clear all selections')}
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Clear
+            {t('Clear')}
           </button>
         </div>
-        <p className="text-[10px] text-muted-foreground/60">Saved on this device only.</p>
+        <p className="text-[10px] text-muted-foreground/60">{t('Saved on this device only.')}</p>
 
       </div>
 

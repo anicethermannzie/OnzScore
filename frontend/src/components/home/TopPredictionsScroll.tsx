@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn, formatProbability, getPredictionColors, getConfidenceConfig } from '@/lib/utils';
 import type { Prediction } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
 
 // ── Sort helper ───────────────────────────────────────────────────────────────
 
@@ -22,6 +23,7 @@ function sortByConfidenceThenProbability(predictions: Prediction[]): Prediction[
 // ── Individual card ───────────────────────────────────────────────────────────
 
 function PredictionCard({ p }: { p: Prediction }) {
+  const t = useT();
   const colors   = getPredictionColors(p.prediction);
   const confCfg  = getConfidenceConfig(p.confidence);
 
@@ -30,7 +32,7 @@ function PredictionCard({ p }: { p: Prediction }) {
       ? p.home_team
       : p.prediction === 'AWAY_WIN'
       ? p.away_team
-      : 'Draw';
+      : t('Draw');
 
   const winnerProb =
     p.prediction === 'HOME_WIN'
@@ -48,7 +50,7 @@ function PredictionCard({ p }: { p: Prediction }) {
         {/* Teams */}
         <div className="space-y-0.5 min-w-0">
           <p className="text-xs font-medium text-foreground truncate">{p.home_team}</p>
-          <p className="text-[10px] text-muted-foreground/60">vs</p>
+          <p className="text-[10px] text-muted-foreground/60">{t('vs')}</p>
           <p className="text-xs font-medium text-foreground truncate">{p.away_team}</p>
         </div>
 
@@ -79,8 +81,8 @@ function PredictionCard({ p }: { p: Prediction }) {
         {/* Confidence row */}
         <div className="space-y-1 mt-auto">
           <div className="flex justify-between items-center text-[10px]">
-            <span className="text-muted-foreground">Confidence</span>
-            <span className={cn('font-semibold', confCfg.color)}>{confCfg.label}</span>
+            <span className="text-muted-foreground">{t('Confidence')}</span>
+            <span className={cn('font-semibold', confCfg.color)}>{t(confCfg.label)}</span>
           </div>
           <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
             <div className={cn('h-full rounded-full', confCfg.bg)} style={{ width: confCfg.width }} />
@@ -98,6 +100,7 @@ interface TopPredictionsScrollProps {
 }
 
 export function TopPredictionsScroll({ predictions }: TopPredictionsScrollProps) {
+  const t = useT();
   if (predictions.length === 0) return null;
 
   const sorted = sortByConfidenceThenProbability(predictions).slice(0, 8);
@@ -105,12 +108,12 @@ export function TopPredictionsScroll({ predictions }: TopPredictionsScrollProps)
   return (
     <section>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="section-title">Top Predictions Today</h2>
+        <h2 className="section-title">{t('Top Predictions Today')}</h2>
         <Link
           href="/predictions"
           className="flex items-center gap-1 text-xs text-primary hover:underline"
         >
-          View all <ArrowRight className="h-3 w-3" />
+          {t('View all')} <ArrowRight className="h-3 w-3" />
         </Link>
       </div>
 

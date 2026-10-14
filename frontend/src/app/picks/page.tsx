@@ -15,10 +15,12 @@ import { matchApi, predictionApi } from '@/lib/api';
 import { logger } from '@/lib/logger';
 import { EmptyState, ErrorState } from '@/components/common/StateMessage';
 import type { TicketTierKey, ApiFixture, Prediction } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function PicksPage() {
+  const t = useT();
   const {
     tickets,
     visibleTickets,
@@ -117,14 +119,14 @@ export default function PicksPage() {
               {/* Label chip */}
               <div className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1 rounded-full bg-primary/15 text-primary border border-primary/30 mb-4">
                 <TicketIcon className="h-3.5 w-3.5" />
-                Ticket Intelligence
+                {t('Ticket Intelligence')}
               </div>
 
               <h1 className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
-                Today&apos;s signal sets
+                {t("Today's signal sets")}
               </h1>
               <p className="mt-2 text-base text-muted-foreground max-w-xl">
-                Model-generated signal sets built from today&apos;s match analysis.
+                {t("Model-generated signal sets built from today's match analysis.")}
               </p>
               <p className="mt-1 text-sm text-muted-foreground/60">{today}</p>
             </div>
@@ -141,14 +143,13 @@ export default function PicksPage() {
               )}
             >
               <RefreshCw className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')} />
-              {isLoading ? 'Refreshing…' : 'Refresh'}
+              {isLoading ? t('Refreshing…') : t('Refresh')}
             </button>
           </div>
 
           {/* Disclaimer */}
           <p className="mt-5 text-[11px] text-muted-foreground/50 italic max-w-2xl">
-            MatchWise is a statistical analysis tool. No prediction is guaranteed and past performance does not
-            guarantee future results. All probabilities are model estimates; model-implied price are indicative only.
+            {t('MatchWise is a statistical analysis tool. No prediction is guaranteed and past performance does not guarantee future results. All probabilities are model estimates; model-implied prices are indicative only.')}
           </p>
         </div>
       </section>
@@ -159,10 +160,10 @@ export default function PicksPage() {
         <section className="space-y-6">
           <div className="space-y-1 border-b border-border pb-4">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
-              <Brain className="h-4 w-4 text-primary" aria-hidden="true" /> Signal Sets
+              <Brain className="h-4 w-4 text-primary" aria-hidden="true" /> {t('Signal Sets')}
             </h2>
             <p className="text-sm text-muted-foreground">
-              Today&apos;s Intelligence · Review grouped model signals and open the match analysis behind each set.
+              {t("Today's Intelligence · Review grouped model signals and open the match analysis behind each set.")}
             </p>
           </div>
 
@@ -177,13 +178,13 @@ export default function PicksPage() {
           {error && (
             <div role="alert" className="flex items-center gap-3 p-4 rounded-lg bg-destructive/10 border border-destructive/30 text-sm text-destructive">
               <AlertCircle className="h-4 w-4 shrink-0" />
-              <span className="flex-1">{error}</span>
+              <span className="flex-1">{t(error)}</span>
               <button
                 type="button"
                 onClick={() => fetchTodayTickets()}
                 className="shrink-0 text-xs font-semibold underline underline-offset-2 hover:opacity-80"
               >
-                Retry
+                {t('Retry')}
               </button>
             </div>
           )}
@@ -209,14 +210,14 @@ export default function PicksPage() {
                       <div className="flex items-center gap-3 mb-4">
                         <span className="text-xl">{meta.emoji}</span>
                         <div>
-                          <h2 className={cn('text-base font-bold', meta.color)}>{meta.label}</h2>
-                          <p className="text-xs text-muted-foreground">{meta.range}</p>
+                          <h2 className={cn('text-base font-bold', meta.color)}>{t(meta.label)}</h2>
+                          <p className="text-xs text-muted-foreground">{t(meta.range)}</p>
                         </div>
                         <span className={cn(
                           'ml-auto text-xs px-2 py-0.5 rounded-full font-medium',
                           meta.activeColor, meta.color,
                         )}>
-                          {items.length} signal set{items.length !== 1 ? 's' : ''}
+                          {t(items.length !== 1 ? '{n} signal sets' : '{n} signal set', { n: items.length })}
                         </span>
                       </div>
 
@@ -263,10 +264,10 @@ export default function PicksPage() {
           <section className="space-y-6 pt-8 border-t border-border">
             <div className="space-y-1 border-b border-border pb-4">
               <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
-                <Bookmark className="h-4 w-4 text-primary" aria-hidden="true" /> Your Saved Signal Sets
+                <Bookmark className="h-4 w-4 text-primary" aria-hidden="true" /> {t('Your Saved Signal Sets')}
               </h2>
               <p className="text-sm text-muted-foreground">
-                {savedTickets.length} saved on this device.
+                {t('{n} saved on this device.', { n: savedTickets.length })}
               </p>
             </div>
             <div className="space-y-4">
@@ -286,10 +287,10 @@ export default function PicksPage() {
         <section id="signal-set-builder" className="space-y-6 pt-8 border-t border-border scroll-mt-20">
           <div className="space-y-1 border-b border-border pb-4">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
-              <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" /> Build Your Signal Set
+              <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" /> {t('Build Your Signal Set')}
             </h2>
             <p className="text-sm text-muted-foreground">
-              Custom Analysis · Choose fixtures and compare the model signals that matter to your matchday read.
+              {t('Custom Analysis · Choose fixtures and compare the model signals that matter to your matchday read.')}
             </p>
           </div>
 
@@ -297,7 +298,7 @@ export default function PicksPage() {
             {/* Matches list */}
             <div className="lg:col-span-2 space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground pl-2 border-l-2 border-primary mb-3">
-                Today&apos;s Matches
+                {t("Today's Matches")}
               </h3>
               {isLoadingMatches ? (
                 <div className="space-y-3 animate-live-pulse">
@@ -308,16 +309,16 @@ export default function PicksPage() {
               ) : matchesError ? (
                 <div className="border border-border rounded-lg bg-card">
                   <ErrorState
-                    title="Match list unavailable"
-                    detail="We couldn't reach the match feed, so there is nothing to build a signal set from yet."
+                    title={t('Match list unavailable')}
+                    detail={t("We couldn't reach the match feed, so there is nothing to build a signal set from yet.")}
                     onRetry={retryMatches}
                   />
                 </div>
               ) : fixtures.length === 0 ? (
                 <div className="border border-border rounded-lg bg-card">
                   <EmptyState
-                    title="No matches scheduled for today"
-                    description="Come back tomorrow, or browse upcoming fixtures on the matches page."
+                    title={t('No matches scheduled for today')}
+                    description={t('Come back tomorrow, or browse upcoming fixtures on the matches page.')}
                   />
                 </div>
               ) : (
@@ -351,12 +352,13 @@ export default function PicksPage() {
 // ── Empty state ───────────────────────────────────────────────────────────────
 
 function NoTicketsState() {
+  const t = useT();
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
       <TicketIcon className="h-10 w-10 text-muted-foreground/40 mb-4" />
-      <p className="text-sm font-medium text-muted-foreground">No signal sets available for this level today.</p>
+      <p className="text-sm font-medium text-muted-foreground">{t('No signal sets available for this level today.')}</p>
       <p className="text-xs text-muted-foreground/60 mt-1">
-        A level only appears when enough of today&apos;s matches clear its confidence threshold.
+        {t("A level only appears when enough of today's matches clear its confidence threshold.")}
       </p>
     </div>
   );

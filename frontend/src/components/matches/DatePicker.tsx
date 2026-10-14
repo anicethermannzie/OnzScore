@@ -1,7 +1,8 @@
 ﻿'use client';
 
 import { useEffect, useRef } from 'react';
-import { format, addDays, parseISO } from 'date-fns';
+import { format, addDays, parseISO, type Locale as DateFnsLocale } from 'date-fns';
+import { useLocale } from '@/i18n/LocaleProvider';
 import { cn, getTodayString } from '@/lib/utils';
 
 interface DatePickerProps {
@@ -17,7 +18,7 @@ interface DayItem {
   isToday:  boolean;
 }
 
-function buildDays(): DayItem[] {
+function buildDays(locale: DateFnsLocale): DayItem[] {
   const today    = new Date();
   const todayStr = getTodayString();
   today.setHours(0, 0, 0, 0);
@@ -27,16 +28,17 @@ function buildDays(): DayItem[] {
     const dateStr = format(d, 'yyyy-MM-dd');
     return {
       dateStr,
-      dayName: format(d, 'EEE'),
+      dayName: format(d, 'EEE', { locale }),
       dayNum:  format(d, 'd'),
-      month:   format(d, 'MMM'),
+      month:   format(d, 'MMM', { locale }),
       isToday: dateStr === todayStr,
     };
   });
 }
 
 export function DatePicker({ selectedDate, onChange }: DatePickerProps) {
-  const days         = buildDays();
+  const { dateLocale } = useLocale();
+  const days         = buildDays(dateLocale);
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Scroll the selected pill into view on mount

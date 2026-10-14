@@ -6,32 +6,36 @@ import { Check, Loader2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscriptionStore } from '@/stores/subscriptionStore';
+import { useT } from '@/i18n/LocaleProvider';
+import { tk } from '@/i18n/translate';
 
 type Row = { label: string; free: boolean | string; vip: boolean | string };
 
 const ROWS: Row[] = [
-  { label: 'AI signal sets per day',          free: '1',  vip: 'Unlimited' },
-  { label: 'Signals per set',           free: '3',  vip: '10' },
-  { label: 'Markets',                   free: '6',  vip: 'All 18' },
-  { label: 'Match analysis breakdown',  free: false, vip: true },
-  { label: 'Copy · save · share',       free: false, vip: true },
-  { label: 'Build your own analysis',    free: false, vip: true },
-  { label: 'Priority support',          free: false, vip: true },
-  { label: 'Early access to new sports', free: false, vip: true },
+  { label: tk('AI signal sets per day'),          free: '1',  vip: tk('Unlimited') },
+  { label: tk('Signals per set'),           free: '3',  vip: '10' },
+  { label: tk('Markets'),                   free: '6',  vip: tk('All 18') },
+  { label: tk('Match analysis breakdown'),  free: false, vip: true },
+  { label: tk('Copy · save · share'),       free: false, vip: true },
+  { label: tk('Build your own analysis'),    free: false, vip: true },
+  { label: tk('Priority support'),          free: false, vip: true },
+  { label: tk('Early access to new sports'), free: false, vip: true },
 ];
 
 function Cell({ v }: { v: boolean | string }) {
-  if (v === true) return <Check className="h-4 w-4 text-primary" aria-label="included" />;
+  const t = useT();
+  if (v === true) return <Check className="h-4 w-4 text-primary" aria-label={t('included')} />;
   // De-emphasized via a lighter stroke, not opacity: muted-foreground at /40
   // computed to ~1.9:1 against the panel, well under the 3:1 WCAG 1.4.11 floor
   // for a graphic that's actually conveying "not included," not decoration.
   // Full-opacity muted-foreground is ~6.2:1; the thinner stroke still reads as
   // the lesser mark next to Check's bolder, colored default weight.
-  if (v === false) return <X className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} aria-label="not included" />;
-  return <span className="num text-xs text-foreground">{v}</span>;
+  if (v === false) return <X className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} aria-label={t('not included')} />;
+  return <span className="num text-xs text-foreground">{t(v)}</span>;
 }
 
 export function PricingSection() {
+  const t = useT();
   const { isAuthenticated } = useAuth();
   const { plan, loaded, isRedirecting, fetchStatus, startCheckout } = useSubscriptionStore();
 
@@ -48,23 +52,23 @@ export function PricingSection() {
       <div className="max-w-3xl mx-auto px-4 md:px-6">
 
         <div className="mb-10 space-y-2">
-          <p className="section-title">Pricing</p>
+          <p className="section-title">{t('Pricing')}</p>
           <h2 className="font-mono text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-            Two tiers. Cancel anytime.
+            {t('Two tiers. Cancel anytime.')}
           </h2>
         </div>
 
         <div className="panel overflow-hidden">
           {/* header */}
           <div className="grid grid-cols-[1fr_auto_auto] items-end gap-4 border-b border-border p-4">
-            <span className="label">Plan</span>
+            <span className="label">{t('Plan')}</span>
             <div className="w-24 text-center">
-              <p className="label mb-1">Free trial</p>
-              <p className="num text-lg font-bold text-foreground">$0<span className="text-[11px] text-muted-foreground"> / 7d</span></p>
+              <p className="label mb-1">{t('Free trial')}</p>
+              <p className="num text-lg font-bold text-foreground">$0<span className="text-[11px] text-muted-foreground"> / {t('7d')}</span></p>
             </div>
             <div className="w-24 text-center">
               <p className="label mb-1 text-primary">VIP</p>
-              <p className="num text-lg font-bold text-foreground">$9.99<span className="text-[11px] text-muted-foreground"> / mo</span></p>
+              <p className="num text-lg font-bold text-foreground">$9.99<span className="text-[11px] text-muted-foreground"> / {t('mo')}</span></p>
             </div>
           </div>
 
@@ -72,7 +76,7 @@ export function PricingSection() {
           <div className="divide-y divide-border">
             {ROWS.map((r) => (
               <div key={r.label} className="grid grid-cols-[1fr_auto_auto] items-center gap-4 px-4 py-2.5">
-                <span className="text-[13px] text-foreground/85">{r.label}</span>
+                <span className="text-[13px] text-foreground/85">{t(r.label)}</span>
                 <span className="w-24 flex justify-center"><Cell v={r.free} /></span>
                 <span className={cn('w-24 flex justify-center', r.vip && 'bg-primary/[0.03]')}><Cell v={r.vip} /></span>
               </div>
@@ -86,11 +90,11 @@ export function PricingSection() {
               href="/register"
               className="w-24 inline-flex items-center justify-center h-11 border border-border hover:border-muted-foreground/40 text-foreground font-mono text-[10px] uppercase tracking-label rounded transition-colors"
             >
-              Try free
+              {t('Try free')}
             </Link>
             {isVip ? (
               <span className="w-24 inline-flex items-center justify-center h-11 bg-primary/10 text-primary border border-primary/30 font-semibold text-[10px] uppercase tracking-wider rounded">
-                Current plan
+                {t('Current plan')}
               </span>
             ) : isAuthenticated ? (
               // Signed in and on the free plan: skip registration and go
@@ -103,14 +107,14 @@ export function PricingSection() {
                 disabled={isRedirecting}
                 className="w-24 inline-flex items-center justify-center h-11 bg-primary hover:bg-primary/90 disabled:opacity-60 text-primary-foreground font-semibold text-[10px] uppercase tracking-wider rounded transition-colors"
               >
-                {isRedirecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : 'Get VIP'}
+                {isRedirecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : t('Get VIP')}
               </button>
             ) : (
               <Link
                 href="/register"
                 className="w-24 inline-flex items-center justify-center h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-[10px] uppercase tracking-wider rounded transition-colors"
               >
-                Get VIP
+                {t('Get VIP')}
               </Link>
             )}
           </div>

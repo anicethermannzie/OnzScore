@@ -4,35 +4,38 @@ import React from 'react';
 import Link from 'next/link';
 import { Twitter, Instagram, Linkedin, Youtube } from 'lucide-react';
 import { WordmarkText } from '@/components/common/Wordmark';
+import { useT } from '@/i18n/LocaleProvider';
+import { tk } from '@/i18n/translate';
 
 const COLUMNS: { heading: string; links: { label: string; href?: string }[] }[] = [
   {
-    heading: 'Product',
+    heading: tk('Product'),
     links: [
-      { label: 'Features', href: '/#features' },
-      { label: 'Pricing', href: '/#pricing' },
-      { label: 'Matches', href: '/matches' },
-      { label: 'Predictions', href: '/predictions' },
-      { label: 'Pick Intelligence', href: '/picks' },
+      { label: tk('Features'), href: '/#features' },
+      { label: tk('Pricing'), href: '/#pricing' },
+      { label: tk('Matches'), href: '/matches' },
+      { label: tk('Predictions'), href: '/predictions' },
+      { label: tk('Pick Intelligence'), href: '/picks' },
+      { label: tk('Track record'), href: '/track-record' },
     ],
   },
   {
-    heading: 'Company',
+    heading: tk('Company'),
     links: [
-      { label: 'About ZahTech', href: 'https://zahtech.org' },
-      { label: 'Careers' },
-      { label: 'Contact' },
-      { label: 'Blog' },
-      { label: 'Press' },
+      { label: tk('About ZahTech'), href: 'https://zahtech.org' },
+      { label: tk('Careers') },
+      { label: tk('Contact') },
+      { label: tk('Blog') },
+      { label: tk('Press') },
     ],
   },
   {
-    heading: 'Legal',
+    heading: tk('Legal'),
     links: [
-      { label: 'Terms of Service' },
-      { label: 'Privacy Policy' },
-      { label: 'Responsible Use' },
-      { label: 'Cookie Policy' },
+      { label: tk('Terms of Service') },
+      { label: tk('Privacy Policy') },
+      { label: tk('Responsible Use') },
+      { label: tk('Cookie Policy') },
     ],
   },
 ];
@@ -46,6 +49,7 @@ const SOCIALS = [
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
+  const t = useT();
 
   return (
     <footer id="footer" className="bg-background border-t border-border text-muted-foreground py-14 select-none">
@@ -59,8 +63,7 @@ export function Footer() {
               <WordmarkText className="font-mono text-sm" />
             </Link>
             <p className="text-xs leading-relaxed max-w-xs">
-              AI-powered football predictions. Model probabilities and market
-              odds side by side — generated in real time.
+              {t('AI-powered football predictions. Model probabilities and market odds side by side — generated in real time.')}
             </p>
             <a
               href="https://zahtech.org"
@@ -68,13 +71,13 @@ export function Footer() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-sm border border-border px-2.5 py-1 font-mono text-[10px] uppercase tracking-label text-foreground/80 hover:border-primary/40 hover:text-foreground transition-colors"
             >
-              Built by <span className="text-foreground">ZahTech LLC</span>
+              {t('Built by')} <span className="text-foreground">ZahTech LLC</span>
             </a>
           </div>
 
           {COLUMNS.map((col) => (
             <div key={col.heading} className="space-y-3">
-              <h4 className="label">{col.heading}</h4>
+              <h4 className="label">{t(col.heading)}</h4>
               <ul className="space-y-2 text-xs">
                 {col.links.map((link) => (
                   <li key={link.label}>
@@ -86,14 +89,14 @@ export function Footer() {
                           : {})}
                         className="hover:text-foreground transition-colors"
                       >
-                        {link.label}
+                        {t(link.label)}
                       </a>
                     ) : (
                       // No href yet (page not shipped). Deliberately plain,
                       // non-interactive text: a hover/pointer affordance here
                       // would promise a click that goes nowhere.
                       <span className="text-muted-foreground/70">
-                        {link.label}
+                        {t(link.label)}
                       </span>
                     )}
                   </li>
@@ -119,7 +122,7 @@ export function Footer() {
               ))}
             </div>
             <div className="flex items-center gap-2">
-              <span className="label">Powered by</span>
+              <span className="label">{t('Powered by')}</span>
               <span className="rounded-sm border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-label text-foreground">
                 ZahTech
               </span>
@@ -127,15 +130,14 @@ export function Footer() {
           </div>
 
           <div className="rounded-lg border border-border bg-card p-4 text-[11px] leading-relaxed text-muted-foreground/70">
-            <span className="label block mb-1">Disclaimer</span>
-            MatchWise is a statistical analysis tool built by ZahTech LLC. It does not
-            accept bets or process wagers. No prediction is guaranteed.
+            <span className="label block mb-1">{t('Disclaimer')}</span>
+            {t('MatchWise is a statistical analysis tool built by ZahTech LLC. It does not accept bets or process wagers. No prediction is guaranteed.')}
           </div>
         </div>
 
         <div className="border-t border-border pt-6 mt-6 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] text-muted-foreground/60">
-          <p className="num">© {currentYear} ZahTech LLC. All rights reserved.</p>
-          <p className="text-center">Availability varies by jurisdiction</p>
+          <p className="num">© {currentYear} ZahTech LLC. {t('All rights reserved.')}</p>
+          <p className="text-center">{t('Availability varies by jurisdiction')}</p>
         </div>
 
       </div>

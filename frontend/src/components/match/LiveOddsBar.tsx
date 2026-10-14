@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { logger } from '@/lib/logger';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { LiveOdds, OddsMovementDirection } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
 
 const POLL_INTERVAL_MS = 15_000;
 const FLASH_MS = 1200;
@@ -23,9 +24,10 @@ interface LiveOddsBarProps {
 }
 
 function MovementIndicator({ direction }: { direction: OddsMovementDirection }) {
-  if (direction === 'up') return <ChevronUp className="h-3 w-3 text-primary" aria-label="odds increased" />;
-  if (direction === 'down') return <ChevronDown className="h-3 w-3 text-down" aria-label="odds decreased" />;
-  return <Minus className="h-3 w-3 text-muted-foreground/30" aria-label="odds stable" />;
+  const t = useT();
+  if (direction === 'up') return <ChevronUp className="h-3 w-3 text-primary" aria-label={t('odds increased')} />;
+  if (direction === 'down') return <ChevronDown className="h-3 w-3 text-down" aria-label={t('odds decreased')} />;
+  return <Minus className="h-3 w-3 text-muted-foreground/30" aria-label={t('odds stable')} />;
 }
 
 function OddsBox({
@@ -54,6 +56,7 @@ function OddsBox({
 }
 
 export function LiveOddsBar({ fixtureId, isLive, homeTeam, awayTeam, onViewAllOdds }: LiveOddsBarProps) {
+  const t = useT();
   const [odds, setOdds] = useState<LiveOdds | null>(null);
   const [decimalMode, setDecimalMode] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -125,7 +128,7 @@ export function LiveOddsBar({ fixtureId, isLive, homeTeam, awayTeam, onViewAllOd
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-bold text-foreground">Live Market Odds</h3>
+        <h3 className="text-sm font-bold text-foreground">{t('Live Market Odds')}</h3>
         <div className="flex bg-card rounded-lg p-0.5 border border-border">
           <button
             type="button"
@@ -139,14 +142,14 @@ export function LiveOddsBar({ fixtureId, isLive, homeTeam, awayTeam, onViewAllOd
             onClick={() => setDecimalMode(true)}
             className={cn('px-2 py-0.5 rounded label transition-colors', decimalMode ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}
           >
-            Dec
+            {t('Dec')}
           </button>
         </div>
       </div>
 
       <div className="flex gap-2">
         <OddsBox label={`1 · ${homeTeam}`} value={odds.home_odds} decimalMode={decimalMode} direction={odds.movement.home} flashing={flashing} />
-        <OddsBox label="X · Draw" value={odds.draw_odds} decimalMode={decimalMode} direction={odds.movement.draw} flashing={flashing} />
+        <OddsBox label={`X · ${t('Draw')}`} value={odds.draw_odds} decimalMode={decimalMode} direction={odds.movement.draw} flashing={flashing} />
         <OddsBox label={`2 · ${awayTeam}`} value={odds.away_odds} decimalMode={decimalMode} direction={odds.movement.away} flashing={flashing} />
       </div>
 
@@ -156,7 +159,7 @@ export function LiveOddsBar({ fixtureId, isLive, homeTeam, awayTeam, onViewAllOd
           onClick={onViewAllOdds}
           className="text-xs text-primary hover:underline"
         >
-          More market odds →
+          {t('More market odds')} →
         </button>
       )}
     </div>

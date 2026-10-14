@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { Check, X } from 'lucide-react';
 import { useToastStore, type ToastMessage } from '@/stores/toastStore';
+import { useT } from '@/i18n/LocaleProvider';
 
 export function ToastHost() {
   const { toasts, dismissToast } = useToastStore();
@@ -20,6 +21,7 @@ export function ToastHost() {
 }
 
 function ToastItem({ toast, onDismiss }: { toast: ToastMessage; onDismiss: () => void }) {
+  const t = useT();
   useEffect(() => {
     const timer = setTimeout(onDismiss, 5000);
     return () => clearTimeout(timer);
@@ -31,20 +33,20 @@ function ToastItem({ toast, onDismiss }: { toast: ToastMessage; onDismiss: () =>
         <Check className="h-3.5 w-3.5" />
       </div>
       <div className="flex-1 min-w-0 space-y-1">
-        <p className="text-xs font-bold text-foreground">{toast.message}</p>
+        <p className="text-xs font-bold text-foreground">{t(toast.message)}</p>
         {toast.href && (
           <Link
             href={toast.href}
             onClick={onDismiss}
             className="inline-block text-xs font-semibold text-primary hover:underline underline-offset-2"
           >
-            {toast.linkLabel ?? 'View'} &rarr;
+            {t(toast.linkLabel ?? 'View')} &rarr;
           </Link>
         )}
       </div>
       <button
         onClick={onDismiss}
-        aria-label="Dismiss notification"
+        aria-label={t('Dismiss notification')}
         className="p-1 -m-1 rounded-full hover:bg-muted text-muted-foreground transition-colors"
       >
         <X className="h-3.5 w-3.5" />

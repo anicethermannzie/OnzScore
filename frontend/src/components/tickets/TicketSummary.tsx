@@ -5,7 +5,9 @@ import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTickets } from '@/hooks/useTickets';
 import { ticketLabel } from '@/lib/tiers';
+import { useSelectionLabel } from '@/i18n/selections';
 import type { Ticket, TicketTierKey } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
 
 // ── Tier colour map ───────────────────────────────────────────────────────────
 
@@ -30,6 +32,8 @@ interface TicketSummaryProps {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function TicketSummary({ ticket }: TicketSummaryProps) {
+  const t = useT();
+  const sel = useSelectionLabel();
   const s = TIER_STYLES[ticket.tier] ?? TIER_STYLES.safe;
   const combinedPct = Math.round(ticket.combined_probability * 100);
 
@@ -42,11 +46,11 @@ export function TicketSummary({ ticket }: TicketSummaryProps) {
       {/* Level + model-implied price */}
       <div className="flex items-center justify-between mb-3">
         <span className={cn('text-xs font-semibold px-2 py-0.5 rounded-sm', s.badgeBg)}>
-          {ticket.emoji} {ticketLabel(ticket)}
+          {ticket.emoji} {t(ticketLabel(ticket))}
         </span>
         <span className={cn('text-xl font-bold tabular-nums text-right', s.text)}>
           {ticket.combined_odds}x
-          <span className="block text-[9px] font-medium uppercase tracking-wider text-muted-foreground">model-implied price</span>
+          <span className="block text-[9px] font-medium uppercase tracking-wider text-muted-foreground">{t('model-implied price')}</span>
         </span>
       </div>
 
@@ -56,12 +60,12 @@ export function TicketSummary({ ticket }: TicketSummaryProps) {
           <div key={leg.fixture_id} className="flex items-center gap-2">
             <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', s.dot)} />
             <span className="text-xs text-muted-foreground truncate">{leg.match}</span>
-            <span className={cn('text-xs font-medium shrink-0', s.text)}>{leg.selection}</span>
+            <span className={cn('text-xs font-medium shrink-0', s.text)}>{sel(leg.selection)}</span>
           </div>
         ))}
         {ticket.legs.length > 2 && (
           <p className="text-xs text-muted-foreground pl-3.5">
-            +{ticket.legs.length - 2} more pick{ticket.legs.length - 2 > 1 ? 's' : ''}
+            {t(ticket.legs.length - 2 > 1 ? '+{n} more picks' : '+{n} more pick', { n: ticket.legs.length - 2 })}
           </p>
         )}
       </div>
@@ -69,7 +73,7 @@ export function TicketSummary({ ticket }: TicketSummaryProps) {
       {/* Footer: combined % + legs count */}
       <div className="flex items-center justify-between">
         <div className="text-xs text-muted-foreground">
-          {ticket.legs.length} picks · <span className={s.text}>{combinedPct}% prob</span>
+          {t('{n} picks', { n: ticket.legs.length })} · <span className={s.text}>{t('{pct}% prob', { pct: combinedPct })}</span>
         </div>
       </div>
     </div>
@@ -79,13 +83,14 @@ export function TicketSummary({ ticket }: TicketSummaryProps) {
 // ── Section wrapper for the homepage (self-contained) ────────────────────────
 
 export function TicketSummarySection() {
+  const t = useT();
   const { tickets, isLoading } = useTickets();
 
   if (isLoading) {
     return (
       <section>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="section-title">🎯 Today&apos;s Picks</h2>
+          <h2 className="section-title">🎯 {t("Today's Picks")}</h2>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {[1, 2, 3, 4].map((i) => (
@@ -101,19 +106,19 @@ export function TicketSummarySection() {
   return (
     <section>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="section-title">🎯 Today&apos;s Picks</h2>
+        <h2 className="section-title">🎯 {t("Today's Picks")}</h2>
         <Link
           href="/picks"
           className="flex items-center gap-1 text-xs text-primary hover:underline shrink-0"
         >
-          View all <ArrowRight className="h-3 w-3" />
+          {t('View all')} <ArrowRight className="h-3 w-3" />
         </Link>
       </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {tickets.slice(0, 4).map((t) => (
-          <Link key={t.id} href="/picks">
-            <TicketSummary ticket={t} />
+        {tickets.slice(0, 4).map((ticket) => (
+          <Link key={ticket.id} href="/picks">
+            <TicketSummary ticket={ticket} />
           </Link>
         ))}
       </div>

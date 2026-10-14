@@ -15,20 +15,23 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from 
 import { cn, getInitials } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { WordmarkText } from '@/components/common/Wordmark';
+import { useT } from '@/i18n/LocaleProvider';
+import { LanguageSwitcher } from '@/i18n/LanguageSwitcher';
+import { tk } from '@/i18n/translate';
 
 const APP_NAV_LINKS = [
-  { href: '/', label: 'Home', badge: null },
-  { href: '/matches', label: 'Matches', badge: null },
-  { href: '/picks', label: 'Picks', badge: 'NEW' },
-  { href: '/predictions', label: 'Predictions', badge: null },
-  { href: '/track-record', label: 'Track record', badge: null },
+  { href: '/', label: tk('Home'), badge: null },
+  { href: '/matches', label: tk('Matches'), badge: null },
+  { href: '/picks', label: tk('Picks'), badge: tk('NEW') },
+  { href: '/predictions', label: tk('Predictions'), badge: null },
+  { href: '/track-record', label: tk('Track record'), badge: null },
 ];
 
 const LANDING_NAV_LINKS = [
-  { id: 'features', label: 'Features' },
-  { id: 'how-it-works', label: 'How It Works' },
-  { id: 'pricing', label: 'Pricing' },
-  { id: 'about', label: 'About' },
+  { id: 'features', label: tk('Features') },
+  { id: 'how-it-works', label: tk('How It Works') },
+  { id: 'pricing', label: tk('Pricing') },
+  { id: 'about', label: tk('About') },
 ];
 
 // ── Wordmark ────────────────────────────────────────────────────────────────
@@ -43,6 +46,7 @@ function Wordmark({ className }: { className?: string }) {
 
 export function Navbar() {
   const pathname = usePathname();
+  const t = useT();
   const { user, isAuthenticated, logout } = useAuth();
   const mounted = useHydrated();
   const [isBannerVisible, setIsBannerVisible] = useState(true);
@@ -68,12 +72,12 @@ export function Navbar() {
       {showLandingNav && isBannerVisible && (
         <div className="bg-card border-b border-border py-1.5 px-4 flex items-center justify-center relative select-none">
           <p className="font-mono text-[10px] uppercase tracking-label text-muted-foreground">
-            Free trial open <span className="text-primary">/</span> no card required
+            {t('Free trial open')} <span className="text-primary">/</span> {t('no card required')}
           </p>
           <button
             onClick={() => setIsBannerVisible(false)}
             className="p-1 text-muted-foreground/60 hover:text-foreground transition-colors absolute right-2"
-            aria-label="Dismiss"
+            aria-label={t('Dismiss')}
           >
             <CloseIcon className="h-3 w-3" />
           </button>
@@ -96,7 +100,7 @@ export function Navbar() {
                   onClick={(e) => handleNavClick(e, id)}
                   className="font-mono text-[11px] uppercase tracking-label text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  {label}
+                  {t(label)}
                 </Link>
               ))}
             </nav>
@@ -119,9 +123,9 @@ export function Navbar() {
                         : 'text-muted-foreground border-b-transparent hover:text-foreground'
                     )}
                   >
-                    {label}
+                    {t(label)}
                     {badge && (
-                      <span className="tick bg-primary/10 text-primary">{badge}</span>
+                      <span className="tick bg-primary/10 text-primary">{t(badge)}</span>
                     )}
                   </Link>
                 );
@@ -131,6 +135,7 @@ export function Navbar() {
 
           {/* Right section */}
           <div className="flex items-center gap-3 shrink-0">
+            {mounted && <LanguageSwitcher />}
 
             {/* ── LANDING ACTIONS ── */}
             {showLandingNav && (
@@ -139,13 +144,13 @@ export function Navbar() {
                   href="/login"
                   className="font-mono text-[11px] uppercase tracking-label text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  Log in
+                  {t('Log in')}
                 </Link>
                 <Link
                   href="/register"
                   className="inline-flex items-center justify-center px-4 h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold uppercase tracking-wider text-[11px] rounded transition-colors"
                 >
-                  Sign up
+                  {t('Sign up')}
                 </Link>
               </div>
             )}
@@ -168,7 +173,7 @@ export function Navbar() {
                   <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
                     <Link href="/profile" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
                       <User className="h-3.5 w-3.5 text-primary" />
-                      Profile
+                      {t('Profile')}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-border" />
@@ -177,7 +182,7 @@ export function Navbar() {
                     className="text-down focus:text-down focus:bg-muted cursor-pointer flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide"
                   >
                     <LogOut className="h-3.5 w-3.5" />
-                    Sign out
+                    {t('Sign out')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -187,13 +192,13 @@ export function Navbar() {
             {showLandingNav && (
               <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
                 <SheetTrigger asChild>
-                  <Button variant="ghost" size="icon" className="md:hidden h-9 w-9" aria-label="Open navigation menu">
+                  <Button variant="ghost" size="icon" className="md:hidden h-9 w-9" aria-label={t('Open navigation menu')}>
                     <Menu className="h-5 w-5" />
                   </Button>
                 </SheetTrigger>
                 <SheetContent side="right" className="bg-background border-l border-border w-64 p-6 flex flex-col justify-between">
-                  <SheetTitle className="sr-only">Navigation menu</SheetTitle>
-                  <SheetDescription className="sr-only">Browse MatchWise navigation links, or sign in and create an account.</SheetDescription>
+                  <SheetTitle className="sr-only">{t('Navigation menu')}</SheetTitle>
+                  <SheetDescription className="sr-only">{t('Browse MatchWise navigation links, or sign in and create an account.')}</SheetDescription>
                   <div className="space-y-8">
                     <Wordmark />
                     <nav className="flex flex-col gap-5">
@@ -204,7 +209,7 @@ export function Navbar() {
                           onClick={(e) => handleNavClick(e, id)}
                           className="font-mono text-xs uppercase tracking-label text-muted-foreground hover:text-foreground transition-colors block"
                         >
-                          {label}
+                          {t(label)}
                         </Link>
                       ))}
                     </nav>
@@ -216,14 +221,14 @@ export function Navbar() {
                       onClick={() => setIsMobileMenuOpen(false)}
                       className="w-full inline-flex items-center justify-center h-10 border border-border hover:border-muted-foreground/40 text-foreground/80 font-mono text-[11px] uppercase tracking-label rounded transition-colors"
                     >
-                      Log in
+                      {t('Log in')}
                     </Link>
                     <Link
                       href="/register"
                       onClick={() => setIsMobileMenuOpen(false)}
                       className="w-full inline-flex items-center justify-center h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-[11px] uppercase tracking-wider rounded transition-colors"
                     >
-                      Sign up
+                      {t('Sign up')}
                     </Link>
                   </div>
                 </SheetContent>
@@ -238,11 +243,11 @@ export function Navbar() {
       {showAppNav && (
         <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-card border-t border-border flex justify-around items-center h-16 px-2 select-none">
           {[
-            { href: '/', label: 'Home', icon: Trophy },
-            { href: '/matches', label: 'Matches', icon: CalendarDays },
-            { href: '/predictions', label: 'Models', icon: FileText },
-            { href: '/picks', label: 'Picks', icon: FileText },
-            { href: '/profile', label: 'Profile', icon: User },
+            { href: '/', label: tk('Home'), icon: Trophy },
+            { href: '/matches', label: tk('Matches'), icon: CalendarDays },
+            { href: '/predictions', label: tk('Models'), icon: FileText },
+            { href: '/picks', label: tk('Picks'), icon: FileText },
+            { href: '/profile', label: tk('Profile'), icon: User },
           ].map(({ href, label, icon: Icon }) => {
             const isActive = pathname === href;
             return (
@@ -255,7 +260,7 @@ export function Navbar() {
                 )}
               >
                 <Icon className={cn('h-4 w-4', isActive ? 'text-primary' : 'text-muted-foreground')} />
-                <span>{label}</span>
+                <span>{t(label)}</span>
               </Link>
             );
           })}
