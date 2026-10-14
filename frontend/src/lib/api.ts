@@ -104,6 +104,8 @@ export const predictionApi = {
   deepAnalysis: (fixtureId: number) => api.get(`/predictions/${fixtureId}/deep-analysis`),
   // Public: the measured record is the same for every plan.
   trackRecord: () => api.get('/predictions/track-record'),
+  // Public: one match a day with the full analysis unlocked for everyone.
+  freePick: () => api.get('/predictions/free-pick/today'),
 };
 
 export const ticketApi = {

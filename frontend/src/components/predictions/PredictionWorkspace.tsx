@@ -23,6 +23,7 @@ import type { ApiFixture, H2HMatch, MatchOdds, Prediction } from '@/types';
 import type { Market } from '@/lib/markets';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { useMarketLabel } from '@/i18n/marketLabels';
+import { FreePickBanner } from '@/components/freepick/FreePickCard';
 import { tk } from '@/i18n/translate';
 
 type Tab = 'overview' | 'live' | 'insights' | 'lineups';
@@ -92,6 +93,8 @@ export function PredictionWorkspace({ fixture, prediction, markets, h2h, odds, f
             <Team name={fixture.teams.away.name} logo={fixture.teams.away.logo} align="right" />
           </div>
         </section>
+
+        <FreePickBanner fixtureId={fixtureId} />
 
         <nav aria-label={t('Match analysis sections')} className="mt-5 flex gap-1 overflow-x-auto border-b border-white/10 pb-px">
           {([['overview', tk('Model read')], ['live', tk('Live context')], ['insights', tk('Deep analysis')], ['lineups', tk('Lineups')]] as const).map(([key, label]) => <button key={key} onClick={() => onTab(key)} className={cn('whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition', tab === key ? 'border-[#00d084] text-white' : 'border-transparent text-white/45 hover:text-white')} aria-current={tab === key ? 'page' : undefined}>{t(label)}</button>)}

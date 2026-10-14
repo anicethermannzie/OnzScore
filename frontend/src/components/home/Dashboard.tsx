@@ -18,6 +18,7 @@ import { TicketSummarySection }  from '@/components/tickets/TicketSummary';
 import { MatchCard }             from '@/components/matches/MatchCard';
 import { LoadingSkeleton }       from '@/components/common/LoadingSkeleton';
 import { useLocale } from '@/i18n/LocaleProvider';
+import { FreePickCard } from '@/components/freepick/FreePickCard';
 
 import type { ApiFixture, Prediction } from '@/types';
 import { tk } from '@/i18n/translate';
@@ -346,6 +347,9 @@ export function Dashboard() {
       <LiveScoresTicker upcomingFixtures={upcomingFixtures} />
 
       <div className="px-4 md:px-6 py-6 max-w-7xl mx-auto space-y-10">
+
+        {/* ── Free pick of the day: one match fully unlocked for every plan ── */}
+        <FreePickCard />
 
         {/* ── 2. HERO SECTION ── top prediction of the day */}
         {isLoading ? (

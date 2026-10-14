@@ -564,3 +564,20 @@ export interface TrackRecord {
   recent:        SettledPrediction[];
   methodology:   string;
 }
+
+// ── Free pick of the day (GET /api/predictions/free-pick/today) ─────────────
+
+export interface FreePick {
+  date:        string;
+  fixture_id:  number;
+  home_team:   string;
+  away_team:   string;
+  league_name: string;
+  kickoff:     string | null;
+  chosen_at:   string;
+}
+
+export interface FreePickResponse {
+  pick:       FreePick | null;
+  prediction: Prediction | null;
+}

@@ -6,6 +6,7 @@ Routes:
   GET /predictions/tickets/{tier}             — tickets for a specific tier
   GET /predictions/today                      — predictions for all of today's fixtures
   GET /predictions/track-record               — measured accuracy of past predictions (public)
+  GET /predictions/free-pick/today            — today's free pick: one match fully unlocked for everyone
   GET /predictions/league/{league_id}         — predictions for a league's upcoming fixtures
   GET /predictions/smart-picks/today          — auto-selected best matches of the day
   GET /predictions/smart-picks/date/{date}    — auto-selected best matches for a date
@@ -45,6 +46,7 @@ from src.models.prediction import (
     MarketsResult,
     PredictionListResponse,
     PredictionResponse,
+    PredictionResult,
     TicketResponse,
     TicketTier,
 )
@@ -69,6 +71,8 @@ from src.services.prediction_service import (
 from src.models.track_record import TrackRecordResponse
 from src.services.smart_match_filter import SmartMatchFilter
 from src.services.track_record import TrackRecordUnavailable, get_track_record
+from src.services.free_pick import FreePick, choose_free_pick, viewer_for_fixture
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
@@ -150,6 +154,35 @@ async def get_tier_tickets(
 
 
 # ── GET /predictions/today ────────────────────────────────────────────────────
+
+class FreePickResponse(BaseModel):
+    """Today's free pick, or pick=None when no fixture qualifies (yet)."""
+    pick: FreePick | None = None
+    prediction: PredictionResult | None = None
+
+
+@router.get(
+    "/free-pick/today",
+    response_model=FreePickResponse,
+    summary="Today's free pick",
+    description=(
+        "One fixture per day whose full analysis (all markets, factor breakdown, "
+        "deep analysis) is open to every plan. Chosen once per UTC day: the "
+        "highest-confidence prediction among fixtures that have not started."
+    ),
+)
+async def get_free_pick_today():
+    pick = await choose_free_pick()
+    if pick is None:
+        return FreePickResponse()
+    try:
+        prediction = await predict_fixture(pick.fixture_id)
+    except Exception:
+        logger.info("Free pick %s: prediction unavailable", pick.fixture_id)
+        prediction = None
+    # Unshaped on purpose: this fixture is unlocked for everyone today.
+    return FreePickResponse(pick=pick, prediction=prediction)
+
 
 @router.get(
     "/track-record",
@@ -240,7 +273,7 @@ async def get_league_predictions(
 async def get_fixture_markets(
     fixture_id: int = Path(..., gt=0, description="API-Football fixture ID"),
     category: str = Query("all", description="Market category to filter (all, sgp, totals, corners, halftime, spreads)"),
-    viewer: Viewer = Depends(get_viewer),
+    viewer: Viewer = Depends(viewer_for_fixture),
 ):
     category_lower = category.lower()
     valid_categories = {"all", "sgp", "totals", "corners", "halftime", "spreads"}
@@ -401,7 +434,7 @@ async def get_smart_picks_by_date(
 )
 async def get_deep_analysis(
     fixture_id: int = Path(..., gt=0, description="API-Football fixture ID"),
-    viewer: Viewer = Depends(get_viewer),
+    viewer: Viewer = Depends(viewer_for_fixture),
 ):
     try:
         match_data = await deep_analysis_service.build_match_data(fixture_id)
@@ -438,7 +471,7 @@ async def get_deep_analysis(
 )
 async def get_top_vs_bottom(
     fixture_id: int = Path(..., gt=0, description="API-Football fixture ID"),
-    viewer: Viewer = Depends(get_viewer),
+    viewer: Viewer = Depends(viewer_for_fixture),
 ):
     try:
         match_data = await deep_analysis_service.build_match_data(fixture_id)
@@ -478,7 +511,7 @@ async def get_top_vs_bottom(
 )
 async def get_odds_anomaly(
     fixture_id: int = Path(..., gt=0, description="API-Football fixture ID"),
-    viewer: Viewer = Depends(get_viewer),
+    viewer: Viewer = Depends(viewer_for_fixture),
 ):
     try:
         match_data = await deep_analysis_service.build_match_data(fixture_id)
@@ -513,7 +546,7 @@ async def get_odds_anomaly(
 )
 async def get_fixture_prediction(
     fixture_id: int = Path(..., gt=0, description="API-Football fixture ID"),
-    viewer: Viewer = Depends(get_viewer),
+    viewer: Viewer = Depends(viewer_for_fixture),
 ):
     try:
         result = await predict_fixture(fixture_id)
