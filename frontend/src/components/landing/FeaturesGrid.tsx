@@ -8,7 +8,7 @@ const FEATURES = [
   { n: '02', title: '4 Confidence Levels', description: 'Steady, Balanced, Bold, Long Shot. Pick the band that matches your outlook.', icon: Shield },
   { n: '03', title: 'Build Your Own',    description: 'Assemble custom signal sets from the market analysis, pick by pick.',                  icon: Sliders },
   { n: '04', title: 'Real-Time Updates', description: 'Live scores and probabilities move as the matches do.',                          icon: RefreshCw },
-  { n: '05', title: 'Track Accuracy',    description: 'Your prediction history and hit rate, kept honest.',                             icon: LineChart },
+  { n: '05', title: 'Public Track Record', description: 'Every pick locked at kick-off and graded after the whistle, misses included.',                             icon: LineChart },
 ];
 
 export function FeaturesGrid() {

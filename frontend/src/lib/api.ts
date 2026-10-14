@@ -102,6 +102,8 @@ export const predictionApi = {
   getMatchMarkets: (fixtureId: number, category?: string) =>
     api.get(`/predictions/${fixtureId}/markets`, { params: { category } }),
   deepAnalysis: (fixtureId: number) => api.get(`/predictions/${fixtureId}/deep-analysis`),
+  // Public: the measured record is the same for every plan.
+  trackRecord: () => api.get('/predictions/track-record'),
 };
 
 export const ticketApi = {

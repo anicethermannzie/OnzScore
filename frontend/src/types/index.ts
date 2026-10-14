@@ -506,3 +506,61 @@ export interface BetSlip {
 
 
 
+
+// ── Track record (GET /api/predictions/track-record) ─────────────────────────
+// Measured from predictions recorded before kick-off and graded after the
+// final whistle. accuracy/brier are null until something has been graded.
+
+export type MatchOutcome = 'HOME_WIN' | 'DRAW' | 'AWAY_WIN';
+
+export interface RecordSummary {
+  graded:   number;
+  correct:  number;
+  accuracy: number | null;
+  brier:    number | null;
+}
+
+export interface OverallRecord extends RecordSummary {
+  pending:       number;
+  voided:        number;
+  home_baseline: number | null;
+  since:         string | null;
+}
+
+export interface ConfidenceRecord extends RecordSummary {
+  confidence:         'high' | 'medium' | 'low';
+  avg_predicted_prob: number | null;
+}
+
+export interface LeagueRecord extends RecordSummary {
+  league_id:   number;
+  league_name: string;
+}
+
+export interface SettledPrediction {
+  fixture_id:     number;
+  league_name:    string;
+  home_team:      string;
+  away_team:      string;
+  kickoff:        string;
+  predicted:      MatchOutcome;
+  confidence:     'high' | 'medium' | 'low';
+  predicted_prob: number;
+  actual:         MatchOutcome | null;
+  home_goals:     number | null;
+  away_goals:     number | null;
+  is_correct:     boolean | null;
+  void_reason:    string | null;
+}
+
+export interface TrackRecord {
+  model_version: string;
+  generated_at:  string;
+  min_sample:    number;
+  overall:       OverallRecord;
+  last_30_days:  RecordSummary;
+  by_confidence: ConfidenceRecord[];
+  by_league:     LeagueRecord[];
+  recent:        SettledPrediction[];
+  methodology:   string;
+}

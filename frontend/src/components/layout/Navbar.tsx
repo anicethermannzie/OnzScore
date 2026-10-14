@@ -21,6 +21,7 @@ const APP_NAV_LINKS = [
   { href: '/matches', label: 'Matches', badge: null },
   { href: '/picks', label: 'Picks', badge: 'NEW' },
   { href: '/predictions', label: 'Predictions', badge: null },
+  { href: '/track-record', label: 'Track record', badge: null },
 ];
 
 const LANDING_NAV_LINKS = [
