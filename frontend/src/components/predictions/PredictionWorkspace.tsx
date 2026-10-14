@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useGoBack } from '@/lib/navigation';
 import { ArrowLeft, BarChart3, Check, Clock3, Copy, ExternalLink, Lock, Share2, Sparkles, Trophy, Users } from 'lucide-react';
 import { cn, formatMatchDate, formatTime, isMatchFinished, isMatchLive } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -50,6 +51,7 @@ const marketGroups = [
 ] as const;
 
 export function PredictionWorkspace({ fixture, prediction, markets, h2h, odds, fixtureId, copied, decimalMode, tab, onShare, onDecimalMode, onTab, isSelected, onSelect }: Props) {
+  const goBack = useGoBack('/matches');
   const live = isMatchLive(fixture.fixture.status.short);
   const finished = isMatchFinished(fixture.fixture.status.short);
   const hasScore = fixture.goals.home !== null && fixture.goals.away !== null;
@@ -61,7 +63,7 @@ export function PredictionWorkspace({ fixture, prediction, markets, h2h, odds, f
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#07100e]/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-4 px-4 py-3 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <Link href="/matches" aria-label="Back to matches" className="rounded-md p-2 text-white/55 transition hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00d084]"><ArrowLeft className="h-4 w-4" /></Link>
+            <button type="button" onClick={goBack} aria-label="Back" className="rounded-md p-2 text-white/55 transition hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00d084]"><ArrowLeft className="h-4 w-4" /></button>
             <div className="min-w-0">
               <p className="truncate text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{fixture.league.country} / {fixture.league.name}</p>
               <p className="mt-0.5 truncate text-xs text-white/45">{formatMatchDate(fixture.fixture.date)} · {formatTime(fixture.fixture.date)}</p>

@@ -40,16 +40,16 @@ function MatchesContent() {
   const searchParams = useSearchParams();
   const todayStr     = getTodayString();
 
-  // Read initial state from URL
-  const initialDate   = searchParams.get('date')   ?? todayStr;
-  const initialLeague = searchParams.get('league')  ? Number(searchParams.get('league')) : null;
-  const initialStatus = (searchParams.get('status') ?? 'all') as StatusFilter;
-  const initialCompType = (searchParams.get('competition_type') ?? 'all') as 'all' | 'club' | 'international';
-
-  const [date,    setDate]    = useState(initialDate);
-  const [league,  setLeague]  = useState<number | null>(initialLeague);
-  const [status,  setStatus]  = useState<StatusFilter>(initialStatus);
-  const [compType, setCompType] = useState<'all' | 'club' | 'international'>(initialCompType);
+  // The URL is the single source of truth for the date and filters. Each
+  // change is a history entry (router.push), so the browser/phone Back button
+  // returns to the previous day or filter the user was looking at — and, once
+  // those are exhausted, to the page before Matches. Reading the values from
+  // the URL on every render (instead of copying them into state once) is what
+  // makes Back actually update the list.
+  const date     = searchParams.get('date') ?? todayStr;
+  const league   = searchParams.get('league') ? Number(searchParams.get('league')) : null;
+  const status   = (searchParams.get('status') ?? 'all') as StatusFilter;
+  const compType = (searchParams.get('competition_type') ?? 'all') as 'all' | 'club' | 'international';
   const [query, setQuery] = useState('');
 
   const [fixtures,    setFixtures]    = useState<ApiFixture[]>([]);
@@ -78,24 +78,25 @@ function MatchesContent() {
       }
 
       const qs = params.toString();
-      router.replace(qs ? `?${qs}` : '/matches', { scroll: false });
+      const next = qs ? `/matches?${qs}` : '/matches';
+      const current = searchParams.toString() ? `/matches?${searchParams.toString()}` : '/matches';
+      // Re-selecting what is already shown must not add a duplicate entry —
+      // that would make Back look like it did nothing.
+      if (next !== current) router.push(next, { scroll: false });
     },
     [router, searchParams, todayStr]
   );
 
   // ── Handlers ─────────────────────────────────────────────────────────────────
   const handleDateChange = (d: string) => {
-    setDate(d);
     updateParams({ date: d });
   };
 
   const handleLeagueChange = (id: number | null) => {
-    setLeague(id);
     updateParams({ league: id });
   };
 
   const handleStatusChange = (s: StatusFilter) => {
-    setStatus(s);
     updateParams({ status: s });
   };
 
@@ -267,8 +268,6 @@ function MatchesContent() {
             <button
               key={tab}
               onClick={() => {
-                setCompType(tab);
-                setLeague(null);
                 updateParams({ league: null, competition_type: tab });
               }}
               className={cn(

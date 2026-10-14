@@ -2,6 +2,7 @@
 import localFont from 'next/font/local';
 import '@/styles/globals.css';
 import { MainLayout } from '@/components/layout/MainLayout';
+import { NavigationTracker } from '@/lib/navigation';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
 // Display + UI face — technical, geometric, not a default.
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body>
         <TooltipProvider delayDuration={300}>
+          <NavigationTracker />
           <MainLayout>
             {children}
           </MainLayout>
