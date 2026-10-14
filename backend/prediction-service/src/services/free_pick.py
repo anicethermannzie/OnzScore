@@ -23,11 +23,12 @@ stored pick, so opening any match never triggers the selection itself.
 import logging
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import Depends, Path
 from pydantic import BaseModel
 
+from src.config.database import get_pool
 from src.config.redis_client import get_redis, note_redis_failure
 from src.middleware.auth import PLAN_VIP, Viewer, get_viewer
 from src.models.prediction import PredictionResult
@@ -36,7 +37,10 @@ from src.services.match_data_service import MatchServiceError, match_data_servic
 logger = logging.getLogger(__name__)
 
 MIN_LEAD = timedelta(minutes=30)
-KEY_TTL_SECONDS = 36 * 3600
+# Kept a week so the last free picks and their results can be shown (only
+# today's key unlocks anything, see viewer_for_fixture).
+KEY_TTL_SECONDS = 8 * 24 * 3600
+HISTORY_DAYS = 7
 # When no fixture qualifies, remember that briefly instead of recomputing on
 # every request; a later fixture list (or tomorrow) gets a fresh attempt.
 NONE_TTL_SECONDS = 30 * 60
@@ -51,6 +55,19 @@ class FreePick(BaseModel):
     league_name: str
     kickoff: Optional[datetime] = None
     chosen_at: datetime
+
+
+class FreePickResult(BaseModel):
+    """A past free pick and how it ended (from the track-record ledger)."""
+    date: str
+    fixture_id: int
+    home_team: str
+    away_team: str
+    league_name: str
+    predicted: Optional[str] = None
+    outcome: Literal["won", "lost", "pending", "void"]
+    home_goals: Optional[int] = None
+    away_goals: Optional[int] = None
 
 
 def _key(date: str) -> str:
@@ -173,3 +190,55 @@ async def viewer_for_fixture(
         return replace(viewer, plan=PLAN_VIP)
     return viewer
 
+
+async def recent_results(days: int = HISTORY_DAYS, now: Optional[datetime] = None) -> list[FreePickResult]:
+    """
+    The free picks of the previous `days` days, newest first, each with its
+    graded outcome — wins and losses alike, so visitors can judge for
+    themselves. Picks never recorded in the ledger are left out. Never raises.
+    """
+    now = now or datetime.now(timezone.utc)
+    dates = [(now - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(1, days + 1)]
+    try:
+        raws = await get_redis().mget([_key(d) for d in dates])
+    except Exception as exc:
+        note_redis_failure(exc, "free pick history read")
+        return []
+    picks: list[FreePick] = []
+    for raw in raws or []:
+        if not raw or raw in (b"none", "none"):
+            continue
+        try:
+            picks.append(FreePick.model_validate_json(raw))
+        except ValueError:
+            continue
+    pool = get_pool()
+    if not picks or pool is None:
+        return []
+    try:
+        rows = await pool.fetch(
+            "SELECT fixture_id, predicted, is_correct, home_goals, away_goals, voided_at "
+            "FROM prediction_ledger WHERE fixture_id = ANY($1::bigint[])",
+            [p.fixture_id for p in picks],
+        )
+    except Exception:
+        logger.warning("Free pick history: ledger read failed", exc_info=True)
+        return []
+    by_id = {r["fixture_id"]: r for r in rows}
+    out: list[FreePickResult] = []
+    for p in picks:
+        row = by_id.get(p.fixture_id)
+        if row is None:
+            continue
+        if row["voided_at"] is not None:
+            outcome = "void"
+        elif row["is_correct"] is None:
+            outcome = "pending"
+        else:
+            outcome = "won" if row["is_correct"] else "lost"
+        out.append(FreePickResult(
+            date=p.date, fixture_id=p.fixture_id, home_team=p.home_team, away_team=p.away_team,
+            league_name=p.league_name, predicted=row["predicted"], outcome=outcome,
+            home_goals=row["home_goals"], away_goals=row["away_goals"],
+        ))
+    return out

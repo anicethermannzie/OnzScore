@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -10,34 +10,15 @@ import { getTodayString, cn } from '@/lib/utils';
 import { logger } from '@/lib/logger';
 import { EmptyState, ErrorState } from '@/components/common/StateMessage';
 
-import { LiveScoresTicker }      from '@/components/home/LiveScoresTicker';
-import { HeroSection }           from '@/components/home/HeroSection';
-import { TopPredictionsScroll }  from '@/components/home/TopPredictionsScroll';
-import { PopularLeaguesGrid }    from '@/components/home/PopularLeaguesGrid';
 import { TicketSummarySection }  from '@/components/tickets/TicketSummary';
 import { MatchCard }             from '@/components/matches/MatchCard';
 import { LoadingSkeleton }       from '@/components/common/LoadingSkeleton';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { FreePickCard } from '@/components/freepick/FreePickCard';
+import { TrackRecordStrip } from '@/components/landing/TrackRecordStrip';
 
 import type { ApiFixture, Prediction } from '@/types';
 import { tk } from '@/i18n/translate';
-
-// ── Confidence rank (for hero selection) ─────────────────────────────────────
-
-const CONF_RANK = { high: 3, medium: 2, low: 1 } as const;
-
-function pickTopPrediction(predictions: Prediction[]): Prediction | null {
-  if (predictions.length === 0) return null;
-  return [...predictions].sort((a, b) => {
-    const cd = CONF_RANK[b.confidence] - CONF_RANK[a.confidence];
-    if (cd !== 0) return cd;
-    return (
-      Math.max(b.home_win, b.away_win, b.draw) -
-      Math.max(a.home_win, a.away_win, a.draw)
-    );
-  })[0];
-}
 
 // ── Today's Matches section ───────────────────────────────────────────────────
 
@@ -232,35 +213,6 @@ function TodayMatchesSection({
 
 // ── Hero skeleton ─────────────────────────────────────────────────────────────
 
-function HeroSkeleton() {
-  return (
-    <div className="rounded-lg border border-border/50 bg-card/50 p-6 md:p-8 space-y-6 animate-live-pulse">
-      <div className="h-3 w-36 bg-muted rounded-full" />
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex flex-col items-center gap-2 flex-1">
-          <div className="h-16 w-16 rounded-full bg-muted" />
-          <div className="h-3 w-20 bg-muted rounded-full" />
-          <div className="h-7 w-16 bg-muted rounded-full" />
-        </div>
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-5 w-8 bg-muted rounded-full" />
-          <div className="h-6 w-24 bg-muted rounded-full" />
-        </div>
-        <div className="flex flex-col items-center gap-2 flex-1">
-          <div className="h-16 w-16 rounded-full bg-muted" />
-          <div className="h-3 w-20 bg-muted rounded-full" />
-          <div className="h-7 w-16 bg-muted rounded-full" />
-        </div>
-      </div>
-      <div className="h-2 w-full bg-muted rounded-full" />
-      <div className="flex gap-4">
-        <div className="h-8 flex-1 bg-muted rounded-full" />
-        <div className="h-8 w-36 bg-muted rounded-lg" />
-      </div>
-    </div>
-  );
-}
-
 // ── Dashboard Component ───────────────────────────────────────────────────────
 
 export function Dashboard() {
@@ -325,64 +277,27 @@ export function Dashboard() {
     [predictions]
   );
 
-  // Top prediction for hero card
-  const heroPrediction = useMemo(() => pickTopPrediction(predictions), [predictions]);
-
-  // Team logos for the hero card (sourced from the matching fixture)
-  const heroLogos = useMemo(() => {
-    if (!heroPrediction) return { home: undefined, away: undefined };
-    const f = fixtures.find((x) => x.fixture.id === heroPrediction.fixture_id);
-    return { home: f?.teams.home.logo, away: f?.teams.away.logo };
-  }, [heroPrediction, fixtures]);
-
-  // Upcoming (not-started) fixtures → passed to ticker for countdown
-  const upcomingFixtures = useMemo(
-    () => fixtures.filter((f) => f.fixture.status.short === 'NS'),
-    [fixtures]
-  );
-
+  // One question drives this page: "what do I play today?" — so the free
+  // pick comes first, then the day's coupons, then every match, then the
+  // public record that says how much to trust all of it.
   return (
-    <>
-      {/* ── 1. LIVE SCORES TICKER ── full-width, outside the content container */}
-      <LiveScoresTicker upcomingFixtures={upcomingFixtures} />
+    <div className="px-4 md:px-6 py-6 max-w-7xl mx-auto space-y-10">
+      <FreePickCard />
 
-      <div className="px-4 md:px-6 py-6 max-w-7xl mx-auto space-y-10">
+      <TicketSummarySection />
 
-        {/* ── Free pick of the day: one match fully unlocked for every plan ── */}
-        <FreePickCard />
+      <TodayMatchesSection
+        fixtures={fixtures}
+        predictionMap={predictionMap}
+        isLoading={isLoading}
+        hasError={loadError}
+        onRetry={retry}
+      />
 
-        {/* ── 2. HERO SECTION ── top prediction of the day */}
-        {isLoading ? (
-          <HeroSkeleton />
-        ) : heroPrediction ? (
-          <HeroSection
-            prediction={heroPrediction}
-            homeLogo={heroLogos.home}
-            awayLogo={heroLogos.away}
-          />
-        ) : null}
-
-        {/* ── 3. TODAY'S MATCHES ── grid with embedded prediction bars */}
-        <TodayMatchesSection
-          fixtures={fixtures}
-          predictionMap={predictionMap}
-          isLoading={isLoading}
-          hasError={loadError}
-          onRetry={retry}
-        />
-
-        {/* ── 4. TOP PREDICTIONS ── horizontal scrollable cards */}
-        {!isLoading && predictions.length > 0 && (
-          <TopPredictionsScroll predictions={predictions} />
-        )}
-
-        {/* ── 5. TODAY'S PICKS ── compact summary grid */}
-        <TicketSummarySection />
-
-        {/* ── 6. POPULAR LEAGUES ── 2×4 grid */}
-        <PopularLeaguesGrid />
+      <div className="-mx-4 md:mx-0 overflow-hidden md:rounded-lg md:border md:border-border">
+        <TrackRecordStrip />
       </div>
-    </>
+    </div>
   );
 }
 

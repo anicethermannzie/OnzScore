@@ -73,7 +73,7 @@ from src.services.prediction_service import (
 from src.models.track_record import TrackRecordResponse
 from src.services.smart_match_filter import SmartMatchFilter
 from src.services.track_record import TrackRecordUnavailable, get_track_record
-from src.services.free_pick import FreePick, choose_free_pick, viewer_for_fixture
+from src.services.free_pick import FreePick, FreePickResult, choose_free_pick, recent_results, viewer_for_fixture
 from src.models.my_picks import MyPick, MyPickRequest, MyPicksResponse
 from src.services import my_picks
 from src.services import match_chat
@@ -270,6 +270,8 @@ class FreePickResponse(BaseModel):
     """Today's free pick, or pick=None when no fixture qualifies (yet)."""
     pick: FreePick | None = None
     prediction: PredictionResult | None = None
+    # The previous days' free picks with their results, newest first.
+    history: list[FreePickResult] = []
 
 
 @router.get(
@@ -284,15 +286,16 @@ class FreePickResponse(BaseModel):
 )
 async def get_free_pick_today():
     pick = await choose_free_pick()
+    history = await recent_results()
     if pick is None:
-        return FreePickResponse()
+        return FreePickResponse(history=history)
     try:
         prediction = await predict_fixture(pick.fixture_id)
     except Exception:
         logger.info("Free pick %s: prediction unavailable", pick.fixture_id)
         prediction = None
     # Unshaped on purpose: this fixture is unlocked for everyone today.
-    return FreePickResponse(pick=pick, prediction=prediction)
+    return FreePickResponse(pick=pick, prediction=prediction, history=history)
 
 
 @router.get(

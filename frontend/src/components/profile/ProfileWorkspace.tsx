@@ -1,8 +1,8 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, ArrowUpRight, Inbox, LogOut, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, BarChart3, Inbox, LogOut, ShieldCheck, Sparkles, Target, Trash2 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -92,6 +92,12 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
             {plan !== 'vip' && <MobileMoneyButton className="mt-3 items-start" />}
           </section>
         </section>
+
+        {/* What used to be in the top menu: useful after the first visit. */}
+        <nav aria-label={t('Your space')} className="grid gap-3 sm:grid-cols-2">
+          <Link href="/my-picks" className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#0b1714] p-4 hover:border-[#00d084]/50"><Target className="h-5 w-5 text-[#00d084]" aria-hidden="true" /><span><span className="block font-semibold">{t('My picks')}</span><span className="text-xs text-white/50">{t('Your own calls and your hit rate against the model.')}</span></span></Link>
+          <Link href="/track-record" className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#0b1714] p-4 hover:border-[#00d084]/50"><BarChart3 className="h-5 w-5 text-[#00d084]" aria-hidden="true" /><span><span className="block font-semibold">{t('Track record')}</span><span className="text-xs text-white/50">{t('Every past prediction, graded.')}</span></span></Link>
+        </nav>
 
         <section className="rounded-2xl border border-white/10 bg-[#0b1714] p-5 sm:p-7">
           <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('Saved intelligence')}</p><h2 className="mt-2 text-xl font-semibold">{t('Signal sets saved on this device')}</h2><p className="mt-1 text-sm text-white/45">{t('These records stay in this browser and are not cloud-synchronized.')}</p></div><span className="rounded-full border border-white/10 px-3 py-1 font-mono text-xs text-white/55">{t('{n} saved', { n: savedTickets.length })}</span></div>

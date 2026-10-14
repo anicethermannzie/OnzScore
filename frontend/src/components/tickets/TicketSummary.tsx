@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
@@ -90,7 +90,7 @@ export function TicketSummarySection() {
     return (
       <section>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="section-title">🎯 {t("Today's Picks")}</h2>
+          <div><h2 className="section-title">🎯 {t("Today's coupons")}</h2><p className="mt-1 text-xs text-muted-foreground">{t('Ready-made combinations, from safe to bold.')}</p></div>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {[1, 2, 3, 4].map((i) => (
@@ -106,7 +106,7 @@ export function TicketSummarySection() {
   return (
     <section>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="section-title">🎯 {t("Today's Picks")}</h2>
+        <div><h2 className="section-title">🎯 {t("Today's coupons")}</h2><p className="mt-1 text-xs text-muted-foreground">{t('Ready-made combinations, from safe to bold.')}</p></div>
         <Link
           href="/picks"
           className="flex items-center gap-1 text-xs text-primary hover:underline shrink-0"

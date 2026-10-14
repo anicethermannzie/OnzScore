@@ -1,10 +1,10 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import { useHydrated } from '@/hooks/useHydrated';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { User, LogOut, ChevronDown, Trophy, FileText, CalendarDays, Menu, X as CloseIcon } from 'lucide-react';
+import { User, LogOut, ChevronDown, Trophy, CalendarDays, Menu, X as CloseIcon, Home, Ticket, Target, BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -19,18 +19,21 @@ import { useT } from '@/i18n/LocaleProvider';
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher';
 import { tk } from '@/i18n/translate';
 
+// Four destinations, the same on desktop and in the mobile bottom bar. "My
+// picks" and "Track record" live in the profile menu: they matter after the
+// first visit, not before it.
 const APP_NAV_LINKS = [
-  { href: '/', label: tk('Home'), badge: null },
-  { href: '/matches', label: tk('Matches'), badge: null },
-  { href: '/picks', label: tk('Picks'), badge: tk('NEW') },
-  { href: '/predictions', label: tk('Predictions'), badge: null },
-  { href: '/leagues', label: tk('Competitions'), badge: null },
-  { href: '/my-picks', label: tk('My picks'), badge: null },
-  { href: '/track-record', label: tk('Track record'), badge: null },
+  { href: '/', label: tk('Today'), icon: Home },
+  { href: '/matches', label: tk('Matches'), icon: CalendarDays },
+  { href: '/picks', label: tk('Coupons'), icon: Ticket },
+  { href: '/leagues', label: tk('Competitions'), icon: Trophy },
 ];
 
+const isActive = (pathname: string, href: string) =>
+  href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+
 const LANDING_NAV_LINKS = [
-  { id: 'features', label: tk('Features') },
+  { id: 'free-pick', label: tk('Free pick') },
   { id: 'how-it-works', label: tk('How It Works') },
   { id: 'pricing', label: tk('Pricing') },
   { id: 'about', label: tk('About') },
@@ -111,8 +114,8 @@ export function Navbar() {
           {/* ── APP NAV: desktop center ── */}
           {showAppNav && (
             <nav className="hidden md:flex items-center gap-1">
-              {APP_NAV_LINKS.map(({ href, label, badge }) => {
-                const active = pathname === href;
+              {APP_NAV_LINKS.map(({ href, label }) => {
+                const active = isActive(pathname, href);
                 return (
                   <Link
                     key={href}
@@ -126,9 +129,6 @@ export function Navbar() {
                     )}
                   >
                     {t(label)}
-                    {badge && (
-                      <span className="tick bg-primary/10 text-primary">{t(badge)}</span>
-                    )}
                   </Link>
                 );
               })}
@@ -176,6 +176,18 @@ export function Navbar() {
                     <Link href="/profile" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
                       <User className="h-3.5 w-3.5 text-primary" />
                       {t('Profile')}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
+                    <Link href="/my-picks" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
+                      <Target className="h-3.5 w-3.5 text-primary" />
+                      {t('My picks')}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
+                    <Link href="/track-record" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
+                      <BarChart3 className="h-3.5 w-3.5 text-primary" />
+                      {t('Track record')}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-border" />
@@ -244,24 +256,19 @@ export function Navbar() {
       {/* ── 3. APP MOBILE BOTTOM BAR ── */}
       {showAppNav && (
         <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-card border-t border-border flex justify-around items-center h-16 px-2 select-none">
-          {[
-            { href: '/', label: tk('Home'), icon: Trophy },
-            { href: '/matches', label: tk('Matches'), icon: CalendarDays },
-            { href: '/predictions', label: tk('Models'), icon: FileText },
-            { href: '/picks', label: tk('Picks'), icon: FileText },
-            { href: '/profile', label: tk('Profile'), icon: User },
-          ].map(({ href, label, icon: Icon }) => {
-            const isActive = pathname === href;
+          {[...APP_NAV_LINKS, { href: '/profile', label: tk('Profile'), icon: User }].map(({ href, label, icon: Icon }) => {
+            const active = isActive(pathname, href);
             return (
               <Link
                 key={label}
                 href={href}
                 className={cn(
                   'flex flex-col items-center justify-center flex-1 h-full py-2 gap-1 font-mono text-[9px] uppercase tracking-label transition-colors',
-                  isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                  active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
                 )}
+                aria-current={active ? 'page' : undefined}
               >
-                <Icon className={cn('h-4 w-4', isActive ? 'text-primary' : 'text-muted-foreground')} />
+                <Icon className={cn('h-5 w-5', active ? 'text-primary' : 'text-muted-foreground')} />
                 <span>{t(label)}</span>
               </Link>
             );

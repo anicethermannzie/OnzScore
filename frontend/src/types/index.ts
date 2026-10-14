@@ -617,9 +617,23 @@ export interface FreePick {
   chosen_at:   string;
 }
 
+export interface FreePickResult {
+  date:        string;
+  fixture_id:  number;
+  home_team:   string;
+  away_team:   string;
+  league_name: string;
+  predicted:   MatchOutcome | null;
+  outcome:     'won' | 'lost' | 'pending' | 'void';
+  home_goals:  number | null;
+  away_goals:  number | null;
+}
+
 export interface FreePickResponse {
   pick:       FreePick | null;
   prediction: Prediction | null;
+  /** Previous days' free picks with their results, newest first. */
+  history?:   FreePickResult[];
 }
 
 // ── My picks (GET/PUT/DELETE /api/predictions/my-picks) ─────────────────────

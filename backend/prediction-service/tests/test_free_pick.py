@@ -129,3 +129,36 @@ def test_free_pick_unlocks_factors_on_the_fixture_route(redis):
         app.dependency_overrides.clear()
     assert unlocked["plan"] == "vip" and unlocked["data"]["factors"] is not None
     assert locked["plan"] == "free" and locked["data"]["factors"] is None
+
+
+@pytest.mark.asyncio
+async def test_recent_results_show_wins_and_losses_from_the_ledger(redis):
+    from src.services.free_pick import recent_results
+
+    def store(day_offset, fid):
+        date = (NOW - timedelta(days=day_offset)).strftime("%Y-%m-%d")
+        redis.data[f"free-pick:{date}"] = free_pick.FreePick(
+            date=date, fixture_id=fid, home_team=f"H{fid}", away_team=f"A{fid}", league_name="L", chosen_at=NOW,
+        ).model_dump_json()
+
+    async def mget(keys):
+        return [redis.data.get(k) for k in keys]
+    redis.mget = mget
+    store(0, 10)  # today: not history
+    store(1, 11)
+    store(2, 12)
+    store(3, 13)  # never recorded in the ledger: left out
+    redis.data[f"free-pick:{(NOW - timedelta(days=4)).strftime('%Y-%m-%d')}"] = "none"
+
+    class Pool:
+        async def fetch(self, sql, ids):
+            assert sorted(ids) == [11, 12, 13]
+            return [
+                {"fixture_id": 11, "predicted": "HOME_WIN", "is_correct": True, "home_goals": 2, "away_goals": 0, "voided_at": None},
+                {"fixture_id": 12, "predicted": "DRAW", "is_correct": False, "home_goals": 1, "away_goals": 3, "voided_at": None},
+            ]
+
+    with patch.object(free_pick, "get_pool", return_value=Pool()):
+        results = await recent_results(now=NOW)
+    assert [(r.fixture_id, r.outcome) for r in results] == [(11, "won"), (12, "lost")]
+    assert (results[1].home_goals, results[1].away_goals) == (1, 3)
