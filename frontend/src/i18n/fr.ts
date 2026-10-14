@@ -582,7 +582,7 @@ export const fr: Record<string, string> = {
   'Published': 'Publiés',
   'Quarter-finals': 'Quarts de finale',
   'Read the signal.': 'Lisez le signal.',
-  'Ready-made combinations, from safe to bold.': 'Des combinés prêts à jouer, du plus sûr au plus audacieux.',
+  'Ready-made combinations, from cautious to bold.': 'Des combinés prêts à jouer, du plus prudent au plus audacieux.',
   'Real-Time Updates': 'Mises à jour en temps réel',
   'Recent form': 'Forme récente',
   'Recent Form': 'Forme récente',
