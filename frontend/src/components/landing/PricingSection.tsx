@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useSubscriptionStore } from '@/stores/subscriptionStore';
 import { useT } from '@/i18n/LocaleProvider';
 import { tk } from '@/i18n/translate';
+import { MobileMoneyButton } from '@/components/billing/MobileMoneyButton';
 
 type Row = { label: string; free: boolean | string; vip: boolean | string };
 
@@ -118,6 +119,12 @@ export function PricingSection() {
               </Link>
             )}
           </div>
+          {!isVip && (
+            // No card? A one-off Mobile Money payment buys a VIP pass instead.
+            <div className="flex justify-end border-t border-border p-4">
+              <MobileMoneyButton className="items-end text-right" />
+            </div>
+          )}
         </div>
 
       </div>

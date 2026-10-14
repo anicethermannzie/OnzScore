@@ -179,9 +179,21 @@ describe('getStatus', () => {
 
     expect(res.body).toEqual({
       plan: 'free',
+      vipPassUntil: null,
       trialEndsAt: '2026-09-21T00:00:00.000Z',
       subscription: null,
     });
+  });
+
+  test('an active Mobile Money pass reports VIP without a subscription', async () => {
+    const until = new Date(Date.now() + 86400000).toISOString();
+    userModel.findById.mockResolvedValue({ id: 7, plan: 'free', trial_ends_at: null, vip_pass_until: until });
+    subscriptionModel.findLatestByUserId.mockResolvedValue(null);
+
+    const res = makeRes();
+    await billingController.getStatus({ user: { id: 7 } }, res);
+
+    expect(res.body).toMatchObject({ plan: 'vip', vipPassUntil: until, subscription: null });
   });
 
   test('response carries no Stripe ids — plan info only, for any client', async () => {

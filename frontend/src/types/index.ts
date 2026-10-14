@@ -311,6 +311,8 @@ export interface SubscriptionDetail {
  */
 export interface BillingStatus {
   plan: 'free' | 'vip';
+  /** End of a Mobile Money VIP pass, when one is active. */
+  vipPassUntil?: string | null;
   trialEndsAt: string | null;
   subscription: SubscriptionDetail | null;
 }

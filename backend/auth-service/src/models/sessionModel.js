@@ -59,8 +59,12 @@ async function active(id) {
 // session to its user and require the user to still exist, even without cascades.
 async function activeForClaims(claims) {
   if (!claims.length) return [];
+  // VIP = the Stripe rules below OR an active Mobile Money pass (migration 010).
   const { rows } = await sessionPool.query(`SELECT s.id, s.user_id,
-    CASE WHEN u.plan='vip' AND NOT subscription.entitlement_revoked AND (
+    CASE WHEN EXISTS (SELECT 1 FROM vip_passes p WHERE p.user_id=u.id AND p.revoked_at IS NULL
+        AND p.starts_at<=NOW() AND p.ends_at>NOW())
+    THEN 'vip'
+    WHEN u.plan='vip' AND NOT subscription.entitlement_revoked AND (
       (subscription.status IN ('active','trialing') AND isfinite(subscription.current_period_end)
         AND subscription.current_period_end>NOW())
       OR (subscription.status='past_due' AND subscription.retry_eligible

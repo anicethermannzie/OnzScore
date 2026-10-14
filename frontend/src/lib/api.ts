@@ -156,4 +156,21 @@ export const billingApi = {
   createCheckoutSession: () => api.post('/auth/billing/create-checkout-session'),
   createPortalSession:   () => api.post('/auth/billing/create-portal-session'),
   status:                () => api.get('/auth/billing/status'),
+  // Mobile Money (CinetPay): a one-off payment buys a VIP pass. The offer is public.
+  mobileMoneyOffer:      () => api.get<MobileMoneyOffer>('/auth/billing/mobile-money/offer'),
+  mobileMoneyCheckout:   (lang: string) =>
+    api.post<{ url: string; transactionId: string }>('/auth/billing/mobile-money/checkout', { lang }, { timeout: 20000 }),
+  mobileMoneyPayment:    (transactionId: string) =>
+    api.get<MobileMoneyPayment>(`/auth/billing/mobile-money/${encodeURIComponent(transactionId)}`, { timeout: 20000 }),
 };
+
+export type MobileMoneyOffer = { enabled: false } | { enabled: true; amount: number; currency: string; days: number };
+export interface MobileMoneyPayment {
+  transactionId: string;
+  status: 'pending' | 'accepted' | 'refused';
+  amount: number;
+  currency: string;
+  passDays: number;
+  passEndsAt: string | null;
+  createdAt: string;
+}

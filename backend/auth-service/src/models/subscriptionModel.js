@@ -46,6 +46,9 @@ async function setPlan(client, userId, plan) {
   );
   if (plan === 'free') await client.query(`UPDATE subscriptions SET entitlement_revoked=TRUE,retry_eligible=FALSE,
     first_payment_failed_at=NULL,payment_grace_until=NULL,grace_invoice_id=NULL WHERE user_id=$1`, [userId]);
+  // An explicit downgrade also ends any Mobile Money VIP pass.
+  if (plan === 'free') await client.query(`UPDATE vip_passes SET revoked_at=NOW()
+    WHERE user_id=$1 AND revoked_at IS NULL AND ends_at>NOW()`, [userId]);
 }
 
 /** Signature-verified billing transitions, inside the webhook transaction.

@@ -2,7 +2,11 @@ const { pool } = require('../config/database');
 
 // Every read returns the entitlement columns: the access token embeds them, so a
 // query that omits them silently issues a token with no plan claim.
-const PUBLIC_COLUMNS = 'id, username, email, role, plan, trial_ends_at, created_at';
+// vip_pass_until: end of the user's Mobile Money VIP pass (migration 010), or
+// NULL. Passes are stacked back to back, so the latest end is the end of cover.
+const PUBLIC_COLUMNS = `id, username, email, role, plan, trial_ends_at, created_at,
+  (SELECT MAX(p.ends_at) FROM vip_passes p
+    WHERE p.user_id = users.id AND p.revoked_at IS NULL AND p.ends_at > NOW()) AS vip_pass_until`;
 
 /**
  * Create a new user record.

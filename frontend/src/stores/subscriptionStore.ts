@@ -25,6 +25,8 @@ import { tk } from '@/i18n/translate';
 interface SubscriptionState {
   plan: 'free' | 'vip';
   trialEndsAt: string | null;
+  /** End of a Mobile Money VIP pass, when one is active. */
+  vipPassUntil: string | null;
   subscription: SubscriptionDetail | null;
   isLoading: boolean;
   /** True once fetchStatus has resolved at least once — lets the UI tell
@@ -47,6 +49,7 @@ interface SubscriptionState {
 const INITIAL_STATE = {
   plan: 'free' as const,
   trialEndsAt: null as string | null,
+  vipPassUntil: null as string | null,
   subscription: null as SubscriptionDetail | null,
   isLoading: false,
   loaded: false,
@@ -61,7 +64,7 @@ export const useSubscriptionStore = create<SubscriptionState>((set) => ({
     set({ isLoading: true, error: null });
     try {
       const { data } = await billingApi.status();
-      set({ plan: data.plan, trialEndsAt: data.trialEndsAt, subscription: data.subscription, loaded: true });
+      set({ plan: data.plan, trialEndsAt: data.trialEndsAt, vipPassUntil: data.vipPassUntil ?? null, subscription: data.subscription, loaded: true });
       return data;
     } catch (err) {
       logger.error('Failed to load billing status', err);

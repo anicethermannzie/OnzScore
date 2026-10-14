@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/common/StateMessage';
 import { TicketCard } from '@/components/tickets/TicketCard';
+import { MobileMoneyButton } from '@/components/billing/MobileMoneyButton';
 import { cn, formatFullDate, getInitials } from '@/lib/utils';
 import type { SubscriptionDetail, Ticket, User } from '@/types';
 import { useLocale } from '@/i18n/LocaleProvider';
@@ -88,6 +89,7 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
             <PushOptIn className="mt-4" />
             {paymentFailed && <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-400/20 bg-amber-400/10 p-3 text-xs text-amber-100"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" /> {t('Your last payment failed. Update your payment method to keep VIP access.')}</div>}
             <div className="mt-5 flex flex-wrap gap-2">{plan !== 'vip' && <Button size="sm" onClick={() => { onClearBillingError(); onUpgrade(); }} disabled={isRedirecting}>{isRedirecting ? t('Opening checkout…') : t('Upgrade to VIP')}</Button>}{subscription && <Button variant="outline" size="sm" onClick={() => { onClearBillingError(); onManage(); }} disabled={isRedirecting}>{isRedirecting ? t('Opening portal…') : t('Manage subscription')}</Button>}</div>
+            {plan !== 'vip' && <MobileMoneyButton className="mt-3 items-start" />}
           </section>
         </section>
 

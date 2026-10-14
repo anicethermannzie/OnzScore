@@ -28,7 +28,20 @@ const TRIAL_GRANTS_VIP = false;
  */
 function claimsFor(user) {
   const trialEndsAt = user.trial_ends_at ? new Date(user.trial_ends_at).toISOString() : null;
-  return { plan: user.plan || 'free', trial_ends_at: trialEndsAt };
+  return { plan: planFor(user), trial_ends_at: trialEndsAt };
+}
+
+/**
+ * The user's plan for display and token claims: users.plan (Stripe) or an
+ * active Mobile Money VIP pass (user.vip_pass_until, see userModel). The
+ * authoritative check is sessionModel.activeForClaims, which applies the same
+ * rule in SQL.
+ * @returns {'vip'|'free'}
+ */
+function planFor(user, now = new Date()) {
+  if (user.plan === 'vip') return 'vip';
+  if (user.vip_pass_until && new Date(user.vip_pass_until) > now) return 'vip';
+  return 'free';
 }
 
 /**
@@ -42,4 +55,4 @@ function effectivePlan({ plan, trial_ends_at: trialEndsAt } = {}) {
   return 'free';
 }
 
-module.exports = { claimsFor, effectivePlan, TRIAL_GRANTS_VIP };
+module.exports = { claimsFor, planFor, effectivePlan, TRIAL_GRANTS_VIP };

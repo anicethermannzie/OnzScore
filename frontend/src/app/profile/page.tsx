@@ -52,7 +52,7 @@ export default function ProfilePage() {
   const router = useRouter();
   const { savedTickets, removeTicket } = useProfileStore();
   const {
-    plan: livePlan, trialEndsAt: liveTrialEndsAt, subscription,
+    plan: livePlan, trialEndsAt: liveTrialEndsAt, vipPassUntil, subscription,
     loaded: billingLoaded, isRedirecting, error: billingError,
     fetchStatus, startCheckout, openPortal, clearError: clearBillingError,
   } = useSubscriptionStore();
@@ -107,6 +107,10 @@ export default function ProfilePage() {
   const restrictedDetail = t('One combo a day, three picks per combo, six markets per match.');
 
   const renewalNote = (() => {
+    // VIP from a Mobile Money pass (no subscription, or one that is no longer live).
+    if (plan === 'vip' && vipPassUntil && !(subscription && ['active', 'trialing', 'past_due'].includes(subscription.status))) {
+      return t('VIP pass (Mobile Money) valid until {date}.', { date: formatFullDate(vipPassUntil, dateLocale) });
+    }
     if (plan !== 'vip' || !subscription) return null;
     if (!subscription.currentPeriodEnd) return null;
     const date = formatFullDate(subscription.currentPeriodEnd, dateLocale);

@@ -5,6 +5,7 @@ const rateLimit = require('express-rate-limit');
 const authRoutes = require('./routes/authRoutes');
 const billingRoutes = require('./routes/billingRoutes');
 const billingController = require('./controllers/billingController');
+const mobileMoneyController = require('./controllers/mobileMoneyController');
 const logger = require('./utils/logger');
 
 const app = express();
@@ -82,6 +83,15 @@ app.get('/health', (req, res) => {
 });
 
 // ── Routes ───────────────────────────────────────────────────────────────────
+// ── Mobile Money (CinetPay), unauthenticated parts ───────────────────────────
+// The offer is shown on the public pricing page. CinetPay calls notify (GET to
+// test the URL, POST form-encoded per payment event); it carries no token and
+// is never trusted — the controller re-checks every transaction with CinetPay.
+const notifyLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false });
+app.get('/api/auth/billing/mobile-money/offer', mobileMoneyController.getOffer);
+app.get('/api/auth/billing/mobile-money/notify', notifyLimiter, mobileMoneyController.notify);
+app.post('/api/auth/billing/mobile-money/notify', notifyLimiter, mobileMoneyController.notify);
+
 app.use('/api/auth/login', credentialLimiter);
 app.use('/api/auth/register', credentialLimiter);
 // forgot-password sends an email per request — the same tight budget as

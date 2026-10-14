@@ -4,7 +4,7 @@ const subscriptionModel = require('../models/subscriptionModel');
 const { generateAccessToken } = require('../utils/jwt');
 const sessions = require('../models/sessionModel');
 const cookie = require('../utils/sessionCookie');
-const { claimsFor } = require('../utils/entitlements');
+const { claimsFor, planFor } = require('../utils/entitlements');
 const { getStripeClient } = require('../config/stripe');
 const logger = require('../utils/logger');
 
@@ -17,7 +17,8 @@ function publicUser(user) {
     username: user.username,
     email: user.email,
     role: user.role,
-    plan: user.plan,
+    plan: planFor(user),
+    vipPassUntil: user.vip_pass_until ?? null,
     trialEndsAt: user.trial_ends_at ?? null,
     createdAt: user.created_at,
   };

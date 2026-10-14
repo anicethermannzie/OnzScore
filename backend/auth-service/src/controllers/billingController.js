@@ -6,6 +6,7 @@ const subscriptionModel = require('../models/subscriptionModel');
 const userModel = require('../models/userModel');
 const logger = require('../utils/logger');
 const { frontendOrigin } = require('../utils/frontendOrigin');
+const { planFor } = require('../utils/entitlements');
 
 // Subscription transitions and persisted retry deadlines are enforced by the
 // model inside the signature-verified webhook transaction.
@@ -148,7 +149,9 @@ async function getStatus(req, res) {
     const subscription = await subscriptionModel.findLatestByUserId(user.id);
 
     return res.status(200).json({
-      plan: user.plan,
+      // VIP through Stripe or through a Mobile Money pass (vipPassUntil).
+      plan: planFor(user),
+      vipPassUntil: user.vip_pass_until ?? null,
       trialEndsAt: user.trial_ends_at ?? null,
       subscription: subscription && {
         status: subscription.status,
