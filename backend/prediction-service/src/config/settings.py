@@ -60,6 +60,18 @@ class Settings(BaseSettings):
     # Bump when the algorithm changes so results stay attributable to a model.
     model_version: str = "v1"
 
+    # ── AI match chat (OpenAI-compatible chat completions) ───────────────────
+    # Default provider: Z.ai (GLM). Any OpenAI-compatible endpoint works by
+    # changing the three values. Empty LLM_API_KEY disables the chat (503).
+    llm_base_url: str = "https://api.z.ai/api/paas/v4"
+    llm_api_key: str = ""
+    llm_model: str = "glm-5.3-flash"
+    llm_timeout: float = 30.0
+    llm_max_tokens: int = 500
+    # Messages per user per UTC day: the cost cap.
+    chat_daily_limit_free: int = 5
+    chat_daily_limit_vip: int = 50
+
     # ── Algorithm defaults ───────────────────────────────────────────────────
     league_avg_goals: float = 1.5  # average goals per team per match
 

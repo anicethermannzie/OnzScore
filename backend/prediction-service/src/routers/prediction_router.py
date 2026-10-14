@@ -8,6 +8,7 @@ Routes:
   GET /predictions/track-record               — measured accuracy of past predictions (public)
   GET /predictions/free-pick/today            — today's free pick: one match fully unlocked for everyone
   GET/PUT/DELETE /predictions/my-picks[/{id}] — a signed-in user's own picks, graded (auth required)
+  POST /predictions/{fixture_id}/chat          — Ask MatchWise AI about one match (auth required)
   GET /predictions/league/{league_id}         — predictions for a league's upcoming fixtures
   GET /predictions/smart-picks/today          — auto-selected best matches of the day
   GET /predictions/smart-picks/date/{date}    — auto-selected best matches for a date
@@ -75,6 +76,8 @@ from src.services.track_record import TrackRecordUnavailable, get_track_record
 from src.services.free_pick import FreePick, choose_free_pick, viewer_for_fixture
 from src.models.my_picks import MyPick, MyPickRequest, MyPicksResponse
 from src.services import my_picks
+from src.services import match_chat
+from typing import Literal
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
@@ -209,6 +212,58 @@ async def delete_my_pick(fixture_id: int = Path(..., gt=0), viewer: Viewer = Dep
         raise _PICKS_UNAVAILABLE
     except my_picks.PickRejected as exc:
         raise _PICK_REJECTED[exc.reason]
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str
+
+
+class ChatRequest(BaseModel):
+    messages: list[ChatMessage]
+    locale: Literal["en", "fr"] = "en"
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    remaining: int
+    limit: int
+
+
+@router.post("/{fixture_id}/chat", response_model=ChatResponse, summary="Ask MatchWise AI about this match")
+async def chat_about_match(
+    body: ChatRequest,
+    fixture_id: int = Path(..., gt=0),
+    viewer: Viewer = Depends(viewer_for_fixture),
+):
+    if not viewer.authenticated or viewer.user_id is None:
+        raise HTTPException(status_code=401, detail="Sign in to chat with MatchWise AI.")
+    try:
+        history = match_chat.clean_history([m.model_dump() for m in body.messages])
+    except ValueError:
+        raise HTTPException(status_code=422, detail="The last message must be a question.")
+    if not match_chat.settings.llm_api_key:
+        raise HTTPException(status_code=503, detail="MatchWise AI is not available right now.")
+    try:
+        prediction = await predict_fixture_with_markets(fixture_id)
+    except MatchServiceError:
+        raise HTTPException(status_code=503, detail="Match data is temporarily unavailable. Please try again shortly.")
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Fixture not found")
+
+    limit = match_chat.daily_limit(viewer.plan)
+    try:
+        remaining = await match_chat.take_quota(int(viewer.user_id), viewer.plan)
+        # The assistant sees exactly what this viewer may see on this match.
+        entitled = limit_markets(prediction, viewer.plan)
+        reply = await match_chat.complete(
+            [{"role": "system", "content": match_chat.system_prompt(entitled, body.locale)}, *history]
+        )
+    except match_chat.ChatLimitReached:
+        raise HTTPException(status_code=429, detail="You have used today's MatchWise AI messages. Come back tomorrow.")
+    except match_chat.ChatUnavailable:
+        raise HTTPException(status_code=503, detail="MatchWise AI is not available right now.")
+    return ChatResponse(reply=reply, remaining=remaining, limit=limit)
 
 
 class FreePickResponse(BaseModel):

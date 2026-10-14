@@ -106,7 +106,13 @@ export const predictionApi = {
   trackRecord: () => api.get('/predictions/track-record'),
   // Public: one match a day with the full analysis unlocked for everyone.
   freePick: () => api.get('/predictions/free-pick/today'),
+  // Signed-in: Ask MatchWise AI about one match. LLM replies can take a while.
+  chat: (fixtureId: number, messages: ChatTurn[], locale: string) =>
+    api.post<ChatReply>(`/predictions/${fixtureId}/chat`, { messages, locale }, { timeout: 45000 }),
 };
+
+export interface ChatTurn { role: 'user' | 'assistant'; content: string }
+export interface ChatReply { reply: string; remaining: number; limit: number }
 
 // Web Push (notification-service). Public: a subscription is an anonymous
 // browser endpoint, so visitors can opt in without an account.

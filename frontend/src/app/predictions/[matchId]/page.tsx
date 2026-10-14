@@ -530,10 +530,10 @@ export default function PredictionPage() {
       fixtureId={fixtureId}
       copied={copied}
       decimalMode={decimalMode}
-      tab={matchDetailTab === 'details' ? 'overview' : matchDetailTab === 'commentary' ? 'live' : matchDetailTab === 'ai-insights' ? 'insights' : 'lineups'}
+      tab={matchDetailTab === 'details' ? 'overview' : matchDetailTab === 'commentary' ? 'live' : matchDetailTab === 'ai-insights' ? 'insights' : matchDetailTab === 'ai-chat' ? 'chat' : 'lineups'}
       onShare={handleShare}
       onDecimalMode={setDecimalMode}
-      onTab={(tab) => setMatchDetailTab(tab === 'overview' ? 'details' : tab === 'live' ? 'commentary' : tab === 'insights' ? 'ai-insights' : 'lineups')}
+      onTab={(tab) => setMatchDetailTab(tab === 'overview' ? 'details' : tab === 'live' ? 'commentary' : tab === 'insights' ? 'ai-insights' : tab === 'chat' ? 'ai-chat' : 'lineups')}
       isSelected={isSelected}
       onSelect={handleSelectionClick}
     />

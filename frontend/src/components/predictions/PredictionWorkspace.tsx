@@ -25,9 +25,10 @@ import { useLocale } from '@/i18n/LocaleProvider';
 import { useMarketLabel } from '@/i18n/marketLabels';
 import { FreePickBanner } from '@/components/freepick/FreePickCard';
 import { MyPickPanel } from '@/components/mypicks/MyPickPanel';
+import { MatchChat } from '@/components/chat/MatchChat';
 import { tk } from '@/i18n/translate';
 
-type Tab = 'overview' | 'live' | 'insights' | 'lineups';
+type Tab = 'overview' | 'live' | 'insights' | 'chat' | 'lineups';
 
 interface Props {
   fixture: ApiFixture;
@@ -98,7 +99,7 @@ export function PredictionWorkspace({ fixture, prediction, markets, h2h, odds, f
         <FreePickBanner fixtureId={fixtureId} />
 
         <nav aria-label={t('Match analysis sections')} className="mt-5 flex gap-1 overflow-x-auto border-b border-white/10 pb-px">
-          {([['overview', tk('Model read')], ['live', tk('Live context')], ['insights', tk('Deep analysis')], ['lineups', tk('Lineups')]] as const).map(([key, label]) => <button key={key} onClick={() => onTab(key)} className={cn('whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition', tab === key ? 'border-[#00d084] text-white' : 'border-transparent text-white/45 hover:text-white')} aria-current={tab === key ? 'page' : undefined}>{t(label)}</button>)}
+          {([['overview', tk('Model read')], ['live', tk('Live context')], ['insights', tk('Deep analysis')], ['chat', tk('Ask AI')], ['lineups', tk('Lineups')]] as const).map(([key, label]) => <button key={key} onClick={() => onTab(key)} className={cn('whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition', tab === key ? 'border-[#00d084] text-white' : 'border-transparent text-white/45 hover:text-white')} aria-current={tab === key ? 'page' : undefined}>{t(label)}</button>)}
         </nav>
 
         {tab === 'overview' && <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.8fr)]">
@@ -123,6 +124,7 @@ export function PredictionWorkspace({ fixture, prediction, markets, h2h, odds, f
 
         {tab === 'live' && <div className="mt-6 space-y-5"><LiveOddsBar fixtureId={fixtureId} isLive={live} homeTeam={fixture.teams.home.name} awayTeam={fixture.teams.away.name} onViewAllOdds={() => onTab('overview')} /><MomentumChart fixtureId={fixtureId} isLive={live} currentMinute={fixture.fixture.status.elapsed} homeTeam={fixture.teams.home.name} awayTeam={fixture.teams.away.name} /><MatchTimeline fixtureId={fixtureId} isLive={live} /></div>}
         {tab === 'insights' && <div className="mt-6"><AiInsightsPanel fixtureId={fixtureId} prediction={prediction} /></div>}
+        {tab === 'chat' && <div className="mt-6"><MatchChat key={fixtureId} fixtureId={fixtureId} homeTeam={fixture.teams.home.name} awayTeam={fixture.teams.away.name} /></div>}
         {tab === 'lineups' && <div className="mt-6"><EmptyState icon={Users} title={t('Lineups coming soon')} description={t('Starting XIs and formations are not available from the current match data feed.')} /></div>}
       </main>
     </div>
