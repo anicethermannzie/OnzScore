@@ -6,7 +6,7 @@
 
 | Work | Reason / current evidence | Completion criteria | Approval |
 |---|---|---|---|
-| Finish the scoped Redis commit process | VERIFIED: implementation remains UNCOMMITTED; prior review approval is REPORTED here | Separate authorization, exact 19-file staged review, actual commit SHA recorded; unrelated files excluded | Repository owner |
+| Record Redis release provenance and prepare deployment verification | VERIFIED: authentication is COMMITTED LOCALLY in `e88bb5c93b4a11911ba9beecb9067089e72eecc3`; prior test evidence remains REPORTED; deployment UNKNOWN | Local commit complete; retain its 19-file scope and review provenance. Deployment/rotation verification remains PLANNED under the network/secret runtime gate; no production approval is inferred. | Repository/release owner |
 | Record environment/revision inventory | UNKNOWN: deployed revisions and effective configuration | Environment-specific image/revision, migration ledger, ingress/bindings and accountable owners recorded without secrets | Release/operations owner |
 | Validate billing rollout | VERIFIED: migrations 006-008 and old-writer draining are required | Prove migration order, drain old writers, enable/verify invoice.paid, test webhook retry/reconciliation and rollback plan | Billing and release owners |
 | Validate auth/consumer compatibility | VERIFIED: plan-aware consumers depend on compatible auth responses | Auth-first rollout, primary DB reads, trusted internal keys and fail-closed older/malformed responses verified | Security/release owners |

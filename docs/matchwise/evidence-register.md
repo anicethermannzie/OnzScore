@@ -17,15 +17,15 @@ Implementation status is independent: **COMMITTED**, **UNCOMMITTED**, **PLANNED*
 | ID | Statement / evidence | Classification | Implementation / deployment status |
 |---|---|---|---|
 | E01 | [Git-supported timeline](security/implementation-history.md) and current branch/HEAD | VERIFIED: inspected Git metadata | Listed milestones COMMITTED; deployment UNKNOWN |
-| E02 | [Architecture source map](README.md#architecture-orientation); four backend services, frontend, gateway, PostgreSQL and Redis | VERIFIED: source/configuration | COMMITTED architecture; Redis auth changes UNCOMMITTED; deployment UNKNOWN |
+| E02 | [Architecture source map](README.md#architecture-orientation); four backend services, frontend, gateway, PostgreSQL and Redis | VERIFIED: source/configuration | COMMITTED architecture; Redis authentication COMMITTED LOCALLY in `e88bb5c`; deployment UNKNOWN |
 | E03 | [Frontend manifest](../../frontend/package.json) declares Next.js 16.3.4, React 19, Tailwind, Zustand, Socket.IO and Vitest | VERIFIED: declared dependencies | COMMITTED; installed/deployed versions not established by declaration |
 | E04 | [H1 document](../../backend/auth-service/H1_SESSION_REVOCATION.md), session models and validation consumers | VERIFIED: implementation and test definitions | COMMITTED in `b39ab85`; deployment UNKNOWN |
 | E05 | [H2 preview tests](../../backend/prediction-service/tests/test_alternate_entitlements.py) and centralized [entitlements](../../backend/prediction-service/src/services/entitlements.py) | VERIFIED: implementation and tests | COMMITTED in `e041bca`; deployment UNKNOWN |
 | E06 | [Realtime policy](../../backend/notification-service/src/services/realtimePolicy.js), [integration tests](../../backend/notification-service/tests/realtimeEntitlements.integration.cjs) and [H2 document](../../backend/notification-service/H2_REALTIME_AUTHORIZATION.md) | VERIFIED: implementation and tests | COMMITTED in `a923101`; deployment UNKNOWN |
 | E07 | [HTTP viewer](../../backend/prediction-service/src/middleware/auth.py) uses the authoritative introspected plan | VERIFIED: implementation | COMMITTED in `1ef19fc`; deployment UNKNOWN |
 | E08 | [Subscription model](../../backend/auth-service/src/models/subscriptionModel.js), migrations 006-008 and [PostgreSQL grace tests](../../backend/auth-service/tests/paymentGrace.postgres.cjs) | VERIFIED: implementation and tests | COMMITTED in `a923101`; deployment UNKNOWN |
-| E09 | [Compose](../../docker-compose.yml) and [loopback development override](../../docker-compose.dev-ports.yml) | VERIFIED: effective source declaration and Git change | Host-port isolation COMMITTED in `9721965`; Redis-auth additions UNCOMMITTED; runtime/deployment UNKNOWN |
-| E10 | Redis startup validation, healthcheck and three client implementations | VERIFIED: inspected working-tree source | **UNCOMMITTED**; deployment UNKNOWN |
+| E09 | [Compose](../../docker-compose.yml) and [loopback development override](../../docker-compose.dev-ports.yml) | VERIFIED: effective source declaration and Git change | Host-port isolation COMMITTED in `9721965`; Redis-auth additions COMMITTED LOCALLY in `e88bb5c`; runtime/deployment UNKNOWN |
+| E10 | Redis startup validation, healthcheck and three client implementations | VERIFIED: source and local Git commit `e88bb5c93b4a11911ba9beecb9067089e72eecc3` | **COMMITTED LOCALLY**; deployment UNKNOWN, not verified; shared credentials, no per-service ACLs/TLS and provisioning/rotation work remain |
 | E11 | Latest independent Redis review reported Match Jest 77/77, notification Jest 51/51, H1/H2 integration 77/77, Python Redis 19/19; eight isolated Redis scenarios passed | REPORTED: preceding review session; no execution transcript stored here | Local synthetic verification, not production certification; not rerun for documentation |
 | E12 | Same review reported eight cross-language helper cases, 15 successful client authentications, denial of anonymous PING and disabled-auth healthcheck rejection | REPORTED: preceding review session | Node v24.11.1; disposable Redis/Python containers; exact image digests and durable artifacts not recorded here |
 | E13 | [CI](../../.github/workflows/ci.yml), [weekly security scan](../../.github/workflows/security.yml), [PR checks](../../.github/workflows/pr-checks.yml) | VERIFIED: declared workflows | COMMITTED; recent execution outcomes and branch protection UNKNOWN |
@@ -35,9 +35,9 @@ Implementation status is independent: **COMMITTED**, **UNCOMMITTED**, **PLANNED*
 | E17 | Root agent guide describes monitoring directories not present in the inspected checkout and older framework/infrastructure choices | VERIFIED: documentation discrepancy | Actual production monitoring UNKNOWN |
 | E18 | Production revision, environments, ingress, alerts, secret-manager integration, incident contacts and restore exercises | UNKNOWN | Owner/external operational evidence required |
 
-## Uncommitted Redis scope
+## Redis implementation scope
 
-At this snapshot there are exactly 19 Redis-scoped changed/new files: 12 modified tracked files and seven untracked files. No Redis local commit exists at the expected HEAD. Preserve this scope independently from documentation work:
+Status update (2026-10-12): Redis authentication is COMMITTED LOCALLY in `e88bb5c93b4a11911ba9beecb9067089e72eecc3`, with exactly 19 files (12 modified and seven added). Before that commit, these were the reviewed modified/untracked files. Deployment remains UNKNOWN. Preserve this implementation independently from documentation work:
 
 ```text
 .env.example
@@ -74,4 +74,4 @@ Unrelated untracked `.claude/`, `frontend/AGENTS.md` and `frontend/CLAUDE.md` ar
 
 ## Update contract
 
-Every new evidence entry records an ID, claim, classification, source/commit, collection date, collector, environment, limitations and artifact location. Links to sensitive artifacts must use an access-controlled system; this repository must not store credentials or user data. When Redis is committed, record its actual SHA and update E09-E12 and the control/history registers without changing deployment status until deployment evidence exists.
+Every new evidence entry records an ID, claim, classification, source/commit, collection date, collector, environment, limitations and artifact location. Links to sensitive artifacts must use an access-controlled system; this repository must not store credentials or user data. Redis's local commit is now recorded in E09/E10 and the control/history registers. E11/E12 remain REPORTED execution evidence; local commitment does not change deployment status or establish new runtime testing.

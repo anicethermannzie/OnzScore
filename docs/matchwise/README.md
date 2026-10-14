@@ -39,7 +39,7 @@ REST publishers, Redis publishers and internal services are separate trust bound
 
 These documents remain in their original locations. Their scope and date must be considered before treating any statement as current:
 
-- [Repository README](../../README.md): project overview and setup; its Redis section is currently UNCOMMITTED.
+- [Repository README](../../README.md): project overview and setup; its Redis section is COMMITTED LOCALLY in `e88bb5c93b4a11911ba9beecb9067089e72eecc3`.
 - [Session security](../../backend/auth-service/SESSION_SECURITY.md) and [H1 implementation](../../backend/auth-service/H1_SESSION_REVOCATION.md): authentication and cross-service revocation details.
 - [H2 realtime authorization](../../backend/notification-service/H2_REALTIME_AUTHORIZATION.md): entitlements, payment grace, migration ordering and consistency boundaries.
 - [Design-system master](../../frontend/design-system/MASTER.md), [brand/design document](../../DESIGN.md) and [design audit](../../MATCHWISE-DESIGN-AUDIT.md): existing design references, requiring reconciliation where inconsistent.
@@ -52,7 +52,7 @@ The root agent guide contains older framework/infrastructure descriptions. Curre
 ## Current status and handoff rules
 
 - H1, H2 HTTP/realtime protection, authoritative HTTP plan validation and Compose port isolation are COMMITTED at this snapshot.
-- Redis password authentication is **UNCOMMITTED**. Its 19-file scope is listed in the evidence register. Do not relabel it until a local commit exists and its exact SHA is recorded.
+- Redis status update (2026-10-12): authentication is **COMMITTED LOCALLY** in `e88bb5c93b4a11911ba9beecb9067089e72eecc3`. Its 19-file scope is listed in the evidence register. Deployment remains UNKNOWN, not verified; shared credentials, no per-service ACLs, no Redis TLS and secret provisioning/rotation limitations remain.
 - Deployment status for all controls is **UNKNOWN**. No live infrastructure or release evidence was inspected for this documentation phase.
 - No ASVS, API Security Top 10 or NIST compliance certification is implied.
 - Do not place credentials, raw tokens, personal data or production payloads in these documents or evidence artifacts.

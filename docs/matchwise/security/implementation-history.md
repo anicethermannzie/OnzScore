@@ -27,7 +27,7 @@ The milestones below are **VERIFIED from Git history**. Dates are commit dates, 
 | 2026-10-12 | `a923101`: authoritative realtime entitlements and 72-hour payment-retry grace, including event-kind and plan-provenance corrections | COMMITTED; MW-H2-02 and MW-BILL-01 |
 | 2026-10-12 | `1ef19fc`: authorize premium HTTP routes from authoritative session plan | COMMITTED; MW-H2-03 |
 | 2026-10-12 | `9721965c852a7b6c2421445b4cd4dd13718b1bb9`: stop publishing database/internal service ports to host | COMMITTED; MW-NET-01 |
-| Working tree at snapshot | Redis password authentication, strict startup validation and BOM-compatible clients | **UNCOMMITTED**; MW-REDIS-01; no SHA assigned |
+| 2026-10-12 (Redis status update) | `e88bb5c93b4a11911ba9beecb9067089e72eecc3`: Redis password authentication, strict startup validation and BOM-compatible clients | **COMMITTED LOCALLY**; MW-REDIS-01; deployment UNKNOWN |
 
 Deployment status for every milestone remains UNKNOWN. Local branch names are organizational evidence, not release records. A separate frontend Smart Picks worktree exists; it was not inspected or modified in this documentation phase.
 
@@ -39,7 +39,7 @@ The following review sequence is **REPORTED from session history**, with current
 2. H2 Phase 1 reviews confirmed premium analysis exposure through alternate HTTP routes. Allowlisted previews were added, followed by test corrections for event-loop ownership and genuine real-filter coverage.
 3. H2 realtime work added recipient-specific shaping and authoritative subscription checks. Payment policy was subsequently clarified as a persisted 72-hour renewal grace. Independent probes exposed equal-timestamp and automatic-expiry compatibility problems; the final committed billing model includes event-kind/provenance fences and migrations 007/008.
 4. Grace-aware realtime validation exposed a separate HTTP JWT-plan weakness. Commit `1ef19fc` changes HTTP prediction access to the authoritative plan. Earlier reports describing the JWT-only weakness must not be treated as the current implementation.
-5. Redis reviews found newline-only passwords could produce unauthenticated startup. Startup checks were corrected. A later review found Node decoding stripped BOM bytes; both Node helpers now preserve them. The latest targeted review reported PASS for a scoped local commit, while the work remains UNCOMMITTED.
+5. Redis reviews found newline-only passwords could produce unauthenticated startup. Startup checks were corrected. A later review found Node decoding stripped BOM bytes; both Node helpers now preserve them. The latest targeted review reported PASS for a scoped local commit. Status update: the implementation is now COMMITTED LOCALLY in `e88bb5c93b4a11911ba9beecb9067089e72eecc3`; deployment is not verified. Shared credentials, no per-service ACLs/TLS and provisioning/rotation work remain.
 
 See the [evidence register](../evidence-register.md) for reported counts and their limitations. This phase did not re-execute security tests or inspect live deployments.
 
@@ -47,4 +47,4 @@ See the [evidence register](../evidence-register.md) for reported counts and the
 
 Keep [the September production audit](../../PRODUCTION_READINESS_AUDIT.md), [H1 notes](../../../backend/auth-service/H1_SESSION_REVOCATION.md) and [H2 notes](../../../backend/notification-service/H2_REALTIME_AUTHORIZATION.md) intact. Link superseding commits rather than overwriting historical findings. Some historical network/Redis statements describe pre-hardening behavior; current Compose and Git status must be consulted.
 
-For each future milestone record the actual commit, affected control IDs, verification artifacts, approved product decisions and separately confirmed deployment date/environment. Redis becomes COMMITTED only when its real commit SHA is available; deployment remains UNKNOWN until independently recorded.
+For each future milestone record the actual commit, affected control IDs, verification artifacts, approved product decisions and separately confirmed deployment date/environment. Redis's actual local commit is now recorded; deployment remains UNKNOWN until independently evidenced.
