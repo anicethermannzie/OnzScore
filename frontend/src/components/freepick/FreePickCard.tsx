@@ -6,6 +6,7 @@ import { useLocale } from '@/i18n/LocaleProvider';
 import { PredictionBadge } from '@/components/predictions/PredictionBadge';
 import { formatProbability } from '@/lib/utils';
 import { useFreePick } from './useFreePick';
+import { PushOptIn } from '@/components/pwa/PushOptIn';
 
 /**
  * Today's free pick: the one match whose full analysis — every market, the
@@ -48,7 +49,12 @@ export function FreePickCard({ className, wrapperClassName }: { className?: stri
       </div>
     </Link>
   );
-  return wrapperClassName ? <div className={wrapperClassName}>{card}</div> : card;
+  return (
+    <div className={wrapperClassName}>
+      {card}
+      <PushOptIn className="mt-3" />
+    </div>
+  );
 }
 
 /** Small banner for the match page when this fixture is today's free pick. */

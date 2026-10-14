@@ -232,6 +232,12 @@ services:
       MATCH_SERVICE_URL: http://match-service:3002
       AUTH_SERVICE_URL:  http://auth-service:3001
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in root .env}
+      # Web Push (daily free pick). Empty keys = push disabled; generate with
+      # `npx web-push generate-vapid-keys` and put them in the root .env.
+      PREDICTION_SERVICE_URL: http://prediction-service:8000
+      VAPID_PUBLIC_KEY:  ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT:     ${VAPID_SUBJECT:-mailto:support@zahtech.org}
     # Loopback only: the browser's Socket.IO client connects to
     # NEXT_PUBLIC_SOCKET_URL (http://localhost:3003 in frontend/.env, baked in at
     # build time). Route it through the gateway's /socket.io/ before any

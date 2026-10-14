@@ -108,6 +108,15 @@ export const predictionApi = {
   freePick: () => api.get('/predictions/free-pick/today'),
 };
 
+// Web Push (notification-service). Public: a subscription is an anonymous
+// browser endpoint, so visitors can opt in without an account.
+export const notificationApi = {
+  publicKey:   () => api.get('/notifications/push/public-key'),
+  subscribe:   (subscription: PushSubscriptionJSON, locale: string) =>
+    api.post('/notifications/push/subscribe', { subscription, locale }),
+  unsubscribe: (endpoint: string) => api.post('/notifications/push/unsubscribe', { endpoint }),
+};
+
 export const ticketApi = {
   today:  ()              => api.get('/predictions/tickets/today'),
   byTier: (tier: string)  => api.get(`/predictions/tickets/${tier}`),
