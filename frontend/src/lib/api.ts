@@ -116,8 +116,8 @@ export const ticketApi = {
 export const authApi = {
   login:        (email: string, password: string) =>
     authClient.post('/auth/login', { email, password }),
-  register:     (username: string, email: string, password: string) =>
-    authClient.post('/auth/register', { username, email, password }),
+  register:     (username: string, email: string, password: string, ageConfirmed: boolean) =>
+    authClient.post('/auth/register', { username, email, password, ageConfirmed }),
   refreshToken: refreshSession,
   logout: () => authClient.post('/auth/logout'),
   profile:      () => api.get('/auth/profile'),

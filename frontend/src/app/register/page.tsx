@@ -20,6 +20,7 @@ export default function RegisterPage() {
   const [password,     setPassword]     = useState('');
   const [confirmPass,  setConfirmPass]  = useState('');
   const [agreedTerms,  setAgreedTerms]  = useState(false);
+  const [isAdult,      setIsAdult]      = useState(false);
   const [submitError,  setSubmitError]  = useState('');
 
 
@@ -41,13 +42,17 @@ export default function RegisterPage() {
       setSubmitError(t('Passwords do not match.'));
       return;
     }
+    if (!isAdult) {
+      setSubmitError(t('You must be 18 or older to use MatchWise.'));
+      return;
+    }
     if (!agreedTerms) {
       setSubmitError(t('You must agree to the Terms of Service.'));
       return;
     }
 
     try {
-      await register(username.trim(), email, password);
+      await register(username.trim(), email, password, isAdult);
     } catch {
       // The store supplies the server error directly.
     }
@@ -118,6 +123,21 @@ export default function RegisterPage() {
           />
         </Field>
 
+        {/* Age — MatchWise covers betting markets, so it is 18+ only */}
+        <label className="flex items-start gap-2.5 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={isAdult}
+            onChange={(e) => setIsAdult(e.target.checked)}
+            className="mt-0.5 w-3.5 h-3.5 accent-emerald-500 shrink-0"
+            required
+          />
+          <span className="text-xs text-muted-foreground leading-relaxed">
+            {t('I confirm I am 18 or older.')}{' '}
+            <Link href="/responsible-gaming" className="text-primary hover:underline">{t('Play responsibly')}</Link>
+          </span>
+        </label>
+
         {/* Terms */}
         <label className="flex items-start gap-2.5 cursor-pointer select-none">
           <input
@@ -139,7 +159,7 @@ export default function RegisterPage() {
         <Button
           type="submit"
           className="w-full bg-primary hover:bg-primary text-foreground font-semibold h-10"
-          disabled={isLoading || !agreedTerms}
+          disabled={isLoading || !agreedTerms || !isAdult}
         >
           {isLoading ? (
             <>

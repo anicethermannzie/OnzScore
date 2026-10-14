@@ -34,7 +34,7 @@ const COLUMNS: { heading: string; links: { label: string; href?: string }[] }[] 
     links: [
       { label: tk('Terms of Service') },
       { label: tk('Privacy Policy') },
-      { label: tk('Responsible Use') },
+      { label: tk('Responsible Use'), href: '/responsible-gaming' },
       { label: tk('Cookie Policy') },
     ],
   },
@@ -130,8 +130,9 @@ export function Footer() {
           </div>
 
           <div className="rounded-lg border border-border bg-card p-4 text-[11px] leading-relaxed text-muted-foreground/70">
-            <span className="label block mb-1">{t('Disclaimer')}</span>
-            {t('MatchWise is a statistical analysis tool built by ZahTech LLC. It does not accept bets or process wagers. No prediction is guaranteed.')}
+            <span className="label block mb-1">{t('Disclaimer')} · 18+</span>
+            {t('MatchWise is a statistical analysis tool built by ZahTech LLC. It does not accept bets or process wagers. No prediction is guaranteed.')}{' '}
+            <a href="/responsible-gaming" className="underline hover:text-foreground">{t('Play responsibly')}</a>
           </div>
         </div>
 

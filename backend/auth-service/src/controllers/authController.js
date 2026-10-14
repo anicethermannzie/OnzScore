@@ -25,7 +25,9 @@ function publicUser(user) {
 
 /**
  * POST /api/auth/register
- * Body: { username, email, password }
+ * Body: { username, email, password, ageConfirmed: true }
+ * The validator rejects the request unless ageConfirmed is true; the model
+ * records when the user confirmed being 18 or older (users.age_confirmed_at).
  */
 async function register(req, res) {
   try {

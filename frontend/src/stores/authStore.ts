@@ -16,7 +16,7 @@ interface AuthState {
   setAuth: (user: User, access: string) => void;
   setAccessToken: (token: string) => void;
   login: (email: string, password: string) => Promise<void>;
-  register: (username: string, email: string, password: string) => Promise<void>;
+  register: (username: string, email: string, password: string, ageConfirmed: boolean) => Promise<void>;
   logout: () => Promise<void>;
   deleteAccount: (password: string) => Promise<void>;
   forgotPassword: (email: string) => Promise<void>;
@@ -36,9 +36,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     catch (err) { const error = message(err, 'Login failed. Please try again.'); set({ error }); throw new Error(error); }
     finally { set({ isLoading: false }); }
   },
-  register: async (username, email, password) => {
+  register: async (username, email, password, ageConfirmed) => {
     set({ isLoading: true, error: null });
-    try { await authApi.register(username, email, password); }
+    try { await authApi.register(username, email, password, ageConfirmed); }
     catch (err) { const error = message(err, 'Registration failed. Please try again.'); set({ error }); throw new Error(error); }
     finally { set({ isLoading: false }); }
   },

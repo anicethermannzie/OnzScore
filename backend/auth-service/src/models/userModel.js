@@ -19,8 +19,8 @@ const PUBLIC_COLUMNS = 'id, username, email, role, plan, trial_ends_at, created_
  */
 async function create({ username, email, passwordHash }) {
   const { rows } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, plan, trial_ends_at, created_at, updated_at)
-     VALUES ($1, $2, $3, 'free', NOW() + INTERVAL '7 days', NOW(), NOW())
+    `INSERT INTO users (username, email, password_hash, plan, trial_ends_at, age_confirmed_at, created_at, updated_at)
+     VALUES ($1, $2, $3, 'free', NOW() + INTERVAL '7 days', NOW(), NOW(), NOW())
      RETURNING ${PUBLIC_COLUMNS}`,
     [username, email, passwordHash]
   );
