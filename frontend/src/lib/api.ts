@@ -1,5 +1,5 @@
 import axios, { type AxiosError, type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
-import type { User } from '@/types';
+import type { MatchOutcome, User } from '@/types';
 import { authTokens } from '@/lib/authTokens';
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost/api';
 export const api = axios.create({ baseURL: BASE_URL, timeout: 12000, headers: { 'Content-Type': 'application/json' } });
@@ -115,6 +115,14 @@ export const notificationApi = {
   subscribe:   (subscription: PushSubscriptionJSON, locale: string) =>
     api.post('/notifications/push/subscribe', { subscription, locale }),
   unsubscribe: (endpoint: string) => api.post('/notifications/push/unsubscribe', { endpoint }),
+};
+
+// The signed-in user's own 1X2 picks, locked at kick-off and graded.
+export const myPicksApi = {
+  list:   ()                                   => api.get('/predictions/my-picks'),
+  get:    (fixtureId: number)                  => api.get(`/predictions/my-picks/${fixtureId}`),
+  set:    (fixtureId: number, pick: MatchOutcome) => api.put(`/predictions/my-picks/${fixtureId}`, { pick }),
+  remove: (fixtureId: number)                  => api.delete(`/predictions/my-picks/${fixtureId}`),
 };
 
 export const ticketApi = {

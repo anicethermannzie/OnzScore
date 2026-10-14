@@ -24,6 +24,7 @@ import type { Market } from '@/lib/markets';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { useMarketLabel } from '@/i18n/marketLabels';
 import { FreePickBanner } from '@/components/freepick/FreePickCard';
+import { MyPickPanel } from '@/components/mypicks/MyPickPanel';
 import { tk } from '@/i18n/translate';
 
 type Tab = 'overview' | 'live' | 'insights' | 'lineups';
@@ -106,6 +107,8 @@ export function PredictionWorkspace({ fixture, prediction, markets, h2h, odds, f
               <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('Model read')}</p><h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{modelLabel}</h1><p className="mt-1 text-sm text-white/50">{t('Primary outcome from the MatchWise model')}</p></div>{prediction && <PredictionBadge prediction={prediction.prediction} homeTeam={prediction.home_team} awayTeam={prediction.away_team} className="border border-[#00d084]/30 bg-[#00d084]/10 px-3 py-1.5 text-xs" />}</div>
               {prediction ? <><div className="mt-7 rounded-xl border border-white/10 bg-[#07100e]/70 p-4"><div className="mb-3 flex items-center justify-between"><span className="text-xs font-semibold uppercase tracking-[0.16em] text-white/50">{t('Model probabilities')}</span><span className="font-mono text-[10px] text-white/35">{prediction.generated_at ? new Date(prediction.generated_at).toLocaleDateString(intlLocale) : t('Latest model run')}</span></div><PredictionChart prediction={prediction} /></div><div className="mt-5 grid gap-4 sm:grid-cols-[1fr_1fr]"><div className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><ConfidenceMeter confidence={prediction.confidence} /></div><div className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><p className="text-[11px] uppercase tracking-[0.16em] text-white/45">{t('Signal')}</p><p className="mt-2 text-lg font-semibold text-[#00d084]">{t(`${prediction.confidence} confidence`)}</p><p className="mt-1 text-xs leading-relaxed text-white/50">{t('Probability is model output, not a guarantee or bookmaker quote.')}</p></div></div></> : <EmptyState icon={BarChart3} title={t('Prediction unavailable')} description={t('The model does not have enough verified data to price this fixture yet.')} />}
             </section>
+
+            <MyPickPanel fixtureId={fixtureId} homeTeam={fixture.teams.home.name} awayTeam={fixture.teams.away.name} modelPick={prediction?.prediction ?? null} started={!['NS', 'TBD'].includes(fixture.fixture.status.short)} />
 
             {prediction && <section className="rounded-2xl border border-white/10 bg-[#0b1714] p-5 lg:p-7"><div className="mb-5"><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('Why MatchWise thinks this')}</p><h2 className="mt-2 text-xl font-semibold">{t('Supporting evidence')}</h2></div><AlgorithmBreakdown prediction={prediction} /></section>}
 

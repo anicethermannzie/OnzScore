@@ -73,8 +73,25 @@ async function findById(id) {
  *   didn't exist (already deleted, or never existed).
  */
 async function remove(id) {
-  const { rowCount } = await pool.query('DELETE FROM users WHERE id = $1', [id]);
-  return rowCount > 0;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    // prediction-service keeps a user's own picks in user_picks (no foreign key
+    // across services). Deleting an account must delete them too; the table
+    // exists only once prediction-service has migrated, hence the check.
+    const { rows } = await client.query("SELECT to_regclass('public.user_picks') AS t");
+    if (rows[0] && rows[0].t) {
+      await client.query('DELETE FROM user_picks WHERE user_id = $1', [id]);
+    }
+    const { rowCount } = await client.query('DELETE FROM users WHERE id = $1', [id]);
+    await client.query('COMMIT');
+    return rowCount > 0;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 /**

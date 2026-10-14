@@ -581,3 +581,28 @@ export interface FreePickResponse {
   pick:       FreePick | null;
   prediction: Prediction | null;
 }
+
+// ── My picks (GET/PUT/DELETE /api/predictions/my-picks) ─────────────────────
+
+export interface MyPick {
+  fixture_id:  number;
+  pick:        MatchOutcome;
+  home_team:   string;
+  away_team:   string;
+  league_name: string;
+  kickoff:     string;
+  model_pick:  MatchOutcome;
+  locked:      boolean;
+  status:      'pending' | 'correct' | 'missed' | 'void';
+  actual:      MatchOutcome | null;
+  home_goals:  number | null;
+  away_goals:  number | null;
+}
+
+export interface MyPicksResponse {
+  summary: {
+    graded: number; correct: number; accuracy: number | null; pending: number;
+    model_correct: number; model_accuracy: number | null;
+  };
+  picks: MyPick[];
+}

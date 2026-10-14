@@ -219,7 +219,8 @@ async def ledger():
     pool = await asyncpg.create_pool(DB_URL, min_size=1, max_size=3)
     async with pool.acquire() as conn:
         await conn.execute(
-            "DROP TABLE IF EXISTS prediction_ledger; DROP TABLE IF EXISTS prediction_schema_migrations"
+            "DROP TABLE IF EXISTS user_picks; DROP TABLE IF EXISTS prediction_ledger; "
+            "DROP TABLE IF EXISTS prediction_schema_migrations"
         )
         await database.run_migrations(conn)
     database.set_pool(pool)

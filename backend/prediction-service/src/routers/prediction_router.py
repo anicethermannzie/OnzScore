@@ -7,6 +7,7 @@ Routes:
   GET /predictions/today                      — predictions for all of today's fixtures
   GET /predictions/track-record               — measured accuracy of past predictions (public)
   GET /predictions/free-pick/today            — today's free pick: one match fully unlocked for everyone
+  GET/PUT/DELETE /predictions/my-picks[/{id}] — a signed-in user's own picks, graded (auth required)
   GET /predictions/league/{league_id}         — predictions for a league's upcoming fixtures
   GET /predictions/smart-picks/today          — auto-selected best matches of the day
   GET /predictions/smart-picks/date/{date}    — auto-selected best matches for a date
@@ -72,6 +73,8 @@ from src.models.track_record import TrackRecordResponse
 from src.services.smart_match_filter import SmartMatchFilter
 from src.services.track_record import TrackRecordUnavailable, get_track_record
 from src.services.free_pick import FreePick, choose_free_pick, viewer_for_fixture
+from src.models.my_picks import MyPick, MyPickRequest, MyPicksResponse
+from src.services import my_picks
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
@@ -154,6 +157,59 @@ async def get_tier_tickets(
 
 
 # ── GET /predictions/today ────────────────────────────────────────────────────
+
+def _require_user(viewer: Viewer) -> int:
+    if not viewer.authenticated or viewer.user_id is None:
+        raise HTTPException(status_code=401, detail="Sign in to save your picks.")
+    return int(viewer.user_id)
+
+
+_PICKS_UNAVAILABLE = HTTPException(status_code=503, detail="My picks are temporarily unavailable.")
+_PICK_REJECTED = {
+    "unknown_fixture": HTTPException(status_code=404, detail="Open the match before kick-off to make a pick."),
+    "started": HTTPException(status_code=409, detail="This match has started: picks are locked."),
+}
+
+
+@router.get("/my-picks", response_model=MyPicksResponse, summary="Your picks and your hit rate")
+async def list_my_picks(viewer: Viewer = Depends(get_viewer)):
+    user_id = _require_user(viewer)
+    try:
+        return await my_picks.list_picks(user_id)
+    except my_picks.MyPicksUnavailable:
+        raise _PICKS_UNAVAILABLE
+
+
+@router.get("/my-picks/{fixture_id}", response_model=MyPick | None, summary="Your pick on one match")
+async def get_my_pick(fixture_id: int = Path(..., gt=0), viewer: Viewer = Depends(get_viewer)):
+    user_id = _require_user(viewer)
+    try:
+        return await my_picks.get_pick(user_id, fixture_id)
+    except my_picks.MyPicksUnavailable:
+        raise _PICKS_UNAVAILABLE
+
+
+@router.put("/my-picks/{fixture_id}", response_model=MyPick, summary="Make or change your pick (before kick-off)")
+async def put_my_pick(body: MyPickRequest, fixture_id: int = Path(..., gt=0), viewer: Viewer = Depends(get_viewer)):
+    user_id = _require_user(viewer)
+    try:
+        return await my_picks.set_pick(user_id, fixture_id, body.pick)
+    except my_picks.MyPicksUnavailable:
+        raise _PICKS_UNAVAILABLE
+    except my_picks.PickRejected as exc:
+        raise _PICK_REJECTED[exc.reason]
+
+
+@router.delete("/my-picks/{fixture_id}", status_code=204, summary="Remove your pick (before kick-off)")
+async def delete_my_pick(fixture_id: int = Path(..., gt=0), viewer: Viewer = Depends(get_viewer)):
+    user_id = _require_user(viewer)
+    try:
+        await my_picks.delete_pick(user_id, fixture_id)
+    except my_picks.MyPicksUnavailable:
+        raise _PICKS_UNAVAILABLE
+    except my_picks.PickRejected as exc:
+        raise _PICK_REJECTED[exc.reason]
+
 
 class FreePickResponse(BaseModel):
     """Today's free pick, or pick=None when no fixture qualifies (yet)."""
