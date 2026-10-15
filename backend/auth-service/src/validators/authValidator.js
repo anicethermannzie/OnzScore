@@ -34,6 +34,9 @@ const registerSchema = Joi.object({
     'any.required': 'You must be 18 or older to use MatchWise.',
     'boolean.base': 'You must be 18 or older to use MatchWise.',
   }),
+  // Optional referral code from an invite link. Unknown codes are ignored by
+  // the controller rather than blocking the signup.
+  referralCode: Joi.string().trim().max(32).allow('', null).optional(),
 });
 
 const loginSchema = Joi.object({

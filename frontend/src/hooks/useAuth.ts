@@ -28,8 +28,8 @@ export function useAuth() {
   // ── Register → redirect to /login?registered=1 ───────────────────────────
 
   const register = useCallback(
-    async (username: string, email: string, password: string, ageConfirmed: boolean) => {
-      await store.register(username, email, password, ageConfirmed);
+    async (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null) => {
+      await store.register(username, email, password, ageConfirmed, referralCode);
       router.replace('/login?registered=1');
     },
     [store, router]

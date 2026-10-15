@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 
@@ -10,6 +10,14 @@ import { PasswordInput } from '@/components/auth/PasswordInput';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/LocaleProvider';
+import { captureReferralFromUrl, clearStoredReferral, readStoredReferral } from '@/lib/referral';
+
+const noSubscribe = () => () => {};
+// The link's ?ref= is captured first so it wins over an older stored code.
+function referralSnapshot(): string | null {
+  captureReferralFromUrl(window.location.search);
+  return readStoredReferral();
+}
 
 export default function RegisterPage() {
   const t = useT();
@@ -22,6 +30,7 @@ export default function RegisterPage() {
   const [agreedTerms,  setAgreedTerms]  = useState(false);
   const [isAdult,      setIsAdult]      = useState(false);
   const [submitError,  setSubmitError]  = useState('');
+  const referralCode = useSyncExternalStore(noSubscribe, referralSnapshot, () => null);
 
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -52,7 +61,8 @@ export default function RegisterPage() {
     }
 
     try {
-      await register(username.trim(), email, password, isAdult);
+      await register(username.trim(), email, password, isAdult, referralCode);
+      clearStoredReferral();
     } catch {
       // The store supplies the server error directly.
     }
@@ -64,6 +74,11 @@ export default function RegisterPage() {
       subtitle={t('Create your free MatchWise intelligence account.')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {referralCode && (
+          <p className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-primary">
+            {t('Invited by a friend (code {code}).', { code: referralCode })}
+          </p>
+        )}
         {/* Username */}
         <Field label={t('Username')} htmlFor="username">
           <AuthInput

@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/common/StateMessage';
 import { TicketCard } from '@/components/tickets/TicketCard';
 import { MobileMoneyButton } from '@/components/billing/MobileMoneyButton';
+import { ReferralCard } from '@/components/referral/ReferralCard';
 import { cn, formatFullDate, getInitials } from '@/lib/utils';
 import type { SubscriptionDetail, Ticket, User } from '@/types';
 import { useLocale } from '@/i18n/LocaleProvider';
@@ -92,6 +93,8 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
             {plan !== 'vip' && <MobileMoneyButton className="mt-3 items-start" />}
           </section>
         </section>
+
+        <ReferralCard />
 
         {/* What used to be in the top menu: useful after the first visit. */}
         <nav aria-label={t('Your space')} className="grid gap-3 sm:grid-cols-2">

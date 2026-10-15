@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const userModel = require('../models/userModel');
 const subscriptionModel = require('../models/subscriptionModel');
+const referralModel = require('../models/referralModel');
 const { generateAccessToken } = require('../utils/jwt');
 const sessions = require('../models/sessionModel');
 const cookie = require('../utils/sessionCookie');
@@ -41,6 +42,11 @@ async function register(req, res) {
 
     const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
     const user = await userModel.create({ username, email, passwordHash });
+    // Best effort: a broken referral must never cost us the signup.
+    if (req.body.referralCode) {
+      try { await referralModel.attachReferrer(user.id, req.body.referralCode); }
+      catch (err) { logger.warn('Referral not recorded', { error: err.message, userId: user.id }); }
+    }
 
     return res.status(201).json({
       message: 'Account created successfully',

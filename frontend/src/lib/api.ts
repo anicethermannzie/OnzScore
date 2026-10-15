@@ -141,8 +141,8 @@ export const ticketApi = {
 export const authApi = {
   login:        (email: string, password: string) =>
     authClient.post('/auth/login', { email, password }),
-  register:     (username: string, email: string, password: string, ageConfirmed: boolean) =>
-    authClient.post('/auth/register', { username, email, password, ageConfirmed }),
+  register:     (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null) =>
+    authClient.post('/auth/register', { username, email, password, ageConfirmed, ...(referralCode ? { referralCode } : {}) }),
   refreshToken: refreshSession,
   logout: () => authClient.post('/auth/logout'),
   profile:      () => api.get('/auth/profile'),
@@ -162,9 +162,20 @@ export const billingApi = {
   mobileMoneyOffer:      () => api.get<MobileMoneyOffer>('/auth/billing/mobile-money/offer'),
   mobileMoneyCheckout:   (lang: string) =>
     api.post<{ url: string; transactionId: string }>('/auth/billing/mobile-money/checkout', { lang }, { timeout: 20000 }),
+  // Referral (parrainage): code, invite link, results.
+  referral:              () => api.get<ReferralSummary>('/auth/billing/referral'),
   mobileMoneyPayment:    (transactionId: string) =>
     api.get<MobileMoneyPayment>(`/auth/billing/mobile-money/${encodeURIComponent(transactionId)}`, { timeout: 20000 }),
 };
+
+export interface ReferralSummary {
+  code: string;
+  link: string;
+  invited: number;
+  paid: number;
+  daysEarned: number;
+  rewardDays: number;
+}
 
 export type MobileMoneyOffer = { enabled: false } | { enabled: true; amount: number; currency: string; days: number };
 export interface MobileMoneyPayment {

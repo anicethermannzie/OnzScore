@@ -2,6 +2,7 @@
 
 const { pool } = require('../config/database');
 const logger = require('../utils/logger');
+const { grantRewardForFirstPayment } = require('./referralModel');
 
 /**
  * DB access for billing. Kept separate from userModel because it is read/
@@ -163,6 +164,11 @@ async function applyBillingEvent(client, change) {
     WHERE stripe_subscription_id=$1`,
   [stripeSubscriptionId, first, deadline, invoice, created, eligible, terminal, kind === 'paid' ? change.invoiceId : null, kind, plan]);
   if (plan !== users[0].plan) await client.query('UPDATE users SET plan=$2,updated_at=NOW() WHERE id=$1', [userId, plan]);
+  // A paid, active subscription is a first payment for referral purposes
+  // (trialing is not: nothing was paid). Rewards once per referred user.
+  if (plan === 'vip' && status === 'active') {
+    await grantRewardForFirstPayment(client, userId, 'stripe', stripeSubscriptionId);
+  }
 }
 
 /**

@@ -41,6 +41,7 @@ export const SERVER_MESSAGES = [
   tk('Could not start Mobile Money payment. Please try again.'),
   tk('Could not load the payment status'),
   tk('Payment not found'),
+  tk('Could not load your referral information'),
   tk('Sign in to chat with MatchWise AI.'),
   tk('The last message must be a question.'),
   tk('MatchWise AI is not available right now.'),

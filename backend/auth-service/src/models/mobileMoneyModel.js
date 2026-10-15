@@ -1,6 +1,8 @@
 'use strict';
 
 const { pool } = require('../config/database');
+const { grantPass } = require('./vipPassModel');
+const { grantRewardForFirstPayment } = require('./referralModel');
 
 async function createPayment({ transactionId, userId, amount, currency, passDays }) {
   const { rows } = await pool.query(
@@ -59,18 +61,13 @@ async function applyCheck(transactionId, check) {
              payment_method = $2, operator_id = $3, settled_at = NOW() WHERE transaction_id = $1`,
           [transactionId, check.paymentMethod, check.operatorId]);
       } else {
-        // Lock the user so two passes settling at once cannot both start "now".
-        await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [payment.user_id]);
-        await client.query(
-          `INSERT INTO vip_passes (user_id, transaction_id, starts_at, ends_at)
-           SELECT $1, $2, s.start, s.start + make_interval(days => $3)
-             FROM (SELECT GREATEST(NOW(), COALESCE(MAX(ends_at), NOW())) AS start
-                     FROM vip_passes WHERE user_id = $1 AND revoked_at IS NULL) s`,
-          [payment.user_id, transactionId, payment.pass_days]);
+        await grantPass(client, payment.user_id, payment.pass_days, { transactionId });
         await client.query(
           `UPDATE mobile_money_payments SET status = 'accepted', payment_method = $2, operator_id = $3,
              settled_at = NOW() WHERE transaction_id = $1`,
           [transactionId, check.paymentMethod, check.operatorId]);
+        // First payment of a referred user: the referrer earns VIP days.
+        await grantRewardForFirstPayment(client, payment.user_id, 'mobile_money', transactionId);
       }
     } else {
       await client.query(
