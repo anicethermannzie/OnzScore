@@ -12,7 +12,7 @@ Rules (same integrity as the public track record):
 from typing import Optional
 
 from src.config.database import get_pool
-from src.models.my_picks import MyPick, MyPicksResponse, MyPicksSummary
+from src.models.my_picks import MyPick, MyPicksResponse, MyPicksSummary, MyPicksWindow
 
 
 class MyPicksUnavailable(Exception):
@@ -96,6 +96,15 @@ async def get_pick(user_id: int, fixture_id: int) -> Optional[MyPick]:
     return MyPick(**dict(row)) if row else None
 
 
+POINTS_CORRECT = 10
+POINTS_BEAT_MODEL = 5
+
+
+def points(correct: int, beat_model: int) -> int:
+    """Training-mode score: no money, just how often the user called it."""
+    return correct * POINTS_CORRECT + beat_model * POINTS_BEAT_MODEL
+
+
 async def list_picks(user_id: int, limit: int = 50) -> MyPicksResponse:
     pool = _pool()
     rows = await pool.fetch(_SELECT + " WHERE p.user_id = $1 ORDER BY l.kickoff DESC LIMIT $2", user_id, limit)
@@ -104,7 +113,15 @@ async def list_picks(user_id: int, limit: int = 50) -> MyPicksResponse:
         SELECT count(*) FILTER (WHERE l.graded_at IS NOT NULL)                      AS graded,
                count(*) FILTER (WHERE l.graded_at IS NOT NULL AND l.actual = p.pick)  AS correct,
                count(*) FILTER (WHERE l.graded_at IS NULL AND l.voided_at IS NULL)    AS pending,
-               count(*) FILTER (WHERE l.graded_at IS NOT NULL AND l.is_correct)       AS model_correct
+               count(*) FILTER (WHERE l.graded_at IS NOT NULL AND l.is_correct)       AS model_correct,
+               count(*) FILTER (WHERE l.graded_at IS NOT NULL AND l.actual = p.pick AND NOT l.is_correct) AS beat_model,
+               count(*) FILTER (WHERE l.graded_at IS NOT NULL AND l.kickoff >= now() - interval '14 days') AS graded_14,
+               count(*) FILTER (WHERE l.graded_at IS NOT NULL AND l.kickoff >= now() - interval '14 days'
+                                  AND l.actual = p.pick)                               AS correct_14,
+               count(*) FILTER (WHERE l.graded_at IS NOT NULL AND l.kickoff >= now() - interval '14 days'
+                                  AND l.is_correct)                                    AS model_correct_14,
+               count(*) FILTER (WHERE l.graded_at IS NOT NULL AND l.kickoff >= now() - interval '14 days'
+                                  AND l.actual = p.pick AND NOT l.is_correct)          AS beat_model_14
         FROM user_picks p JOIN prediction_ledger l USING (fixture_id)
         WHERE p.user_id = $1
         """,
@@ -123,6 +140,14 @@ async def list_picks(user_id: int, limit: int = 50) -> MyPicksResponse:
             pending=totals["pending"],
             model_correct=totals["model_correct"],
             model_accuracy=rate(totals["model_correct"]),
+            points=points(totals["correct"], totals["beat_model"]),
+            beat_model=totals["beat_model"],
+            last_14_days=MyPicksWindow(
+                graded=totals["graded_14"],
+                correct=totals["correct_14"],
+                model_correct=totals["model_correct_14"],
+                points=points(totals["correct_14"], totals["beat_model_14"]),
+            ),
         ),
         picks=[MyPick(**dict(r)) for r in rows],
     )

@@ -6,6 +6,7 @@ import { useLocale } from '@/i18n/LocaleProvider';
 import { cn, formatProbability } from '@/lib/utils';
 import { useFreePick } from './useFreePick';
 import { PushOptIn } from '@/components/pwa/PushOptIn';
+import { WinsInWords } from '@/components/common/PlainOdds';
 import type { FreePickResult, MatchOutcome } from '@/types';
 
 function useCallLabel() {
@@ -100,6 +101,7 @@ export function FreePickCard({ className, wrapperClassName }: { className?: stri
                   <p className="num mt-0.5 text-lg font-semibold text-primary">{formatProbability(top)}</p>
                 </div>
               )}
+              {top !== null && <WinsInWords p={top} className="basis-full -mt-1" />}
               <span className="ml-auto inline-flex items-center gap-2 rounded bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
                 {t('See the full analysis')} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </span>

@@ -1,5 +1,6 @@
 'use client';
 
+import { ReliabilityChart } from '@/components/predictions/ReliabilityChart';
 import { CheckCircle2, CircleSlash, Info, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -115,6 +116,14 @@ export function TrackRecordView({ record }: { record: TrackRecord }) {
         />
         <Stat label={t('Brier score')} value={overall.brier === null ? '—' : overall.brier.toFixed(3)} note={t('Lower is better · 0.667 = coin-flip guessing')} />
       </div>
+
+      {record.calibration && record.calibration.some((b) => b.graded > 0) && (
+        <section className="rounded-lg border border-border bg-card p-5">
+          <h2 className="section-title">{t('When we say 70 %, how often does it happen?')}</h2>
+          <p className="mt-2 mb-4 text-sm text-muted-foreground">{t('Every graded prediction, grouped by the probability we announced before kick-off.')}</p>
+          <ReliabilityChart buckets={record.calibration} />
+        </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section>

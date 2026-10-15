@@ -1,5 +1,6 @@
-﻿'use client';
+'use client';
 
+import { CouponChance } from '@/components/common/PlainOdds';
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { ChevronDown, ChevronUp, Clipboard, ClipboardCheck, Bookmark, Trash2, Share2, Pencil } from 'lucide-react';
@@ -225,6 +226,7 @@ export function TicketCard({ ticket, isSaved = false, onSave, defaultExpanded = 
               style={{ width: `${Math.min(combinedPct, 100)}%` }}
             />
           </div>
+          {ticket.legs.length > 1 && <CouponChance p={ticket.combined_probability} legs={ticket.legs.length} />}
         </div>
 
         {/* Return + actions row */}

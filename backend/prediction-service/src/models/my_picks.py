@@ -38,8 +38,23 @@ class MyPicksSummary(BaseModel):
     # Same matches, the model's calls: graded / correct over the user's picks.
     model_correct: int
     model_accuracy: Optional[float] = None
+    # Training mode: points, no money. 10 per correct pick, +5 when the user
+    # was right and the model was wrong. Same numbers over the last 14 days.
+    points: int = 0
+    beat_model: int = 0
+    last_14_days: Optional["MyPicksWindow"] = None
+
+
+class MyPicksWindow(BaseModel):
+    graded: int
+    correct: int
+    model_correct: int
+    points: int
 
 
 class MyPicksResponse(BaseModel):
     summary: MyPicksSummary
     picks: list[MyPick]
+
+
+MyPicksSummary.model_rebuild()

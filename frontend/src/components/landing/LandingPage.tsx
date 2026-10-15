@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, Gift, LineChart, Smartphone } from 'lucide-react';
 import { PricingSection } from './PricingSection';
 import { TrackRecordStrip } from './TrackRecordStrip';
+import { TrustSection } from './TrustSection';
 import { FreePickCard } from '@/components/freepick/FreePickCard';
 import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { useT } from '@/i18n/LocaleProvider';
@@ -114,7 +115,8 @@ export function LandingPage() {
                 {t('Create a free account')} <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
-            <p className="mt-5 label">{t('18+ · Statistical analysis, no prediction is guaranteed')}</p>
+            <p className="mt-5 text-sm text-muted-foreground">{t('No “100 % sure” coupons: honest probabilities and every result published, even the bad ones.')}</p>
+            <p className="mt-2 label">{t('18+ · Statistical analysis, no prediction is guaranteed')}</p>
           </div>
         </div>
         <HeroVisualMobile />
@@ -122,6 +124,7 @@ export function LandingPage() {
 
       <div className="mx-auto w-full max-w-7xl px-4 pt-8 md:px-6"><InstallAppBanner /></div>
       <FreePickCard wrapperClassName="mx-auto w-full max-w-7xl px-4 py-10 md:px-6" />
+      <TrustSection />
       <TrackRecordStrip />
       <HowItWorks />
       <PricingSection />

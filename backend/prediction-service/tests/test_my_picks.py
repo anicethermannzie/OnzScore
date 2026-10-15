@@ -133,5 +133,8 @@ async def test_summary_compares_user_and_model_on_the_same_matches(db):
     s = result.summary
     assert (s.graded, s.correct, s.pending, s.model_correct) == (3, 2, 1, 1)
     assert s.accuracy == round(2 / 3, 4) and s.model_accuracy == round(1 / 3, 4)
+    # Training-mode points: 2 correct x 10, +5 for the one the model missed.
+    assert (s.points, s.beat_model) == (25, 1)
+    assert (s.last_14_days.graded, s.last_14_days.correct, s.last_14_days.points) == (3, 2, 25)
     statuses = {p.fixture_id: p.status for p in result.picks}
     assert statuses == {10: "correct", 11: "correct", 12: "missed", 13: "pending"}

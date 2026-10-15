@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { format } from 'date-fns';
-import { ArrowRight, CalendarDays } from 'lucide-react';
+import { ArrowRight, CalendarDays, Target } from 'lucide-react';
 
 import { matchApi, predictionApi } from '@/lib/api';
 import { getTodayString, cn } from '@/lib/utils';
@@ -218,6 +218,7 @@ function TodayMatchesSection({
 // ── Dashboard Component ───────────────────────────────────────────────────────
 
 export function Dashboard() {
+  const { t } = useLocale();
   const [fixtures,    setFixtures]    = useState<ApiFixture[]>([]);
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [isLoading,   setIsLoading]   = useState(true);
@@ -290,6 +291,15 @@ export function Dashboard() {
       <TicketSummarySection />
 
       <CouponResults days={3} compact />
+
+      <Link href="/my-picks" className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary md:p-5">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary"><Target className="h-5 w-5" aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{t('Not ready to bet? Train first.')}</span>
+          <span className="block text-sm text-muted-foreground">{t('Make your picks without staking anything, earn points and compare yourself with the model.')}</span>
+        </span>
+        <ArrowRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </Link>
 
       <TodayMatchesSection
         fixtures={fixtures}

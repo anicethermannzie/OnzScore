@@ -593,6 +593,15 @@ export interface SettledPrediction {
   void_reason:    string | null;
 }
 
+export interface CalibrationBucket {
+  low: number;
+  high: number;
+  graded: number;
+  correct: number;
+  hit_rate: number | null;
+  avg_predicted_prob: number | null;
+}
+
 export interface TrackRecord {
   model_version: string;
   generated_at:  string;
@@ -600,6 +609,8 @@ export interface TrackRecord {
   overall:       OverallRecord;
   last_30_days:  RecordSummary;
   by_confidence: ConfidenceRecord[];
+  /** Hit rate per announced-probability band ("when we say 60-70 %…"). */
+  calibration?:  CalibrationBucket[];
   by_league:     LeagueRecord[];
   recent:        SettledPrediction[];
   methodology:   string;
@@ -657,6 +668,9 @@ export interface MyPicksResponse {
   summary: {
     graded: number; correct: number; accuracy: number | null; pending: number;
     model_correct: number; model_accuracy: number | null;
+    /** Training mode: 10 points per correct pick, +5 when the model was wrong. */
+    points?: number; beat_model?: number;
+    last_14_days?: { graded: number; correct: number; model_correct: number; points: number } | null;
   };
   picks: MyPick[];
 }

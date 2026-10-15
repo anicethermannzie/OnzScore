@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { useTickets } from '@/hooks/useTickets';
 import { ticketLabel } from '@/lib/tiers';
 import { useSelectionLabel } from '@/i18n/selections';
+import { CouponChance } from '@/components/common/PlainOdds';
 import type { Ticket, TicketTierKey } from '@/types';
 import { useT } from '@/i18n/LocaleProvider';
 
@@ -76,6 +77,7 @@ export function TicketSummary({ ticket }: TicketSummaryProps) {
           {t('{n} picks', { n: ticket.legs.length })} · <span className={s.text}>{t('{pct}% prob', { pct: combinedPct })}</span>
         </div>
       </div>
+      {ticket.legs.length > 1 && <CouponChance p={ticket.combined_probability} legs={ticket.legs.length} className="mt-2" />}
     </div>
   );
 }

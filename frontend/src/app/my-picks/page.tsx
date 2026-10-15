@@ -60,8 +60,9 @@ export default function MyPicksPage() {
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-5xl px-4 py-6 md:px-6 md:py-8">
-        <div className="flex items-center gap-2 label text-primary"><Target className="h-3.5 w-3.5" aria-hidden="true" /> {t('Your record')}</div>
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight md:text-4xl">{t('My picks')}</h1>
+        <div className="flex items-center gap-2 label text-primary"><Target className="h-3.5 w-3.5" aria-hidden="true" /> {t('Training mode')}</div>
+        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight md:text-4xl">{t('Test yourself without risking a franc')}</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground/80">{t('Make your picks, no money involved. 10 points when you are right, 5 more when you beat the model. After two weeks you will know whether you read matches well.')}</p>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{t('Make your own call on any match before kick-off. Your picks are graded with the same results as the model, so you can see who reads the game better.')}</p>
 
         <div className="mt-8">
@@ -72,9 +73,24 @@ export default function MyPicksPage() {
           ) : failed || !data ? (
             <ErrorState title={t('My picks are temporarily unavailable.')} onRetry={retry} />
           ) : data.picks.length === 0 ? (
-            <EmptyState icon={Target} title={t('No picks yet')} description={t('Open a match before kick-off and choose an outcome in “My pick”.')} action={<Link href="/matches" className="text-sm font-semibold text-primary hover:underline">{t('Browse matches')}</Link>} />
+            <EmptyState icon={Target} title={t('No picks yet')} description={t('Open a match before kick-off and choose an outcome in “My pick”. Each correct pick earns 10 points.')} action={<Link href="/matches" className="text-sm font-semibold text-primary hover:underline">{t('Browse matches')}</Link>} />
           ) : (
             <div className="space-y-6">
+              <div className="rounded-lg border border-primary/30 bg-primary/[0.06] p-5">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <div className="label">{t('Your points')}</div>
+                    <div className="num mt-1 text-4xl font-bold text-primary">{s!.points ?? 0}</div>
+                    {(s!.beat_model ?? 0) > 0 && <div className="mt-1 text-xs text-muted-foreground">{t('You beat the model {n} time(s).', { n: s!.beat_model ?? 0 })}</div>}
+                  </div>
+                  {s!.last_14_days && s!.last_14_days.graded > 0 && (
+                    <p className="max-w-md text-sm">
+                      {t('Last 14 days: you were right {you} times out of {n}, the model {model} times out of {n}.', { you: s!.last_14_days.correct, model: s!.last_14_days.model_correct, n: s!.last_14_days.graded })}
+                    </p>
+                  )}
+                </div>
+                <p className="mt-3 text-xs text-muted-foreground">{t('Points have no money value: this mode is for learning, not betting.')}</p>
+              </div>
               <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
                 <div className="bg-card p-4"><div className="label">{t('Your hit rate')}</div><div className="num mt-2 text-2xl font-semibold">{formatRate(s!.accuracy)}</div><div className="mt-1 text-xs text-muted-foreground">{t('{correct} of {graded} graded picks', { correct: s!.correct, graded: s!.graded })}</div></div>
                 <div className="bg-card p-4"><div className="label">{t('Model on the same matches')}</div><div className="num mt-2 text-2xl font-semibold">{formatRate(s!.model_accuracy)}</div><div className="mt-1 text-xs text-muted-foreground">{t('{correct} of {graded} graded picks', { correct: s!.model_correct, graded: s!.graded })}</div></div>

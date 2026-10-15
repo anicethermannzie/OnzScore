@@ -353,6 +353,10 @@ async def test_track_record_report(ledger):
     assert report.last_30_days.graded == 6
     assert [c.confidence for c in report.by_confidence] == ["high"]
     assert report.by_confidence[0].avg_predicted_prob == pytest.approx(0.6, abs=1e-4)
+    # Calibration: all six were "60%" picks; 4 of 6 came in.
+    band = next(b for b in report.calibration if b.low == 0.6)
+    assert (band.graded, band.correct, band.hit_rate) == (6, 4, round(4 / 6, 4))
+    assert sum(b.graded for b in report.calibration) == 6
     assert report.by_league[0].league_name == "Premier League"
     assert len(report.recent) == 7  # 6 graded + 1 voided, pending excluded
     assert any(r.void_reason == "cancelled" for r in report.recent)

@@ -39,6 +39,19 @@ class ConfidenceRecord(RecordSummary):
     avg_predicted_prob: Optional[float] = None
 
 
+class CalibrationBucket(BaseModel):
+    """
+    "When we say 60-70%, how often does it happen?" — predictions grouped by
+    the probability the model gave its own pick, with the real hit rate.
+    """
+    low: float
+    high: float
+    graded: int
+    correct: int
+    hit_rate: Optional[float] = None
+    avg_predicted_prob: Optional[float] = None
+
+
 class LeagueRecord(RecordSummary):
     league_id: int
     league_name: str
@@ -71,6 +84,7 @@ class TrackRecordResponse(BaseModel):
     overall: OverallRecord
     last_30_days: RecordSummary
     by_confidence: list[ConfidenceRecord]
+    calibration: list[CalibrationBucket] = []
     by_league: list[LeagueRecord]
     recent: list[SettledPrediction]
     methodology: str

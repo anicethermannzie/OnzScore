@@ -32,6 +32,7 @@ from src.config.redis_client import get_redis, note_redis_failure
 from src.config.settings import settings
 from src.models.prediction import FullPredictionResult, PredictionResult
 from src.models.track_record import (
+    CalibrationBucket,
     ConfidenceRecord,
     LeagueRecord,
     OverallRecord,
@@ -144,6 +145,29 @@ def settle_fixture(fx: dict, recorded_kickoff: datetime, now: datetime) -> Settl
         return Settlement("void", void_reason="postponed" if status in POSTPONED else "unresolved")
 
     return Settlement("pending")
+
+
+# Probability bands for the calibration chart: the model's probability for its
+# own pick is always at least 1/3. width_bucket returns i for EDGES[i-1] <= p < EDGES[i].
+CALIBRATION_EDGES = [0.0, 0.4, 0.5, 0.6, 0.7, 0.8, 1.01]
+
+
+def _calibration(rows) -> list[CalibrationBucket]:
+    by_bucket = {r["bucket"]: r for r in rows}
+    out = []
+    for i in range(1, len(CALIBRATION_EDGES)):
+        r = by_bucket.get(i)
+        graded = r["graded"] if r else 0
+        correct = r["correct"] if r else 0
+        out.append(CalibrationBucket(
+            low=CALIBRATION_EDGES[i - 1] if i > 1 else 0.33,
+            high=min(CALIBRATION_EDGES[i], 1.0),
+            graded=graded,
+            correct=correct,
+            hit_rate=_accuracy(correct, graded),
+            avg_predicted_prob=_round(r["avg_prob"]) if r else None,
+        ))
+    return out
 
 
 def _accuracy(correct: int, graded: int) -> Optional[float]:
@@ -429,6 +453,23 @@ async def build_track_record() -> TrackRecordResponse:
             ORDER BY array_position(ARRAY['high','medium','low'], confidence)
             """
         )
+        calibration = await conn.fetch(
+            """
+            WITH p AS (
+              SELECT is_correct,
+                     CASE predicted WHEN 'HOME_WIN' THEN home_win_prob
+                                    WHEN 'DRAW'     THEN draw_prob
+                                    ELSE away_win_prob END AS prob
+              FROM prediction_ledger WHERE graded_at IS NOT NULL
+            )
+            SELECT width_bucket(prob, $1::float8[]) AS bucket,
+                   count(*) AS graded,
+                   count(*) FILTER (WHERE is_correct) AS correct,
+                   avg(prob) AS avg_prob
+            FROM p GROUP BY bucket ORDER BY bucket
+            """,
+            CALIBRATION_EDGES,
+        )
         by_league = await conn.fetch(
             """
             SELECT league_id, max(league_name) AS league_name,
@@ -488,6 +529,7 @@ async def build_track_record() -> TrackRecordResponse:
             )
             for r in by_conf
         ],
+        calibration=_calibration(calibration),
         by_league=[
             LeagueRecord(
                 league_id=r["league_id"],

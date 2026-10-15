@@ -69,7 +69,7 @@ export function MyPickPanel({
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('My pick')}</p>
           <h2 className="mt-2 text-xl font-semibold">{t('Your call on this match')}</h2>
-          <p className="mt-1 text-sm text-white/45">{t('Locked at kick-off and graded after the final whistle, like the model.')}</p>
+          <p className="mt-1 text-sm text-white/45">{t('Locked at kick-off and graded after the final whistle, like the model.')} {t('10 points if you are right, no money involved.')}</p>
         </div>
         <Link href="/my-picks" className="inline-flex items-center gap-1.5 text-sm text-[#00d084] hover:text-white"><Target className="h-3.5 w-3.5" aria-hidden="true" /> {t('My picks')}</Link>
       </div>
