@@ -16,6 +16,7 @@ import { LoadingSkeleton }       from '@/components/common/LoadingSkeleton';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { FreePickCard } from '@/components/freepick/FreePickCard';
 import { TrackRecordStrip } from '@/components/landing/TrackRecordStrip';
+import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 
 import type { ApiFixture, Prediction } from '@/types';
 import { tk } from '@/i18n/translate';
@@ -282,6 +283,7 @@ export function Dashboard() {
   // public record that says how much to trust all of it.
   return (
     <div className="px-4 md:px-6 py-6 max-w-7xl mx-auto space-y-10">
+      <InstallAppBanner className="-mb-4" />
       <FreePickCard />
 
       <TicketSummarySection />

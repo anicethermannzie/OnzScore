@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
+// Imported for its side effect: it starts listening for the browser's
+// install prompt as early as possible (see lib/installPrompt.ts).
+import '@/lib/installPrompt';
 
 /**
  * Registers /sw.js (offline page, cached static assets, Web Push).

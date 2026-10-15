@@ -5,6 +5,7 @@ import { ArrowRight, Gift, LineChart, Smartphone } from 'lucide-react';
 import { PricingSection } from './PricingSection';
 import { TrackRecordStrip } from './TrackRecordStrip';
 import { FreePickCard } from '@/components/freepick/FreePickCard';
+import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { useT } from '@/i18n/LocaleProvider';
 
 function HeroVisual() {
@@ -119,6 +120,7 @@ export function LandingPage() {
         <HeroVisualMobile />
       </section>
 
+      <div className="mx-auto w-full max-w-7xl px-4 pt-8 md:px-6"><InstallAppBanner /></div>
       <FreePickCard wrapperClassName="mx-auto w-full max-w-7xl px-4 py-10 md:px-6" />
       <TrackRecordStrip />
       <HowItWorks />
