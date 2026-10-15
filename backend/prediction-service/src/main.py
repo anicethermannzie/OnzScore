@@ -13,6 +13,7 @@ from src.routers.prediction_router import router as prediction_router
 from src.services.match_data_service import match_data_service
 from src.services.session_validation import close_client as close_session_client
 from src.services.track_record import run_grading_job
+from src.services.ticket_record import run_ticket_grading_job
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 # Replaces bare print() calls: levels, timestamps and module names, on stdout
@@ -86,6 +87,15 @@ async def lifespan(app: FastAPI):
             trigger="interval",
             minutes=settings.track_record_grading_interval_minutes,
             id="grade_track_record",
+            replace_existing=True,
+        )
+        # Coupons are graded from the scores the job above stores: no extra
+        # upstream calls.
+        scheduler.add_job(
+            run_ticket_grading_job,
+            trigger="interval",
+            minutes=settings.track_record_grading_interval_minutes,
+            id="grade_coupons",
             replace_existing=True,
         )
 

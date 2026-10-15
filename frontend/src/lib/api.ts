@@ -133,7 +133,19 @@ export const myPicksApi = {
   remove: (fixtureId: number)                  => api.delete(`/predictions/my-picks/${fixtureId}`),
 };
 
+export interface CouponResultLeg {
+  fixture_id: number; match: string; selection: string; probability: number; odds: number;
+  result: 'won' | 'lost' | 'void' | 'pending';
+}
+export interface CouponResult {
+  date: string;
+  status: 'won' | 'lost' | 'void' | 'pending';
+  ticket: { id: string; tier: string; name: string; combined_odds: number; legs: CouponResultLeg[] };
+}
+
 export const ticketApi = {
+  // Public: past days' coupons with their outcome, wins and losses alike.
+  results: (days = 7) => api.get<{ days: number; results: CouponResult[] }>('/predictions/tickets/results', { params: { days } }),
   today:  ()              => api.get('/predictions/tickets/today'),
   byTier: (tier: string)  => api.get(`/predictions/tickets/${tier}`),
 };

@@ -193,9 +193,15 @@ _SELECTION_LABELS: dict[str, str] = {
 # are rare in real football, so a high probability on them means the inputs
 # were thin or extreme (early season, lopsided cup ties), not that the match
 # will be a goal-fest. They stay visible as markets on the match page.
+# Also out: markets a coupon could not be graded on from the final and
+# half-time scores (corners, comebacks, leading at any time) — every coupon
+# leg must be checkable afterwards (see services/ticket_record.py).
 _NEVER_IN_TICKETS: frozenset[str] = frozenset({
     "btts_yes_over_4_5", "btts_yes_over_5_5",
     "btts_no_over_4_5", "btts_no_over_5_5",
+    "over_8_5", "over_9_5", "over_10_5",
+    "home_comeback", "away_comeback", "any_comeback",
+    "home_lead_anytime", "away_lead_anytime",
 })
 
 # Market-type grouping for diversity enforcement

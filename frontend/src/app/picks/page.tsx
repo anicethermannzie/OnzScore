@@ -1,5 +1,6 @@
 'use client';
 
+import { CouponResults } from '@/components/tickets/CouponResults';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { format } from 'date-fns';
 import { Ticket as TicketIcon, RefreshCw, AlertCircle, Brain, SlidersHorizontal, Bookmark } from 'lucide-react';
@@ -258,6 +259,9 @@ export default function PicksPage() {
               )
           )}
         </section>
+
+        {/* ── Past coupons and their results: the record behind today's ── */}
+        <CouponResults days={7} />
 
         {/* ── SECTION 1.5: Saved on this device — visible right here, not just in Profile ── */}
         {savedTickets.length > 0 && (

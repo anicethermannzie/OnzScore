@@ -77,6 +77,7 @@ from src.services.free_pick import FreePick, FreePickResult, choose_free_pick, r
 from src.models.my_picks import MyPick, MyPickRequest, MyPicksResponse
 from src.services import my_picks
 from src.services import match_chat
+from src.services import ticket_record
 from typing import Literal
 from pydantic import BaseModel
 
@@ -92,9 +93,9 @@ router = APIRouter(prefix="/predictions", tags=["Predictions"])
     response_model=TicketResponse,
     summary="Today's betting tickets",
     description=(
-        "Generates risk-tiered betting accumulators from today's match predictions. "
-        "Tiers: ultra_safe (≥82% each leg), safe (≥68%), moderate (≥55%), risky (≥40%). "
-        "Cached for 30 minutes. A tier with too few qualifying legs is omitted rather "
+        "Risk-tiered accumulators from today's matches that have not started. Each "
+        "tier's coupon is locked once its first match kicks off, then graded (see "
+        "/tickets/results). A tier with too few qualifying legs is omitted rather "
         "than padded. Free callers receive 1 ticket capped at 3 legs."
     ),
 )
@@ -112,6 +113,23 @@ async def get_today_tickets(viewer: Viewer = Depends(get_viewer)):
         plan=viewer.plan,
         limited=len(limited) < len(tickets),
     )
+
+
+# ── GET /predictions/tickets/results ──────────────────────────────────────────
+# Declared before /tickets/{tier} so "results" is never read as a tier.
+
+class TicketResultsResponse(BaseModel):
+    """Past days' coupons with their outcome: public, wins and losses alike."""
+    days: int
+    results: list[dict]
+
+
+@router.get("/tickets/results", response_model=TicketResultsResponse, summary="Results of the last days' coupons")
+async def get_ticket_results(days: int = Query(7, ge=1, le=30)):
+    results = await ticket_record.recent_ticket_results(days)
+    if results is None:
+        raise HTTPException(status_code=503, detail="Coupon results are unavailable right now.")
+    return TicketResultsResponse(days=days, results=results)
 
 
 # ── GET /predictions/tickets/{tier} ──────────────────────────────────────────

@@ -18,7 +18,7 @@ generate_today_tickets) bound their own concurrency — see _gather_predictions.
 import asyncio
 import json
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from src.algorithm.predictor import predict, predict_with_markets
 from src.config.redis_client import get_redis, note_redis_failure
@@ -27,6 +27,7 @@ from src.models.prediction import FullPredictionResult, MatchWinnerPrediction, P
 from src.services.match_data_service import MatchDataService, MatchServiceError, match_data_service
 from src.services.ticket_generator import ticket_generator
 from src.services.track_record import read_frozen, record_prediction
+from src.services import ticket_record
 
 logger = logging.getLogger(__name__)
 
@@ -403,35 +404,55 @@ async def predict_league_fixtures(league_id: int) -> list[PredictionResult]:
     return await _gather_predictions(fixtures, predict_fixture)
 
 
+# Matches starting sooner than this are not put in a new coupon: nobody could
+# act on it, and the coupon must be complete before its first kick-off.
+TICKET_MIN_LEAD = timedelta(minutes=15)
+
+
+def _upcoming(fixtures: list[dict], now: datetime) -> list[dict]:
+    out = []
+    for fx in fixtures:
+        meta = _extract_fixture_meta(fx)
+        if meta["status"] in ("NS", "TBD") and meta["kickoff"] is not None and meta["kickoff"] - now >= TICKET_MIN_LEAD:
+            out.append(fx)
+    return out
+
+
 async def generate_today_tickets() -> list[Ticket]:
     """
-    Generate risk-tiered betting tickets for today's matches.
+    Today's risk-tiered coupons.
 
-    Checks Redis first (30-min TTL). If match-service is unavailable the result
-    is an empty list — a ticket built without real fixtures is not a product,
-    it is a fabrication, so nothing is returned and nothing is cached.
+      * Built only from matches that have not started (at least 15 minutes
+        ahead) — a coupon with a match already under way is not a pick.
+      * Each tier's coupon is stored; once its first match kicks off it is
+        locked and served as is for the rest of the day (ticket_record).
+      * Redis caches the answer for 30 minutes. If match-service is down the
+        locked coupons are still served; nothing is ever invented.
     """
-    today = datetime.utcnow().strftime("%Y-%m-%d")
+    now = datetime.now(timezone.utc)
+    today = now.strftime("%Y-%m-%d")
 
     cached = await _read_tickets_cache(today)
     if cached is not None:
         return cached
 
+    locked = await ticket_record.locked_tickets(now.date()) or {}
+
     try:
         envelope = await match_data_service.get_fixtures_by_date(today)
     except MatchServiceError:
-        logger.warning("match-service unavailable — no tickets can be generated")
-        return []
+        logger.warning("match-service unavailable — serving locked coupons only")
+        return ticket_record.order_tickets(list(locked.values()))
 
-    fixtures = _extract_date_fixtures(envelope)
+    fixtures = _upcoming(_extract_date_fixtures(envelope), now)
     full_predictions = await _gather_predictions(fixtures, predict_fixture_with_markets)
+    fresh = [t for t in ticket_generator.generate_daily_tickets(full_predictions) if t.tier not in locked]
+    await ticket_record.store_tickets(now.date(), fresh)
 
-    tickets = ticket_generator.generate_daily_tickets(full_predictions)
-
+    tickets = ticket_record.order_tickets([*locked.values(), *fresh])
     # Only cache a real result. Caching an empty list would hide a recovered
     # upstream for the next 30 minutes.
     if tickets:
         await _write_tickets_cache(today, tickets)
-
     return tickets
 

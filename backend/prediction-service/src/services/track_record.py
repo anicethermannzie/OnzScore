@@ -94,6 +94,10 @@ class Settlement:
     away_goals: Optional[int] = None
     void_reason: Optional[str] = None
     new_kickoff: Optional[datetime] = None
+    # Half-time score, used to grade half-time markets in coupons. None when
+    # the provider did not report it.
+    ht_home_goals: Optional[int] = None
+    ht_away_goals: Optional[int] = None
 
 
 def _parse_kickoff(fx: dict) -> Optional[datetime]:
@@ -122,7 +126,11 @@ def settle_fixture(fx: dict, recorded_kickoff: datetime, now: datetime) -> Settl
             home, away = goals.get("home"), goals.get("away")
         if home is None or away is None:
             return Settlement("pending")
-        return Settlement("final", outcome_from_score(home, away), int(home), int(away))
+        halftime = (fx.get("score") or {}).get("halftime") or {}
+        ht_home, ht_away = halftime.get("home"), halftime.get("away")
+        ht = (int(ht_home), int(ht_away)) if ht_home is not None and ht_away is not None else (None, None)
+        return Settlement("final", outcome_from_score(home, away), int(home), int(away),
+                          ht_home_goals=ht[0], ht_away_goals=ht[1])
 
     if status in VOID_STATUSES:
         return Settlement("void", void_reason=VOID_STATUSES[status])
@@ -305,11 +313,13 @@ async def grade_open_predictions(
                 """
                 UPDATE prediction_ledger
                 SET actual = $2, home_goals = $3, away_goals = $4,
-                    is_correct = (predicted = $2), brier = $5, graded_at = now()
+                    is_correct = (predicted = $2), brier = $5, graded_at = now(),
+                    ht_home_goals = $6, ht_away_goals = $7
                 WHERE fixture_id = $1 AND graded_at IS NULL AND voided_at IS NULL
                 """,
                 fixture_id, s.actual, s.home_goals, s.away_goals,
                 brier_score(row["home_win_prob"], row["draw_prob"], row["away_win_prob"], s.actual),
+                s.ht_home_goals, s.ht_away_goals,
             )
             counts["graded"] += 1
         elif s.kind == "void":

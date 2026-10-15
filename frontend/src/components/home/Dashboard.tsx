@@ -17,6 +17,7 @@ import { useLocale } from '@/i18n/LocaleProvider';
 import { FreePickCard } from '@/components/freepick/FreePickCard';
 import { TrackRecordStrip } from '@/components/landing/TrackRecordStrip';
 import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
+import { CouponResults } from '@/components/tickets/CouponResults';
 
 import type { ApiFixture, Prediction } from '@/types';
 import { tk } from '@/i18n/translate';
@@ -287,6 +288,8 @@ export function Dashboard() {
       <FreePickCard />
 
       <TicketSummarySection />
+
+      <CouponResults days={3} compact />
 
       <TodayMatchesSection
         fixtures={fixtures}
