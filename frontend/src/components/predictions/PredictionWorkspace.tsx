@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useGoBack } from '@/lib/navigation';
-import { ArrowLeft, BarChart3, Check, Clock3, Copy, ExternalLink, Lock, Share2, Sparkles, Trophy, Users } from 'lucide-react';
+import { ArrowLeft, BarChart3, Check, Clock3, Copy, ExternalLink, Lock, MessageCircle, Share2, Sparkles, Trophy, Users } from 'lucide-react';
 import { cn, formatMatchDate, formatTime, isMatchFinished, isMatchLive } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { PredictionChart } from '@/components/predictions/PredictionChart';
@@ -64,6 +64,14 @@ export function PredictionWorkspace({ fixture, prediction, markets, h2h, odds, f
   const finished = isMatchFinished(fixture.fixture.status.short);
   const hasScore = fixture.goals.home !== null && fixture.goals.away !== null;
   const grouped = marketGroups.map((group) => ({ ...group, markets: markets.filter((market) => market.category === group.id || (group.id === 'All' && market.category === 'All')) })).filter((group) => group.markets.length > 0);
+  const pct = prediction ? Math.round(Math.max(prediction.home_win, prediction.draw, prediction.away_win) * 100) : null;
+  const callLabel = prediction?.prediction === 'HOME_WIN' ? t('{team} win', { team: fixture.teams.home.name }) : prediction?.prediction === 'AWAY_WIN' ? t('{team} win', { team: fixture.teams.away.name }) : prediction ? t('Draw') : null;
+  // Pre-written WhatsApp message: the main way a pick travels in Côte d'Ivoire.
+  const shareText = [
+    `⚽ ${fixture.teams.home.name} – ${fixture.teams.away.name} (${fixture.league.name}, ${formatTime(fixture.fixture.date)})`,
+    callLabel ? `${t('MatchWise pick')}: ${callLabel}${pct !== null ? ` (${pct} %)` : ''}` : null,
+    t('Full analysis on MatchWise:'),
+  ].filter(Boolean).join('\n');
   const modelLabel = prediction?.prediction === 'HOME_WIN' ? fixture.teams.home.name : prediction?.prediction === 'AWAY_WIN' ? fixture.teams.away.name : prediction ? t('Draw') : t('Awaiting model read');
 
   return (
@@ -77,7 +85,10 @@ export function PredictionWorkspace({ fixture, prediction, markets, h2h, odds, f
               <p className="mt-0.5 truncate text-xs text-white/45">{formatMatchDate(fixture.fixture.date, t, dateLocale)} · {formatTime(fixture.fixture.date)}</p>
             </div>
           </div>
+          <div className="flex shrink-0 items-center gap-2">
+          <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.currentTarget.href = `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${window.location.href}`)}`; }} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#25D366] px-3 text-xs font-semibold text-[#04110c] hover:opacity-90"><MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> WhatsApp</a>
           <Button variant="outline" size="sm" onClick={onShare} className="h-9 shrink-0 gap-2 border-white/15 bg-transparent text-xs text-white/75 hover:bg-white/10 hover:text-white">{copied ? <Check className="h-3.5 w-3.5 text-[#00d084]" /> : <Share2 className="h-3.5 w-3.5" />} {copied ? t('Link copied') : t('Share')}</Button>
+          </div>
         </div>
       </header>
 

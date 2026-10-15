@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -45,6 +45,9 @@ function getAvatarBg(name: string): string {
 // FavoriteLeagues) are kept in src/components/profile/ for that work.
 
 // ── Page ──────────────────────────────────────────────────────────────────────
+
+// See trialActive below: the free trial is not advertised any more.
+const SHOW_TRIAL = false as boolean;
 
 export default function ProfilePage() {
   const { t, dateLocale } = useLocale();
@@ -102,7 +105,10 @@ export default function ProfilePage() {
   // whether or not the trial has expired. "Free trial" vs "Free plan" is purely
   // a label distinction for the user, not a difference in what they can see.
   const trialEndsAt = trialEndsAtRaw ? new Date(trialEndsAtRaw) : null;
-  const trialActive = trialEndsAt !== null && trialEndsAt.getTime() > mountedAt;
+  // The trial grants nothing beyond the free plan (TRIAL_GRANTS_VIP=false in
+  // auth-service), so it is no longer advertised: showing "Free trial" made
+  // people expect VIP for 7 days. The window is still tracked server-side.
+  const trialActive = Boolean(SHOW_TRIAL && trialEndsAt && trialEndsAt.getTime() > mountedAt);
   const planLabel = plan === 'vip' ? 'VIP' : trialActive ? t('Free trial') : t('Free plan');
   const restrictedDetail = t('One combo a day, three picks per combo, six markets per match.');
 

@@ -6,9 +6,9 @@ import { Check, Loader2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { useSubscriptionStore } from '@/stores/subscriptionStore';
-import { useT } from '@/i18n/LocaleProvider';
+import { useLocale, useT } from '@/i18n/LocaleProvider';
 import { tk } from '@/i18n/translate';
-import { MobileMoneyButton } from '@/components/billing/MobileMoneyButton';
+import { MobileMoneyButton, useMobileMoneyOffer } from '@/components/billing/MobileMoneyButton';
 
 type Row = { label: string; free: boolean | string; vip: boolean | string };
 
@@ -36,7 +36,7 @@ function Cell({ v }: { v: boolean | string }) {
 }
 
 export function PricingSection() {
-  const t = useT();
+  const { t, intlLocale } = useLocale();
   const { isAuthenticated } = useAuth();
   const { plan, loaded, isRedirecting, fetchStatus, startCheckout } = useSubscriptionStore();
 
@@ -47,6 +47,12 @@ export function PricingSection() {
   }, [isAuthenticated, loaded, fetchStatus]);
 
   const isVip = isAuthenticated && plan === 'vip';
+  // Mobile Money first: most visitors in Côte d'Ivoire pay that way, in FCFA.
+  const offer = useMobileMoneyOffer();
+  const mmPrice = offer?.enabled
+    ? new Intl.NumberFormat(intlLocale, { style: 'currency', currency: offer.currency, maximumFractionDigits: 0 }).format(offer.amount)
+    : null;
+  const mmDays = offer?.enabled ? offer.days : 0;
 
   return (
     <section id="pricing" className="py-20 bg-card border-t border-border scroll-mt-14">
@@ -64,12 +70,20 @@ export function PricingSection() {
           <div className="grid grid-cols-[1fr_auto_auto] items-end gap-4 border-b border-border p-4">
             <span className="label">{t('Plan')}</span>
             <div className="w-24 text-center">
-              <p className="label mb-1">{t('Free trial')}</p>
-              <p className="num text-lg font-bold text-foreground">$0<span className="text-[11px] text-muted-foreground"> / {t('7d')}</span></p>
+              <p className="label mb-1">{t('Free')}</p>
+              <p className="num text-lg font-bold text-foreground">0<span className="text-[11px] text-muted-foreground"> · {t('forever')}</span></p>
             </div>
             <div className="w-24 text-center">
               <p className="label mb-1 text-primary">VIP</p>
-              <p className="num text-lg font-bold text-foreground">$9.99<span className="text-[11px] text-muted-foreground"> / {t('mo')}</span></p>
+              {mmPrice ? (
+                <>
+                  <p className="num text-base font-bold leading-tight text-foreground">{mmPrice}</p>
+                  <p className="text-[10px] text-muted-foreground">{t('{days} days · Mobile Money', { days: mmDays })}</p>
+                  <p className="mt-0.5 text-[10px] text-muted-foreground">{t('or $9.99/mo by card')}</p>
+                </>
+              ) : (
+                <p className="num text-lg font-bold text-foreground">$9.99<span className="text-[11px] text-muted-foreground"> / {t('mo')}</span></p>
+              )}
             </div>
           </div>
 

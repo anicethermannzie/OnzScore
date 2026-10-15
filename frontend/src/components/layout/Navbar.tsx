@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useHydrated } from '@/hooks/useHydrated';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { User, LogOut, ChevronDown, Trophy, CalendarDays, Menu, X as CloseIcon, Home, Ticket, Target, BarChart3 } from 'lucide-react';
+import { User, LogOut, ChevronDown, Trophy, CalendarDays, Menu, X as CloseIcon, Home, Ticket, Target, BarChart3, LifeBuoy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -77,7 +77,7 @@ export function Navbar() {
       {showLandingNav && isBannerVisible && (
         <div className="bg-card border-b border-border py-1.5 px-4 flex items-center justify-center relative select-none">
           <p className="font-mono text-[10px] uppercase tracking-label text-muted-foreground">
-            {t('Free trial open')} <span className="text-primary">/</span> {t('no card required')}
+            {t('A free pick every day')} <span className="text-primary">/</span> {t('no card required')}
           </p>
           <button
             onClick={() => setIsBannerVisible(false)}
@@ -188,6 +188,12 @@ export function Navbar() {
                     <Link href="/track-record" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
                       <BarChart3 className="h-3.5 w-3.5 text-primary" />
                       {t('Track record')}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
+                    <Link href="/contact" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
+                      <LifeBuoy className="h-3.5 w-3.5 text-primary" />
+                      {t('Help & contact')}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-border" />

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { format } from 'date-fns';
@@ -119,14 +119,14 @@ export default function PicksPage() {
               {/* Label chip */}
               <div className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1 rounded-full bg-primary/15 text-primary border border-primary/30 mb-4">
                 <TicketIcon className="h-3.5 w-3.5" />
-                {t('Ticket Intelligence')}
+                {t('Coupons')}
               </div>
 
               <h1 className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
-                {t("Today's signal sets")}
+                {t("Today's coupons")}
               </h1>
               <p className="mt-2 text-base text-muted-foreground max-w-xl">
-                {t("Model-generated signal sets built from today's match analysis.")}
+                {t('Ready-made combinations from today’s matches, from cautious to bold. Locked at the first kick-off.')}
               </p>
               <p className="mt-1 text-sm text-muted-foreground/60">{today}</p>
             </div>
@@ -160,10 +160,10 @@ export default function PicksPage() {
         <section className="space-y-6">
           <div className="space-y-1 border-b border-border pb-4">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
-              <Brain className="h-4 w-4 text-primary" aria-hidden="true" /> {t('Signal Sets')}
+              <Brain className="h-4 w-4 text-primary" aria-hidden="true" /> {t('Pick a level')}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {t("Today's Intelligence · Review grouped model signals and open the match analysis behind each set.")}
+              {t('Each coupon shows its picks, the combined odds and the probability. Tap a match to see its analysis.')}
             </p>
           </div>
 
@@ -264,7 +264,7 @@ export default function PicksPage() {
           <section className="space-y-6 pt-8 border-t border-border">
             <div className="space-y-1 border-b border-border pb-4">
               <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
-                <Bookmark className="h-4 w-4 text-primary" aria-hidden="true" /> {t('Your Saved Signal Sets')}
+                <Bookmark className="h-4 w-4 text-primary" aria-hidden="true" /> {t('Your saved coupons')}
               </h2>
               <p className="text-sm text-muted-foreground">
                 {t('{n} saved on this device.', { n: savedTickets.length })}
@@ -287,10 +287,10 @@ export default function PicksPage() {
         <section id="signal-set-builder" className="space-y-6 pt-8 border-t border-border scroll-mt-20">
           <div className="space-y-1 border-b border-border pb-4">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
-              <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" /> {t('Build Your Signal Set')}
+              <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" /> {t('Build my coupon')}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {t('Custom Analysis · Choose fixtures and compare the model signals that matter to your matchday read.')}
+              {t('Choose your matches and picks, and see the combined probability.')}
             </p>
           </div>
 
@@ -310,7 +310,7 @@ export default function PicksPage() {
                 <div className="border border-border rounded-lg bg-card">
                   <ErrorState
                     title={t('Match list unavailable')}
-                    detail={t("We couldn't reach the match feed, so there is nothing to build a signal set from yet.")}
+                    detail={t("We couldn't reach the match feed, so there is nothing to build a coupon from yet.")}
                     onRetry={retryMatches}
                   />
                 </div>
@@ -356,7 +356,7 @@ function NoTicketsState() {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
       <TicketIcon className="h-10 w-10 text-muted-foreground/40 mb-4" />
-      <p className="text-sm font-medium text-muted-foreground">{t('No signal sets available for this level today.')}</p>
+      <p className="text-sm font-medium text-muted-foreground">{t('No coupon at this level today: not enough matches are reliable enough.')}</p>
       <p className="text-xs text-muted-foreground/60 mt-1">
         {t("A level only appears when enough of today's matches clear its confidence threshold.")}
       </p>

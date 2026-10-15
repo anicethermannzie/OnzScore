@@ -13,7 +13,7 @@ function HeroVisual() {
     <div className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block" aria-hidden="true">
       <div className="absolute right-[4%] top-1/4 h-[460px] w-[460px] rounded-full bg-primary/[0.07] blur-[110px]" />
       <img
-        src="/images/matchwise-human-hero.png"
+        src="/images/matchwise-human-hero.webp"
         alt=""
         className="absolute inset-y-0 right-0 h-full w-[66%] object-cover object-[46%_center] opacity-95 xl:w-[60%]"
       />
@@ -27,7 +27,7 @@ function HeroVisualMobile() {
     <div className="relative h-[360px] w-full overflow-hidden sm:h-[420px] lg:hidden" aria-hidden="true">
       <div className="absolute left-1/2 top-0 h-[260px] w-[260px] -translate-x-1/2 rounded-full bg-primary/[0.08] blur-[90px]" />
       <img
-        src="/images/matchwise-human-hero.png"
+        src="/images/matchwise-human-hero.webp"
         alt=""
         className="absolute inset-0 h-full w-full object-cover object-[58%_32%] opacity-90 sm:object-[56%_34%]"
       />

@@ -163,7 +163,10 @@ export default function RegisterPage() {
             required
           />
           <span className="text-xs text-muted-foreground leading-relaxed">
-            {t('I agree to the Terms of Service and Privacy Policy. Legal documents will be provided before publication.')}
+            {t('I agree to the')}{' '}
+            <Link href="/terms" target="_blank" className="text-primary hover:underline">{t('Terms of Service')}</Link>{' '}
+            {t('and the')}{' '}
+            <Link href="/privacy" target="_blank" className="text-primary hover:underline">{t('Privacy Policy')}</Link>.
           </span>
         </label>
 

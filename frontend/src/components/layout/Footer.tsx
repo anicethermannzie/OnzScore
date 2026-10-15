@@ -1,50 +1,41 @@
-﻿'use client';
+'use client';
 
 import React from 'react';
 import Link from 'next/link';
-import { Twitter, Instagram, Linkedin, Youtube } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
+import { whatsappLink } from '@/lib/contact';
 import { WordmarkText } from '@/components/common/Wordmark';
 import { useT } from '@/i18n/LocaleProvider';
 import { tk } from '@/i18n/translate';
 
-const COLUMNS: { heading: string; links: { label: string; href?: string }[] }[] = [
+// Only links that lead somewhere: a dead link costs more trust than a missing one.
+const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] = [
   {
     heading: tk('Product'),
     links: [
-      { label: tk('Features'), href: '/#features' },
-      { label: tk('Pricing'), href: '/#pricing' },
+      { label: tk('Today'), href: '/' },
       { label: tk('Matches'), href: '/matches' },
-      { label: tk('Predictions'), href: '/predictions' },
-      { label: tk('Pick Intelligence'), href: '/picks' },
+      { label: tk('Coupons'), href: '/picks' },
+      { label: tk('Competitions'), href: '/leagues' },
       { label: tk('Track record'), href: '/track-record' },
+      { label: tk('Pricing'), href: '/#pricing' },
     ],
   },
   {
     heading: tk('Company'),
     links: [
       { label: tk('About ZahTech'), href: 'https://zahtech.org' },
-      { label: tk('Careers') },
-      { label: tk('Contact') },
-      { label: tk('Blog') },
-      { label: tk('Press') },
+      { label: tk('Contact'), href: '/contact' },
     ],
   },
   {
     heading: tk('Legal'),
     links: [
-      { label: tk('Terms of Service') },
-      { label: tk('Privacy Policy') },
+      { label: tk('Terms of Service'), href: '/terms' },
+      { label: tk('Privacy Policy'), href: '/privacy' },
       { label: tk('Responsible Use'), href: '/responsible-gaming' },
-      { label: tk('Cookie Policy') },
     ],
   },
-];
-
-const SOCIALS = [
-  { label: 'Twitter', icon: Twitter },
-  { label: 'Instagram', icon: Instagram },
-  { label: 'LinkedIn', icon: Linkedin },
-  { label: 'YouTube', icon: Youtube },
 ];
 
 export function Footer() {
@@ -81,24 +72,15 @@ export function Footer() {
               <ul className="space-y-2 text-xs">
                 {col.links.map((link) => (
                   <li key={link.label}>
-                    {link.href ? (
-                      <a
-                        href={link.href}
-                        {...(link.href.startsWith('http')
-                          ? { target: '_blank', rel: 'noopener noreferrer' }
-                          : {})}
-                        className="hover:text-foreground transition-colors"
-                      >
-                        {t(link.label)}
-                      </a>
-                    ) : (
-                      // No href yet (page not shipped). Deliberately plain,
-                      // non-interactive text: a hover/pointer affordance here
-                      // would promise a click that goes nowhere.
-                      <span className="text-muted-foreground/70">
-                        {t(link.label)}
-                      </span>
-                    )}
+                    <a
+                      href={link.href}
+                      {...(link.href.startsWith('http')
+                        ? { target: '_blank', rel: 'noopener noreferrer' }
+                        : {})}
+                      className="hover:text-foreground transition-colors"
+                    >
+                      {t(link.label)}
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -109,18 +91,12 @@ export function Footer() {
         {/* Socials + disclosure */}
         <div className="border-t border-border pt-8 space-y-6">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div className="flex items-center gap-2">
-              {SOCIALS.map(({ label, icon: Icon }) => (
-                <button
-                  key={label}
-                  type="button"
-                  aria-label={label}
-                  className="flex h-7 w-7 items-center justify-center rounded-sm border border-border text-muted-foreground hover:border-muted-foreground/40 hover:text-foreground transition-colors"
-                >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              ))}
-            </div>
+            {whatsappLink() ? (
+              <a href={whatsappLink()!} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-sm border border-border px-3 py-1.5 text-xs text-foreground/80 hover:border-[#25D366] hover:text-foreground transition-colors">
+                <MessageCircle className="h-3.5 w-3.5 text-[#25D366]" aria-hidden="true" /> {t('WhatsApp support')}
+              </a>
+            ) : <span />}
             <div className="flex items-center gap-2">
               <span className="label">{t('Powered by')}</span>
               <span className="rounded-sm border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-label text-foreground">

@@ -84,6 +84,7 @@ function MobileMoneyReturn() {
         <h1 className="text-2xl font-semibold">{t('Payment not completed')}</h1>
         <p className="text-muted-foreground">{t('No money was taken for VIP. You can try again from your profile.')}</p>
         <Button asChild variant="outline"><Link href="/profile">{t('Go to your profile')}</Link></Button>
+        <Link href="/contact" className="text-sm text-primary hover:underline">{t('Money was taken? Contact support')}</Link>
       </Shell>
     );
   }
@@ -96,6 +97,7 @@ function MobileMoneyReturn() {
           ? t('Still waiting for the operator. If you approved the payment, VIP will be activated automatically within a few minutes.')
           : t('Approve the payment on your phone if you have not done so yet. This page updates by itself.')}
       </p>
+      {attempts >= MAX_ATTEMPTS && <Link href="/contact" className="text-sm text-primary hover:underline">{t('Money was taken? Contact support')}</Link>}
     </Shell>
   );
 }

@@ -20,17 +20,24 @@ export function useAuth() {
   const login = useCallback(
     async (email: string, password: string) => {
       await store.login(email, password);
-      router.replace('/picks');
+      router.replace('/');
     },
     [store, router]
   );
 
-  // ── Register → redirect to /login?registered=1 ───────────────────────────
+  // ── Register → sign in → home ─────────────────────────────────────────────
 
   const register = useCallback(
     async (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null) => {
       await store.register(username, email, password, ageConfirmed, referralCode);
-      router.replace('/login?registered=1');
+      // Sign straight in: making a new user retype what they just typed loses
+      // people. If that fails for any reason, the login page still works.
+      try {
+        await store.login(email, password);
+        router.replace('/');
+      } catch {
+        router.replace('/login?registered=1');
+      }
     },
     [store, router]
   );
