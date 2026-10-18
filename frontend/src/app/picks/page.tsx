@@ -168,7 +168,7 @@ export default function PicksPage() {
 
           {/* Disclaimer */}
           <p className="mt-5 text-[11px] text-muted-foreground/50 italic max-w-2xl">
-            {t('MatchWise is a statistical analysis tool. No prediction is guaranteed and past performance does not guarantee future results. All probabilities are model estimates; model-implied prices are indicative only.')}
+            {t('OnzScore is a statistical analysis tool. No prediction is guaranteed and past performance does not guarantee future results. All probabilities are model estimates; model-implied prices are indicative only.')}
           </p>
         </div>
       </section>

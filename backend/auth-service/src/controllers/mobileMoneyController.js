@@ -71,7 +71,7 @@ async function createCheckout(req, res) {
     const lang = req.body?.lang === 'en' ? 'en' : 'fr';
     const { paymentUrl } = await cinetpay.initPayment({
       transactionId,
-      description: lang === 'en' ? `MatchWise VIP ${cfg.days} days` : `MatchWise VIP ${cfg.days} jours`,
+      description: lang === 'en' ? `OnzScore VIP ${cfg.days} days` : `OnzScore VIP ${cfg.days} jours`,
       returnUrl: `${frontendOrigin()}/billing/mobile-money?tx=${transactionId}`,
       lang,
       userId: user.id,

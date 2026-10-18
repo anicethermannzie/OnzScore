@@ -39,7 +39,7 @@ export default function LoginPage() {
   return (
     <AuthForm
       title={t('Welcome Back')}
-      subtitle={t('Sign in to continue to MatchWise intelligence.')}
+      subtitle={t('Sign in to continue to OnzScore intelligence.')}
     >
       {/* Registration success banner */}
       {registered && (

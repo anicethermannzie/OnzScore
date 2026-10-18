@@ -1,5 +1,5 @@
 /**
- * Who runs MatchWise and how to reach them. Overridable at build time
+ * Who runs OnzScore and how to reach them. Overridable at build time
  * (NEXT_PUBLIC_* values are inlined into the browser bundle) so the support
  * email or WhatsApp number can change without touching the code.
  */

@@ -1,4 +1,4 @@
-# MatchWise brand and asset inventory
+# OnzScore brand and asset inventory
 
 **Snapshot:** 2026-10-12; repository baseline `e88bb5c93b4a11911ba9beecb9067089e72eecc3`.
 
@@ -21,7 +21,7 @@ Usage evidence: [root layout](../../../frontend/src/app/layout.tsx), [LandingPag
 
 ## VERIFIED branding conventions
 
-- The product name/metadata is MatchWise; [root layout](../../../frontend/src/app/layout.tsx) identifies ZahTech LLC in the description. Git commits `e8c0f96` and `288e108` record rebrand/hero changes.
+- The product name/metadata is OnzScore; [root layout](../../../frontend/src/app/layout.tsx) identifies ZahTech LLC in the description. Git commits `e8c0f96` and `288e108` record rebrand/hero changes.
 - The inline logo combines an upward M-like path with a football motif and renders Match/Wise text. Its text uses the configured display font, while exported wordmark SVGs declare Arial. Shapes also differ; do not treat these representations as pixel-identical.
 - [MASTER.md](../../../frontend/design-system/MASTER.md), [CSS tokens](../../../frontend/src/styles/globals.css) and [Tailwind configuration](../../../frontend/tailwind.config.ts) define the primary teal `#12C892`, cool near-black background `#0A0C0F` and signal vocabulary. Literal asset colors and semantic UI tokens have different maintenance roles.
 - [Historical DESIGN.md](../../../DESIGN.md) records logo variants, minimum sizes and prohibited treatments. These are historical documented conventions requiring reconciliation with the current primary authority and rendered components, not independently proven design approval.

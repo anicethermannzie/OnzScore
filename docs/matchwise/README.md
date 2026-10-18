@@ -1,11 +1,11 @@
-# MatchWise technical and security documentation
+# OnzScore technical and security documentation
 
 **Company:** ZahTech LLC  
 **Snapshot date:** 2026-10-12  
 **Repository baseline:** `9721965c852a7b6c2421445b4cd4dd13718b1bb9`  
 **Branch at discovery:** `feature/backend-compose-network-hardening`
 
-This documentation preserves the current engineering evidence for MatchWise and supports future engineering handoffs. Phase 1 covers architecture orientation, evidence provenance, security controls, implementation history and the remaining security roadmap. It does not certify production readiness or deployment.
+This documentation preserves the current engineering evidence for OnzScore and supports future engineering handoffs. Phase 1 covers architecture orientation, evidence provenance, security controls, implementation history and the remaining security roadmap. It does not certify production readiness or deployment.
 
 ## Read first
 

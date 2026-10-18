@@ -109,7 +109,7 @@ export const predictionApi = {
   trackRecord: () => api.get('/predictions/track-record'),
   // Public: one match a day with the full analysis unlocked for everyone.
   freePick: () => api.get('/predictions/free-pick/today'),
-  // Signed-in: Ask MatchWise AI about one match. LLM replies can take a while.
+  // Signed-in: Ask OnzScore AI about one match. LLM replies can take a while.
   chat: (fixtureId: number, messages: ChatTurn[], locale: string) =>
     api.post<ChatReply>(`/predictions/${fixtureId}/chat`, { messages, locale }, { timeout: 45000 }),
 };

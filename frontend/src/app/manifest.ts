@@ -1,11 +1,11 @@
 import type { MetadataRoute } from 'next';
 
-// Makes MatchWise installable from the browser ("Add to Home screen"), which
+// Makes OnzScore installable from the browser ("Add to Home screen"), which
 // for most of our users — on mobile, often on limited data — is the app.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'MatchWise',
-    short_name: 'MatchWise',
+    name: 'OnzScore',
+    short_name: 'OnzScore',
     description: 'AI-powered football predictions / Pronostics football par IA',
     start_url: '/?source=pwa',
     scope: '/',

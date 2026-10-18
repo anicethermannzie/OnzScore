@@ -52,7 +52,7 @@ export default function RegisterPage() {
       return;
     }
     if (!isAdult) {
-      setSubmitError(t('You must be 18 or older to use MatchWise.'));
+      setSubmitError(t('You must be 18 or older to use OnzScore.'));
       return;
     }
     if (!agreedTerms) {
@@ -71,7 +71,7 @@ export default function RegisterPage() {
   return (
     <AuthForm
       title={t('Create Account')}
-      subtitle={t('Create your free MatchWise intelligence account.')}
+      subtitle={t('Create your free OnzScore intelligence account.')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {referralCode && (
@@ -138,7 +138,7 @@ export default function RegisterPage() {
           />
         </Field>
 
-        {/* Age — MatchWise covers betting markets, so it is 18+ only */}
+        {/* Age — OnzScore covers betting markets, so it is 18+ only */}
         <label className="flex items-start gap-2.5 cursor-pointer select-none">
           <input
             type="checkbox"

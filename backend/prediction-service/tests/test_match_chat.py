@@ -1,4 +1,4 @@
-"""Tests for "Ask MatchWise AI" (services/match_chat.py and POST /predictions/{id}/chat)."""
+"""Tests for "Ask OnzScore AI" (services/match_chat.py and POST /predictions/{id}/chat)."""
 
 import json
 from unittest.mock import AsyncMock, patch

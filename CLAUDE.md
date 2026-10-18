@@ -1,6 +1,6 @@
-# Matchwise - Project Context
+# OnzScore - Project Context
 
-> **Naming:** the product brand is **Matchwise**, and the GitHub repository is now named `matchwise` too. `betaction` is still kept as the internal technical identifier for Docker/compose names, the DB name, Terraform resources/state, cookie/storage keys, and the `X-Requested-With` header value — do not rename these; doing so would break running infrastructure or invalidate stored sessions without changing anything a user sees. In user-facing copy a "ticket" is a "combo"/"pick", and the tiers display as Steady / Balanced / Bold / Long Shot (enum values unchanged). Never write copy that reads as a wager: no "place a bet", "win money", "guaranteed".
+> **Naming:** the product brand is **OnzScore** (renamed from MatchWise in October 2026: that name was already used by another AI sports-prediction app). Internal identifiers that say `matchwise` (database `application_name`, test database names, the service-worker tag, the logger prefix, asset folder names) are kept like `betaction` below. and the GitHub repository is now named `matchwise` too. `betaction` is still kept as the internal technical identifier for Docker/compose names, the DB name, Terraform resources/state, cookie/storage keys, and the `X-Requested-With` header value — do not rename these; doing so would break running infrastructure or invalidate stored sessions without changing anything a user sees. In user-facing copy a "ticket" is a "combo"/"pick", and the tiers display as Steady / Balanced / Bold / Long Shot (enum values unchanged). Never write copy that reads as a wager: no "place a bet", "win money", "guaranteed".
 
 ## Architecture
 

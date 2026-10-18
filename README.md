@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⚽ Matchwise
+# ⚽ OnzScore
 
 ### AI-powered football predictions
 
@@ -42,7 +42,7 @@
 
 ## 🎯 About
 
-**Matchwise** is a full-stack football/soccer match prediction web application inspired by ESPN. It leverages **AI-powered algorithms** to generate accurate match predictions by analyzing:
+**OnzScore** is a full-stack football/soccer match prediction web application inspired by ESPN. It leverages **AI-powered algorithms** to generate accurate match predictions by analyzing:
 
 - 📊 **Team Form** — Recent performance across all competitions
 - 🤝 **Head-to-Head Stats** — Historical matchup records between teams
@@ -51,13 +51,13 @@
 
 Built as a **production-grade monorepo** with microservices architecture, containerized with Docker, deployed on AWS, and monitored with Prometheus & Grafana — designed to showcase modern full-stack and DevOps engineering.
 
-> **Disclaimer:** Matchwise is a statistical analysis tool built by ZahTech LLC. It does not accept bets or process wagers. No prediction is guaranteed.
+> **Disclaimer:** OnzScore is a statistical analysis tool built by ZahTech LLC. It does not accept bets or process wagers. No prediction is guaranteed.
 
 ---
 
 ## 🏷️ Naming
 
-**Matchwise** is the product brand — everything a user, reviewer or recruiter sees.
+**OnzScore** is the product brand — everything a user, reviewer or recruiter sees.
 
 **`betaction`** is retained as the internal technical identifier for everything that would break if it changed without a coordinated migration: Docker container/service/network/volume names, the database name, Terraform resources and state (S3 bucket, DynamoDB lock table, ECR repositories, RDS, IAM), CI image tags, cookie / storage keys and the `X-Requested-With` header value, and internal variable, enum and API-route names (for example `/predictions/tickets/*`, `ultra_safe`). Renaming any of these would break running infrastructure or stored sessions without changing anything a user sees.
 

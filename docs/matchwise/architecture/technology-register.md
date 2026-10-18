@@ -1,4 +1,4 @@
-# MatchWise technology register
+# OnzScore technology register
 
 **Snapshot:** 2026-10-12; branch `feature/backend-compose-network-hardening`; baseline `e88bb5c93b4a11911ba9beecb9067089e72eecc3`.
 

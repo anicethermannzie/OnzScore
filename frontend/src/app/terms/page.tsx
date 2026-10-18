@@ -3,15 +3,15 @@
 import { LegalPage, type LegalDoc } from '@/components/legal/LegalPage';
 import { COMPANY_NAME, CONTACT_EMAIL } from '@/lib/contact';
 
-// Template prepared for MatchWise; to be reviewed by a lawyer before launch.
+// Template prepared for OnzScore; to be reviewed by a lawyer before launch.
 const fr: LegalDoc = {
   title: 'Conditions générales d’utilisation',
-  intro: `Les présentes conditions régissent l’utilisation du site et de l’application MatchWise, édités par ${COMPANY_NAME}. En créant un compte ou en utilisant le service, vous les acceptez.`,
+  intro: `Les présentes conditions régissent l’utilisation du site et de l’application OnzScore, édités par ${COMPANY_NAME}. En créant un compte ou en utilisant le service, vous les acceptez.`,
   sections: [
-    { title: 'Éditeur', body: [`MatchWise est édité par ${COMPANY_NAME}, société à responsabilité limitée immatriculée dans l’État du Maryland (États-Unis). Contact : ${CONTACT_EMAIL}.`] },
+    { title: 'Éditeur', body: [`OnzScore est édité par ${COMPANY_NAME}, société à responsabilité limitée immatriculée dans l’État du Maryland (États-Unis). Contact : ${CONTACT_EMAIL}.`] },
     { title: 'Nature du service', body: [
-      'MatchWise est un outil d’analyse statistique du football : probabilités, pronostics, coupons et analyses de matchs produits par un modèle informatique.',
-      'MatchWise n’est pas un opérateur de paris. Nous ne prenons aucun pari, ne détenons aucun fonds de joueur et ne versons aucun gain.',
+      'OnzScore est un outil d’analyse statistique du football : probabilités, pronostics, coupons et analyses de matchs produits par un modèle informatique.',
+      'OnzScore n’est pas un opérateur de paris. Nous ne prenons aucun pari, ne détenons aucun fonds de joueur et ne versons aucun gain.',
       'Aucun pronostic n’est garanti. Les probabilités sont des estimations ; même les pronostics les plus confiants perdent régulièrement, comme le montre notre historique public. Toute décision de parier est prise sous votre seule responsabilité.',
     ] },
     { title: 'Accès au service', body: [
@@ -36,7 +36,7 @@ const fr: LegalDoc = {
       'Une seule récompense par personne parrainée. Les jours de parrainage n’ont aucune valeur monétaire et ne sont ni échangeables ni remboursables.',
       'Toute fraude (faux comptes, comptes multiples, auto-parrainage) entraîne l’annulation des récompenses et peut entraîner la suspension du compte.',
     ] },
-    { title: 'Assistant IA', body: ['Les réponses de l’assistant « MatchWise AI » sont générées automatiquement à partir des données du match. Elles peuvent contenir des erreurs et ne constituent pas un conseil. Le nombre de messages par jour est limité.'] },
+    { title: 'Assistant IA', body: ['Les réponses de l’assistant « OnzScore AI » sont générées automatiquement à partir des données du match. Elles peuvent contenir des erreurs et ne constituent pas un conseil. Le nombre de messages par jour est limité.'] },
     { title: 'Utilisation autorisée', body: [
       'Le contenu VIP est destiné à votre usage personnel. Il est interdit de le revendre, de le republier ou de le partager en masse (groupes WhatsApp ou Telegram payants, par exemple).',
       'Il est interdit d’extraire automatiquement les données du service, de tenter d’en contourner les protections ou d’en perturber le fonctionnement.',
@@ -54,12 +54,12 @@ const fr: LegalDoc = {
 
 const en: LegalDoc = {
   title: 'Terms of Service',
-  intro: `These terms govern the use of the MatchWise website and app, published by ${COMPANY_NAME}. By creating an account or using the service, you accept them.`,
+  intro: `These terms govern the use of the OnzScore website and app, published by ${COMPANY_NAME}. By creating an account or using the service, you accept them.`,
   sections: [
-    { title: 'Publisher', body: [`MatchWise is published by ${COMPANY_NAME}, a limited liability company registered in the State of Maryland (USA). Contact: ${CONTACT_EMAIL}.`] },
+    { title: 'Publisher', body: [`OnzScore is published by ${COMPANY_NAME}, a limited liability company registered in the State of Maryland (USA). Contact: ${CONTACT_EMAIL}.`] },
     { title: 'What the service is', body: [
-      'MatchWise is a football statistical analysis tool: probabilities, predictions, coupons and match analyses produced by a computer model.',
-      'MatchWise is not a betting operator. We do not take bets, hold player funds or pay out winnings.',
+      'OnzScore is a football statistical analysis tool: probabilities, predictions, coupons and match analyses produced by a computer model.',
+      'OnzScore is not a betting operator. We do not take bets, hold player funds or pay out winnings.',
       'No prediction is guaranteed. Probabilities are estimates; even the most confident predictions lose regularly, as our public track record shows. Any decision to bet is yours alone.',
     ] },
     { title: 'Access', body: [
@@ -84,7 +84,7 @@ const en: LegalDoc = {
       'One reward per referred person. Referral days have no cash value and cannot be exchanged or refunded.',
       'Fraud (fake or multiple accounts, self-referral) cancels the rewards and may lead to suspension of the account.',
     ] },
-    { title: 'AI assistant', body: ['Answers from "MatchWise AI" are generated automatically from the match data. They can be wrong and are not advice. The number of messages per day is limited.'] },
+    { title: 'AI assistant', body: ['Answers from "OnzScore AI" are generated automatically from the match data. They can be wrong and are not advice. The number of messages per day is limited.'] },
     { title: 'Acceptable use', body: [
       'VIP content is for your personal use. Reselling, republishing or mass-sharing it (for example in paid WhatsApp or Telegram groups) is not allowed.',
       'Automated extraction of data from the service, attempts to bypass its protections or to disrupt it are not allowed.',

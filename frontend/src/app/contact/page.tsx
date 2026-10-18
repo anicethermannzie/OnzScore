@@ -6,7 +6,7 @@ import { COMPANY_LOCATION, COMPANY_NAME, CONTACT_EMAIL, whatsappLink } from '@/l
 
 export default function ContactPage() {
   const { t } = useLocale();
-  const wa = whatsappLink(t('Hello MatchWise, I need help with:'));
+  const wa = whatsappLink(t('Hello OnzScore, I need help with:'));
   return (
     <main className="min-h-screen bg-background">
       <div className="mx-auto max-w-2xl px-4 py-10 md:px-6 md:py-14">
@@ -26,7 +26,7 @@ export default function ContactPage() {
           </a>
         </div>
         <p className="mt-6 text-xs text-muted-foreground">{t('For a payment, include your username and the transaction reference shown after payment.')}</p>
-        <p className="mt-10 text-xs text-muted-foreground">MatchWise · {COMPANY_NAME} · {COMPANY_LOCATION}</p>
+        <p className="mt-10 text-xs text-muted-foreground">OnzScore · {COMPANY_NAME} · {COMPANY_LOCATION}</p>
       </div>
     </main>
   );

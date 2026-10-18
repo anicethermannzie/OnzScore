@@ -81,7 +81,7 @@ function FAQSection() {
     },
     {
       q: t('Is this gambling?'),
-      a: t('No. MatchWise is a statistical analysis tool. We don’t accept bets, hold funds, or process wagers, and no prediction is guaranteed.'),
+      a: t('No. OnzScore is a statistical analysis tool. We don’t accept bets, hold funds, or process wagers, and no prediction is guaranteed.'),
     },
   ];
   return <section className="border-b border-border py-16 md:py-20"><div className="mx-auto max-w-3xl px-4 md:px-6"><div className="mb-10"><p className="section-title">{t('Before you start')}</p><h2 className="mt-3 font-display text-3xl font-bold tracking-tight md:text-4xl">{t('Common questions.')}</h2></div><div className="divide-y divide-border border-t border-border">{faqs.map(({ q, a }) => <div key={q} className="py-6"><h3 className="font-display text-base font-semibold">{q}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{a}</p></div>)}</div></div></section>;

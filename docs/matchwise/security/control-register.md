@@ -1,4 +1,4 @@
-# MatchWise security control register
+# OnzScore security control register
 
 **Snapshot:** 2026-10-12, HEAD `9721965c852a7b6c2421445b4cd4dd13718b1bb9`.
 

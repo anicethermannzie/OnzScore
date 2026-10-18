@@ -11,7 +11,7 @@ import type { TrackRecord } from '@/types';
 
 /**
  * The promise for someone who has seen too many "100 % sure" coupons: what
- * MatchWise will never do, what it does instead, and the live proof.
+ * OnzScore will never do, what it does instead, and the live proof.
  */
 export function TrustSection() {
   const { t } = useLocale();
@@ -49,7 +49,7 @@ export function TrustSection() {
             </ul>
           </div>
           <div className="rounded-lg border border-primary/30 bg-card p-5">
-            <h3 className="font-semibold">{t('What MatchWise does')}</h3>
+            <h3 className="font-semibold">{t('What OnzScore does')}</h3>
             <ul className="mt-3 space-y-2 text-sm">
               {always.map((x) => <li key={x} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{x}</li>)}
             </ul>

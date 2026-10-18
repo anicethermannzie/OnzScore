@@ -39,7 +39,7 @@ export default function GlobalError({
       >
         <main style={{ maxWidth: '420px', textAlign: 'center' }}>
           <p style={{ fontSize: '13px', letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.5 }}>
-            MatchWise
+            OnzScore
           </p>
           <h1 style={{ fontSize: '18px', margin: '12px 0 8px' }}>The app failed to start</h1>
           <p style={{ fontSize: '13px', lineHeight: 1.6, opacity: 0.7, margin: 0 }}>
@@ -47,7 +47,7 @@ export default function GlobalError({
             keeps happening, contact support.
           </p>
           <p style={{ fontSize: '10px', lineHeight: 1.5, opacity: 0.4, marginTop: '16px' }}>
-            MatchWise is a statistical analysis tool built by ZahTech LLC. It does not
+            OnzScore is a statistical analysis tool built by ZahTech LLC. It does not
             accept bets or process wagers. No prediction is guaranteed.
           </p>
           {error.digest && (

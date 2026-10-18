@@ -2,12 +2,12 @@
 
 ## Brand Identity
 
-MatchWise is the product name and official wordmark. The compact mark combines an upward M/data movement with a football counter to communicate football intelligence and analytical direction.
+OnzScore is the product name and official wordmark. The compact mark combines an upward M/data movement with a football counter to communicate football intelligence and analytical direction.
 
-- **Primary horizontal logo:** `frontend/public/brand/matchwise-wordmark-dark.svg`; use on dark MatchWise surfaces.
+- **Primary horizontal logo:** `frontend/public/brand/matchwise-wordmark-dark.svg`; use on dark OnzScore surfaces.
 - **Light-background logo:** `frontend/public/brand/matchwise-wordmark-light.svg`; use on white or pale surfaces.
 - **Compact mark:** `frontend/public/brand/matchwise-mark.svg`; use in compact navigation, avatars, and app chrome.
-- **Navbar treatment:** use the simplified mark plus `MatchWise` wordmark at a restrained 32px mark height. Do not include the “Football Intelligence” descriptor in navbar chrome.
+- **Navbar treatment:** use the simplified mark plus `OnzScore` wordmark at a restrained 32px mark height. Do not include the “Football Intelligence” descriptor in navbar chrome.
 - **Favicon/app icon:** `frontend/public/brand/favicon.svg` and `matchwise-mark.svg`; preserve the mark’s football counter and upward M silhouette at small sizes.
 - **Primary brand green:** `#12C892` (`--primary`), reserved for the mark, active states, CTAs, and positive data signals.
 - **Dark usage:** green mark with cool-white wordmark on `#0A0C0F` and related dark surfaces.

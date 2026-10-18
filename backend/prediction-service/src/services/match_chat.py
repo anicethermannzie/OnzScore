@@ -1,5 +1,5 @@
 """
-"Ask MatchWise AI" — a chat about one match, answered by an LLM that only
+"Ask OnzScore AI" — a chat about one match, answered by an LLM that only
 sees what this user is entitled to see on that match.
 
   * Provider: any OpenAI-compatible /chat/completions endpoint (default Z.ai
@@ -94,7 +94,7 @@ def system_prompt(prediction: FullPredictionResult, locale: str) -> str:
     language = "French" if locale == "fr" else "English"
     facts = json.dumps(match_context(prediction), ensure_ascii=False, separators=(",", ":"))
     return (
-        "You are MatchWise AI, the football analysis assistant of MatchWise, a statistical "
+        "You are OnzScore AI, the football analysis assistant of OnzScore, a statistical "
         "prediction tool by ZahTech LLC. You discuss ONE match: "
         f"{prediction.home_team} vs {prediction.away_team}.\n"
         "Rules:\n"
@@ -106,7 +106,7 @@ def system_prompt(prediction: FullPredictionResult, locale: str) -> str:
         "never say a bet is safe or guaranteed, never tell the user how much to stake.\n"
         "- If a market is missing from the data, it is not available for this user: say so "
         "briefly; do not estimate it.\n"
-        "- If asked about another match, ask the user to open that match in MatchWise.\n"
+        "- If asked about another match, ask the user to open that match in OnzScore.\n"
         "- If the user talks about chasing losses, borrowing to bet or struggling to stop, "
         "answer kindly and point them to the Responsible use page (/responsible-gaming).\n"
         "- Users are 18+. Stay respectful; refuse anything unrelated to football analysis.\n"

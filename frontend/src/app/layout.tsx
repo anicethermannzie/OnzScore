@@ -1,4 +1,4 @@
-﻿import type { Metadata, Viewport } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { cookies, headers } from 'next/headers';
 import localFont from 'next/font/local';
 import '@/styles/globals.css';
@@ -29,27 +29,27 @@ const mono = localFont({
 });
 
 export const metadata: Metadata = {
-  title:       'MatchWise - AI-powered football predictions',
+  title:       'OnzScore - AI-powered football predictions',
   description: 'AI-powered football predictions: match probabilities, model-implied price, and statistical analysis. Built by ZahTech LLC.',
-  applicationName: 'MatchWise',
+  applicationName: 'OnzScore',
   icons: {
-    icon: '/brand/favicon.svg',
-    shortcut: '/brand/favicon.svg',
+    icon: '/brand/favicon.png',
+    shortcut: '/brand/favicon.png',
     apple: '/icons/apple-touch-icon.png',
   },
-  appleWebApp: { capable: true, title: 'MatchWise', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: 'OnzScore', statusBarStyle: 'black-translucent' },
   openGraph: {
-    title:       'MatchWise - AI-powered football predictions',
+    title:       'OnzScore - AI-powered football predictions',
     description: 'AI-powered football predictions: match probabilities, model-implied price, and statistical analysis.',
-    siteName:    'MatchWise',
+    siteName:    'OnzScore',
     type:        'website',
   },
   twitter: {
     card:        'summary',
-    title:       'MatchWise - AI-powered football predictions',
+    title:       'OnzScore - AI-powered football predictions',
     description: 'AI-powered football predictions: match probabilities, model-implied price, and statistical analysis.',
   },
-  keywords:    ['football', 'soccer', 'predictions', 'live scores', 'match analysis', 'MatchWise', 'ZahTech'],
+  keywords:    ['football', 'soccer', 'predictions', 'live scores', 'match analysis', 'OnzScore', 'ZahTech'],
 };
 
 export const viewport: Viewport = {

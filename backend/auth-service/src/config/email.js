@@ -54,10 +54,10 @@ async function sendPasswordResetEmail(toEmail, resetUrl) {
     Source: from,
     Destination: { ToAddresses: [toEmail] },
     Message: {
-      Subject: { Data: 'Reset your MatchWise password' },
+      Subject: { Data: 'Reset your OnzScore password' },
       Body: {
         Text: {
-          Data: `Someone requested a password reset for this MatchWise account.\n\n`
+          Data: `Someone requested a password reset for this OnzScore account.\n\n`
             + `Reset your password: ${resetUrl}\n\n`
             + `This link expires in 1 hour. If you did not request this, you can ignore this email — your password will not change.`,
         },

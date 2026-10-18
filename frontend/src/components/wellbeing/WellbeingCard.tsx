@@ -52,7 +52,7 @@ export function WellbeingCard() {
     <section id="wellbeing" className="scroll-mt-24 rounded-2xl border border-white/10 bg-[#0b1714] p-5 sm:p-7">
       <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]"><HeartHandshake className="h-3.5 w-3.5" aria-hidden="true" /> {t('Play in control')}</p>
       <h2 className="mt-2 text-xl font-semibold">{t('My budget and pauses')}</h2>
-      <p className="mt-1 text-sm text-white/55">{t('MatchWise never takes bets. If you bet elsewhere, set yourself a monthly budget: we remind you at 80% and 100%.')}</p>
+      <p className="mt-1 text-sm text-white/55">{t('OnzScore never takes bets. If you bet elsewhere, set yourself a monthly budget: we remind you at 80% and 100%.')}</p>
 
       {/* ── Monthly budget ── */}
       <div className="mt-6">

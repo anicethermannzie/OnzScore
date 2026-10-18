@@ -2,7 +2,7 @@
 
 /**
  * CinetPay (Mobile Money: Orange Money, MTN MoMo, Moov, Wave… in XOF/XAF
- * countries) — configuration and the two API calls MatchWise needs.
+ * countries) — configuration and the two API calls OnzScore needs.
  *
  *   POST /v2/payment        start a payment, returns the hosted payment page URL
  *   POST /v2/payment/check  the authoritative status of a transaction

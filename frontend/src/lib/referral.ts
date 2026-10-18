@@ -39,6 +39,6 @@ export function clearStoredReferral(): void {
 /** Invite message for WhatsApp / the share sheet. */
 export function inviteMessage(link: string, lang: 'fr' | 'en'): string {
   return lang === 'fr'
-    ? `Je regarde les pronos foot analysés par l'IA sur MatchWise : un prono gratuit chaque jour et tous les résultats publiés. Inscris-toi avec mon lien : ${link}`
-    : `I use MatchWise for AI-analysed football picks: a free pick every day and every result published. Sign up with my link: ${link}`;
+    ? `Je regarde les pronos foot analysés par l'IA sur OnzScore : un prono gratuit chaque jour et tous les résultats publiés. Inscris-toi avec mon lien : ${link}`
+    : `I use OnzScore for AI-analysed football picks: a free pick every day and every result published. Sign up with my link: ${link}`;
 }

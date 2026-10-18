@@ -11,7 +11,7 @@ import { tk } from '@/i18n/translate';
 import { competitionLogo } from '@/lib/competitions';
 import { destinationFor, saveOnboarding, type Goal } from '@/lib/onboarding';
 
-// The competitions MatchWise users in Côte d'Ivoire follow most, CL first.
+// The competitions OnzScore users in Côte d'Ivoire follow most, CL first.
 const LEAGUES: { id: number; name: string }[] = [
   { id: 2, name: 'UEFA Champions League' },
   { id: 39, name: 'Premier League' },
@@ -105,7 +105,7 @@ export default function WelcomePage() {
                 </button>
               ))}
             </div>
-            <p className="mt-6 text-xs text-muted-foreground">{t('MatchWise is a statistical analysis tool: no prediction is guaranteed.')}</p>
+            <p className="mt-6 text-xs text-muted-foreground">{t('OnzScore is a statistical analysis tool: no prediction is guaranteed.')}</p>
           </section>
         )}
       </div>

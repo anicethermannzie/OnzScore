@@ -21,7 +21,7 @@ const prob = (s: BetSelection) => s.probability ?? (s.odds > 0 ? 1 / s.odds : 0)
 const BETTER_BY = 0.08;
 
 /**
- * "Conseils MatchWise": the model reads the coupon as it is built — how solid
+ * "Conseils OnzScore": the model reads the coupon as it is built — how solid
  * each pick is, a more likely option on the same market, the pick that costs
  * the most, and picks on the same match that depend on each other.
  */
@@ -45,8 +45,8 @@ export function CouponAdvice({ className }: { className?: string }) {
   const sameMatch = Array.from(matches.values()).some((n) => n > 1);
 
   return (
-    <section className={cn('rounded-lg border border-primary/30 bg-primary/[0.04] p-4', className)} aria-label={t('MatchWise advice')}>
-      <h4 className="flex items-center gap-2 text-sm font-bold"><Sparkles className="h-4 w-4 text-primary" aria-hidden="true" /> {t('MatchWise advice')}</h4>
+    <section className={cn('rounded-lg border border-primary/30 bg-primary/[0.04] p-4', className)} aria-label={t('OnzScore advice')}>
+      <h4 className="flex items-center gap-2 text-sm font-bold"><Sparkles className="h-4 w-4 text-primary" aria-hidden="true" /> {t('OnzScore advice')}</h4>
 
       <p className="mt-2 text-sm">
         {t('According to the model, this coupon wins about {a} time(s) in {b}.', { a: f.a, b: f.b })}{' '}

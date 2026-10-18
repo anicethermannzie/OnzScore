@@ -65,7 +65,7 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
       <div className="mx-auto max-w-6xl space-y-6">
         <header className="border-b border-white/10 pb-6">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#00d084]">{t('Account & intelligence')}</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{t('Your MatchWise workspace')}</h1>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{t('Your OnzScore workspace')}</h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/50">{t('Manage access and revisit the model signal sets you have saved on this device.')}</p>
         </header>
 
@@ -104,7 +104,7 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
         </nav>
 
         <section className="grid gap-6 lg:grid-cols-[1fr_auto]">
-          <div className="rounded-2xl border border-white/10 bg-[#0b1714] p-5 sm:p-7"><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('Product status')}</p><h2 className="mt-2 text-xl font-semibold">{t('Analysis history')}</h2><p className="mt-1 text-sm text-white/45">{t('Personal prediction history is not available yet.')}</p><div className="mt-5 rounded-xl border border-white/10 bg-white/[0.02] p-5"><EmptyState icon={Inbox} title={t('Analysis history is coming soon')} description={t('MatchWise does not currently record which predictions you have viewed or followed.')} /></div></div>
+          <div className="rounded-2xl border border-white/10 bg-[#0b1714] p-5 sm:p-7"><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('Product status')}</p><h2 className="mt-2 text-xl font-semibold">{t('Analysis history')}</h2><p className="mt-1 text-sm text-white/45">{t('Personal prediction history is not available yet.')}</p><div className="mt-5 rounded-xl border border-white/10 bg-white/[0.02] p-5"><EmptyState icon={Inbox} title={t('Analysis history is coming soon')} description={t('OnzScore does not currently record which predictions you have viewed or followed.')} /></div></div>
           <div className="rounded-2xl border border-white/10 bg-[#0b1714] p-5 sm:min-w-[250px] sm:p-7">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">{t('Account action')}</p>
             <h2 className="mt-2 text-lg font-semibold">{t('Sign out')}</h2>

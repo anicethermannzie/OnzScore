@@ -3,11 +3,11 @@
 import { LegalPage, type LegalDoc } from '@/components/legal/LegalPage';
 import { COMPANY_NAME, CONTACT_EMAIL } from '@/lib/contact';
 
-// Template prepared for MatchWise; to be reviewed by a lawyer before launch.
+// Template prepared for OnzScore; to be reviewed by a lawyer before launch.
 // Keep it in line with what the code actually stores (see the services' migrations).
 const fr: LegalDoc = {
   title: 'Politique de confidentialité',
-  intro: `Cette politique explique quelles données MatchWise (${COMPANY_NAME}) collecte, pourquoi, avec qui elles sont partagées et quels sont vos droits.`,
+  intro: `Cette politique explique quelles données OnzScore (${COMPANY_NAME}) collecte, pourquoi, avec qui elles sont partagées et quels sont vos droits.`,
   sections: [
     { title: 'Données que nous collectons', body: [[
       'Compte : nom d’utilisateur, adresse email, mot de passe (stocké uniquement sous forme chiffrée irréversible), date de confirmation de votre âge.',
@@ -27,7 +27,7 @@ const fr: LegalDoc = {
       'Nous faisons appel à des prestataires qui traitent des données pour notre compte :',
       [
         'Stripe (paiements par carte) et CinetPay (paiements Mobile Money) ;',
-        'Z.ai : les questions posées à l’assistant MatchWise AI lui sont transmises avec les données du match, sans votre nom ni votre email. Nous ne conservons pas le contenu de ces conversations, seulement le nombre de messages du jour ;',
+        'Z.ai : les questions posées à l’assistant OnzScore AI lui sont transmises avec les données du match, sans votre nom ni votre email. Nous ne conservons pas le contenu de ces conversations, seulement le nombre de messages du jour ;',
         'Amazon Web Services (envoi des emails) et notre hébergeur ;',
         'les services de notification de votre navigateur (Google, Apple, Mozilla) si vous activez les notifications.',
       ],
@@ -43,7 +43,7 @@ const fr: LegalDoc = {
       `Vous pouvez accéder à vos données, les corriger, demander leur suppression ou vous opposer à un traitement en écrivant à ${CONTACT_EMAIL}. Vous pouvez aussi supprimer votre compte directement depuis votre profil.`,
       'Si vous résidez en Côte d’Ivoire, vous bénéficiez des droits prévus par la loi n° 2013-450 du 19 juin 2013 relative à la protection des données à caractère personnel et pouvez saisir l’ARTCI.',
     ] },
-    { title: 'Mineurs', body: ['MatchWise est réservé aux personnes de 18 ans ou plus. Nous supprimons tout compte dont nous apprenons qu’il appartient à un mineur.'] },
+    { title: 'Mineurs', body: ['OnzScore est réservé aux personnes de 18 ans ou plus. Nous supprimons tout compte dont nous apprenons qu’il appartient à un mineur.'] },
     { title: 'Sécurité', body: ['Les communications sont chiffrées (HTTPS), les mots de passe sont stockés sous forme chiffrée irréversible et l’accès aux données est limité aux services qui en ont besoin.'] },
     { title: 'Modifications', body: ['Nous pouvons mettre à jour cette politique ; la date en haut de la page indique la dernière version.'] },
   ],
@@ -51,7 +51,7 @@ const fr: LegalDoc = {
 
 const en: LegalDoc = {
   title: 'Privacy Policy',
-  intro: `This policy explains what data MatchWise (${COMPANY_NAME}) collects, why, who it is shared with and what your rights are.`,
+  intro: `This policy explains what data OnzScore (${COMPANY_NAME}) collects, why, who it is shared with and what your rights are.`,
   sections: [
     { title: 'Data we collect', body: [[
       'Account: username, email address, password (stored only as an irreversible hash), the date you confirmed your age.',
@@ -71,7 +71,7 @@ const en: LegalDoc = {
       'We use providers that process data on our behalf:',
       [
         'Stripe (card payments) and CinetPay (Mobile Money payments);',
-        'Z.ai: questions asked to the MatchWise AI assistant are sent to it with the match data, without your name or email. We do not keep the content of these conversations, only the number of messages that day;',
+        'Z.ai: questions asked to the OnzScore AI assistant are sent to it with the match data, without your name or email. We do not keep the content of these conversations, only the number of messages that day;',
         'Amazon Web Services (sending emails) and our hosting provider;',
         'your browser’s notification services (Google, Apple, Mozilla) if you turn notifications on.',
       ],
@@ -87,7 +87,7 @@ const en: LegalDoc = {
       `You can access, correct or ask us to delete your data, or object to its use, by writing to ${CONTACT_EMAIL}. You can also delete your account directly from your profile.`,
       'Residents of Côte d’Ivoire have the rights set out in Law No. 2013-450 of 19 June 2013 on the protection of personal data and may contact the ARTCI.',
     ] },
-    { title: 'Minors', body: ['MatchWise is for people aged 18 or over. We delete any account we learn belongs to a minor.'] },
+    { title: 'Minors', body: ['OnzScore is for people aged 18 or over. We delete any account we learn belongs to a minor.'] },
     { title: 'Security', body: ['Connections are encrypted (HTTPS), passwords are stored as irreversible hashes, and access to data is limited to the services that need it.'] },
     { title: 'Changes', body: ['We may update this policy; the date at the top shows the latest version.'] },
   ],

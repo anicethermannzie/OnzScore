@@ -61,7 +61,7 @@ CACHE_KEY = "track-record:summary"
 CACHE_TTL = 300
 
 METHODOLOGY = (
-    "Every match-result (1X2) prediction Matchwise shows before kick-off is saved "
+    "Every match-result (1X2) prediction OnzScore shows before kick-off is saved "
     "with its probabilities and locked when the match starts. After the final "
     "whistle it is graded against the 90-minute score. Cancelled or abandoned "
     "matches are voided, never removed. Accuracy is correct picks divided by "

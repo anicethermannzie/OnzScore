@@ -33,7 +33,7 @@ export function ReferralCard() {
     catch { /* clipboard blocked: the link stays visible to copy by hand */ }
   };
   const share = async () => {
-    try { await navigator.share({ title: 'MatchWise', text: message }); } catch { /* cancelled */ }
+    try { await navigator.share({ title: 'OnzScore', text: message }); } catch { /* cancelled */ }
   };
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 

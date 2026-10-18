@@ -50,7 +50,7 @@ export function LockedMarkets({ shownMarketIds = [] }: { shownMarketIds?: string
         </div>
         <span className="rounded-full bg-vip/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-vip">VIP</span>
       </div>
-      <p className="mt-1 text-xs text-white/50">{t('MatchWise also analysed these {n} markets for this match. With VIP you see the model’s view on each one — its favourite and its probability — and the coupon advice uses them too.', { n: locked.length })}</p>
+      <p className="mt-1 text-xs text-white/50">{t('OnzScore also analysed these {n} markets for this match. With VIP you see the model’s view on each one — its favourite and its probability — and the coupon advice uses them too.', { n: locked.length })}</p>
       {!freePick && <p className="mt-2 text-xs text-white/60">{t('Every day, the free pick also shows both teams score and total goals.')} <Link href="/" className="font-semibold text-vip hover:underline">{t('See today’s free pick')}</Link></p>}
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {locked.map((name) => (

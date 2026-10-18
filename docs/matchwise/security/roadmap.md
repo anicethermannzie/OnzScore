@@ -1,4 +1,4 @@
-# MatchWise prioritized security roadmap
+# OnzScore prioritized security roadmap
 
 **Snapshot:** 2026-10-12. This roadmap is **PLANNED** work derived from inspected implementation and evidence gaps, not an authorization to change code or production. Current controls are listed in the [control register](control-register.md); provenance is in the [evidence register](../evidence-register.md).
 

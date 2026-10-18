@@ -5,7 +5,7 @@ export interface CompetitionEntry { id: number; name: string; country: string; f
 const logo = (id: number) => `https://media.api-sports.io/football/leagues/${id}.png`;
 export const competitionLogo = logo;
 
-/** Shown first everywhere: the competition MatchWise users follow most. */
+/** Shown first everywhere: the competition OnzScore users follow most. */
 export const FEATURED_COMPETITION: CompetitionEntry = { id: 2, name: 'UEFA Champions League', country: 'Europe', flag: '🏆' };
 
 // Mirrors backend/match-service/src/config/leagues.js (the competitions the

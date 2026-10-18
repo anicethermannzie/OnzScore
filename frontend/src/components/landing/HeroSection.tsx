@@ -97,7 +97,7 @@ export function HeroSection() {
             </h1>
 
             <p className="text-[15px] text-muted-foreground max-w-md leading-relaxed">
-              MatchWise turns every fixture into a probability board: model
+              OnzScore turns every fixture into a probability board: model
               probabilities, model-implied price, and the gap between them — updated as the day moves.
             </p>
 

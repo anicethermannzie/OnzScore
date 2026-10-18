@@ -1,4 +1,4 @@
-# MatchWise Git-supported development timeline
+# OnzScore Git-supported development timeline
 
 **Snapshot:** 2026-10-12; branch `feature/backend-compose-network-hardening`; baseline `e88bb5c93b4a11911ba9beecb9067089e72eecc3`.
 
@@ -18,7 +18,7 @@
 | 2026-09-01 | `d79ba27` market-terminal redesign; `b5e71d6` master-system polish; `a2530a1` component polish; `aedf91c` remaining master backlog | Semantic tokens and typography consolidation. Lesson: keep active components and design rules synchronized. |
 | 2026-09-05 to 2026-09-09 | `5617c13` cookie-session rotation/revocation; `2da2654` backend dependency repairs; `41b0310` Next 16/React 19 upgrade; `cdffa24` internal authentication; `afb3315` HTTPS/Session Manager infrastructure | Identity, dependency and ingress changes. Lesson: verify compatibility and environment configuration independently of source changes. |
 | 2026-09-14 | `0d1c012` readiness audit; `8095fd5` migrations/entitlements; `cbe9fd7` server entitlement/data corrections; `5d8dbcf` frontend data corrections; `41bdfc6` and `abd4fbd` Stripe backend/frontend | Truthful error/data behavior and billing. Lesson: access policy and data provenance are product requirements, not merely presentation decisions. |
-| 2026-09-21 to 2026-10-04 | `2b9559d` match insights; `146d4ae` quota controls; `e8c0f96` rebrand; `288e108` brand/hero changes; `6a02fbf` reset/deletion; `a560411` landing accessibility/CTA corrections | MatchWise naming and experience evolution. Lesson: preserve stable technical identifiers while changing product identity. |
+| 2026-09-21 to 2026-10-04 | `2b9559d` match insights; `146d4ae` quota controls; `e8c0f96` rebrand; `288e108` brand/hero changes; `6a02fbf` reset/deletion; `a560411` landing accessibility/CTA corrections | OnzScore naming and experience evolution. Lesson: preserve stable technical identifiers while changing product identity. |
 | 2026-10-06 | `088aed3` ticket odds calibration; `8ebbcc9` market-family diversity; `3466e05` correct model-derived price labeling | Prediction/ticket presentation corrections. Lesson: distinguish measured bookmaker prices, model-implied prices and illustrative examples. |
 | 2026-10-11 | `b39ab8578e8d2db1ce826b29b91fa5513f30f870` H1; `e041bca4b1222f9267cd6b6024359edf7bbcd825` alternate HTTP previews | Authoritative session checks, bounded recovery/workloads and Free/VIP shaping. Lesson: exercise revocation, stale in-flight results and nested premium disclosure. |
 | 2026-10-12 | `a923101` realtime entitlements/payment grace; `1ef19fc` authoritative HTTP plans; `9721965` Compose host-port hardening | Billing ordering/provenance and server-authoritative access. Lesson: document transaction boundaries, migration order and safe rollback. |

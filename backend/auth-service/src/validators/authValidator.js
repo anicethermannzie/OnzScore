@@ -27,12 +27,12 @@ const registerSchema = Joi.object({
     'any.required': 'Email is required',
   }),
   password: passwordRule,
-  // MatchWise analyses betting markets, so it is 18+ only. The client sends
+  // OnzScore analyses betting markets, so it is 18+ only. The client sends
   // true only after the user ticks the age box; anything else is refused.
   ageConfirmed: Joi.boolean().valid(true).required().messages({
-    'any.only': 'You must be 18 or older to use MatchWise.',
-    'any.required': 'You must be 18 or older to use MatchWise.',
-    'boolean.base': 'You must be 18 or older to use MatchWise.',
+    'any.only': 'You must be 18 or older to use OnzScore.',
+    'any.required': 'You must be 18 or older to use OnzScore.',
+    'boolean.base': 'You must be 18 or older to use OnzScore.',
   }),
   // Optional referral code from an invite link. Unknown codes are ignored by
   // the controller rather than blocking the signup.

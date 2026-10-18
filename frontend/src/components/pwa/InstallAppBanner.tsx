@@ -25,7 +25,7 @@ function useInstallMode(): InstallMode {
 }
 
 /**
- * "Install the MatchWise app": one tap on Android/Chrome (the browser's own
+ * "Install the OnzScore app": one tap on Android/Chrome (the browser's own
  * install dialog), the three Safari steps on iPhone, and — inside WhatsApp,
  * TikTok, Facebook… where installing is impossible — a way out to Chrome
  * (Android) or Safari (iPhone). Hidden once installed,
@@ -75,7 +75,7 @@ export function InstallAppBanner({ className }: { className?: string }) {
       <div className={cn('flex items-center gap-3 rounded-xl border border-primary/30 bg-card p-3 md:p-4', className)}>
         <Image src="/icons/icon-192.png" alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-lg" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">{t('Install the MatchWise app')}</p>
+          <p className="text-sm font-semibold">{t('Install the OnzScore app')}</p>
           <p className="text-xs text-muted-foreground">
             {inapp
               ? (android ? t('Open this page in Chrome to install it on your phone.') : t('Open this page in Safari to install it on your iPhone.'))
@@ -95,7 +95,7 @@ export function InstallAppBanner({ className }: { className?: string }) {
 
       <Sheet open={iosOpen} onOpenChange={setIosOpen}>
         <SheetContent side="bottom" className="rounded-t-2xl pb-10">
-          <SheetTitle>{t('Install MatchWise on your iPhone')}</SheetTitle>
+          <SheetTitle>{t('Install OnzScore on your iPhone')}</SheetTitle>
           <SheetDescription>{t('Three taps, in Safari. The app then opens full screen from your home screen.')}</SheetDescription>
           <ol className="mt-2 space-y-4 text-sm">
             <li className="flex items-start gap-3">
@@ -117,7 +117,7 @@ export function InstallAppBanner({ className }: { className?: string }) {
 
       <Sheet open={inappOpen} onOpenChange={setInappOpen}>
         <SheetContent side="bottom" className="rounded-t-2xl pb-10">
-          <SheetTitle>{t('Open MatchWise in Safari')}</SheetTitle>
+          <SheetTitle>{t('Open OnzScore in Safari')}</SheetTitle>
           <SheetDescription>{t('You are in the browser of another app (WhatsApp, TikTok, Facebook…). It cannot install apps, Safari can.')}</SheetDescription>
           <ol className="mt-2 space-y-4 text-sm">
             <li className="flex items-start gap-3">

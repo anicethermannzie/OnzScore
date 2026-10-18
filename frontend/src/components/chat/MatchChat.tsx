@@ -21,12 +21,12 @@ const MAX_CHARS = 1000;
 function apiError(err: unknown): string {
   const res = (err as { response?: { status?: number; data?: { detail?: unknown } } })?.response;
   if (typeof res?.data?.detail === 'string') return res.data.detail;
-  if (res?.status === 401) return tk('Sign in to chat with MatchWise AI.');
-  return tk('MatchWise AI is not available right now.');
+  if (res?.status === 401) return tk('Sign in to chat with OnzScore AI.');
+  return tk('OnzScore AI is not available right now.');
 }
 
 /**
- * "Ask MatchWise AI" about one match. The backend grounds the assistant on
+ * "Ask OnzScore AI" about one match. The backend grounds the assistant on
  * this match's prediction, limited to what the user's plan includes, and caps
  * messages per day. Render with key={fixtureId} so another match starts a new
  * conversation.
@@ -72,7 +72,7 @@ export function MatchChat({ fixtureId, homeTeam, awayTeam }: { fixtureId: number
     <section className="rounded-2xl border border-white/10 bg-[#0b1714] p-5 lg:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('Ask MatchWise AI')}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('Ask OnzScore AI')}</p>
           <h2 className="mt-2 text-xl font-semibold">{t('{home} vs {away}', { home: homeTeam, away: awayTeam })}</h2>
           <p className="mt-1 text-sm text-white/45">{t('Answers use this match’s model data only. They can be wrong, and probabilities are estimates, not guarantees.')}</p>
         </div>
@@ -85,7 +85,7 @@ export function MatchChat({ fixtureId, homeTeam, awayTeam }: { fixtureId: number
 
       {!isAuthenticated ? (
         <p className="mt-5 text-sm text-white/60">
-          <Link href="/login" className="text-[#00d084] hover:underline">{t('Sign in')}</Link> {t('to ask MatchWise AI about this match.')}
+          <Link href="/login" className="text-[#00d084] hover:underline">{t('Sign in')}</Link> {t('to ask OnzScore AI about this match.')}
         </p>
       ) : (
         <>
@@ -106,12 +106,12 @@ export function MatchChat({ fixtureId, homeTeam, awayTeam }: { fixtureId: number
                   {turn.role === 'user' ? <User className="h-3.5 w-3.5" /> : <Bot className="h-3.5 w-3.5" />}
                 </span>
                 <p className={cn('max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-2.5 text-sm leading-relaxed', turn.role === 'user' ? 'bg-white/10 text-white' : 'bg-[#07100e] text-white/85')}>
-                  <span className="sr-only">{turn.role === 'user' ? t('You') : 'MatchWise AI'}: </span>{turn.content}
+                  <span className="sr-only">{turn.role === 'user' ? t('You') : 'OnzScore AI'}: </span>{turn.content}
                 </p>
               </div>
             ))}
             {sending && (
-              <p className="flex items-center gap-2 text-sm text-white/50"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {t('MatchWise AI is thinking…')}</p>
+              <p className="flex items-center gap-2 text-sm text-white/50"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {t('OnzScore AI is thinking…')}</p>
             )}
             <div ref={endRef} />
           </div>

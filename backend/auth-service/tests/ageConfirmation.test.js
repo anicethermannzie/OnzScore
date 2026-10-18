@@ -29,6 +29,6 @@ describe('register age confirmation', () => {
     const { passed, res } = run(body);
     expect(passed).toBe(false);
     expect(res.statusCode).toBe(400);
-    expect(res.payload.details).toContain('You must be 18 or older to use MatchWise.');
+    expect(res.payload.details).toContain('You must be 18 or older to use OnzScore.');
   });
 });

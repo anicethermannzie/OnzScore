@@ -189,14 +189,14 @@ export const useBetSlipStore = create<BetSlipState>((set, get) => ({
       .map((s, index) => `#${index + 1} ${s.matchName} — ${s.market} (${s.selection}) — market odds ${s.odds.toFixed(2)}`)
       .join('\n');
 
-    return `🎯 Matchwise Custom Combo
+    return `🎯 OnzScore Custom Combo
 ---
 ${legsText}
 ---
 Combined market odds: ${combinedOdds.toFixed(2)}
 Confidence level: ${riskMeta[riskLevel]}
 
-Built with Matchwise 🎯`;
+Built with OnzScore 🎯`;
   },
 
   saveTicketToHistory: async () => {

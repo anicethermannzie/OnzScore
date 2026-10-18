@@ -1,4 +1,4 @@
-# MatchWise design governance
+# OnzScore design governance
 
 **Snapshot:** 2026-10-12; repository baseline `e88bb5c93b4a11911ba9beecb9067089e72eecc3`.
 
@@ -6,7 +6,7 @@
 
 The owner explicitly approved the following policy in the Documentation Phase 2A task:
 
-- [frontend/design-system/MASTER.md](../../../frontend/design-system/MASTER.md) is the **PRIMARY design authority** for MatchWise.
+- [frontend/design-system/MASTER.md](../../../frontend/design-system/MASTER.md) is the **PRIMARY design authority** for OnzScore.
 - The authenticated application follows its dark terminal-style system: semantic tokens, typography, data visualization and consistent components.
 - Marketing pages may use controlled cinematic effects: approved imagery, subtle gradients, image masking and restrained blur. These are marketing exceptions, not authorization for arbitrary effects in the authenticated application.
 - [DESIGN.md](../../../DESIGN.md) and earlier design directions remain historical references. They must not be deleted, overwritten or treated as competing current authorities.

@@ -22,7 +22,7 @@ export function DiscoverSection() {
         <div className="max-w-2xl mb-12 space-y-2">
           <p className="section-title">Overview</p>
           <h2 className="font-mono text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-            Discover MatchWise
+            Discover OnzScore
           </h2>
           <p className="text-sm text-muted-foreground">
             AI-powered football predictions, built by ZahTech LLC.

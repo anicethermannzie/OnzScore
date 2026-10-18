@@ -92,7 +92,7 @@ export function Footer() {
         <div className="border-t border-border pt-8 space-y-6">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             {whatsappLink() ? (
-              <a href={whatsappLink(t('Hello MatchWise, I need help with:'))!} target="_blank" rel="noopener noreferrer"
+              <a href={whatsappLink(t('Hello OnzScore, I need help with:'))!} target="_blank" rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-sm border border-border px-3 py-1.5 text-xs text-foreground/80 hover:border-[#25D366] hover:text-foreground transition-colors">
                 <MessageCircle className="h-3.5 w-3.5 text-[#25D366]" aria-hidden="true" /> {t('WhatsApp support')}
               </a>
@@ -107,7 +107,7 @@ export function Footer() {
 
           <div className="rounded-lg border border-border bg-card p-4 text-[11px] leading-relaxed text-muted-foreground/70">
             <span className="label block mb-1">{t('Disclaimer')} · 18+</span>
-            {t('MatchWise is a statistical analysis tool built by ZahTech LLC. It does not accept bets or process wagers. No prediction is guaranteed.')}{' '}
+            {t('OnzScore is a statistical analysis tool built by ZahTech LLC. It does not accept bets or process wagers. No prediction is guaranteed.')}{' '}
             <a href="/responsible-gaming" className="underline hover:text-foreground">{t('Play responsibly')}</a>
           </div>
         </div>

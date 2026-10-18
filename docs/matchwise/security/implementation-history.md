@@ -1,4 +1,4 @@
-# MatchWise development and security implementation history
+# OnzScore development and security implementation history
 
 **Snapshot:** 2026-10-12, HEAD `9721965c852a7b6c2421445b4cd4dd13718b1bb9`.
 

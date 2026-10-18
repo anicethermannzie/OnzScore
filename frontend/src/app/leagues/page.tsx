@@ -20,7 +20,7 @@ function Row({ c }: { c: CompetitionEntry }) {
   );
 }
 
-/** Every competition MatchWise covers: tables and knockout brackets. */
+/** Every competition OnzScore covers: tables and knockout brackets. */
 export default function CompetitionsPage() {
   const { t } = useLocale();
   return (

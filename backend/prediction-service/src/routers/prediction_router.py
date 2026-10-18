@@ -9,7 +9,7 @@ Routes:
   GET /predictions/free-pick/today            — today's free pick: one match fully unlocked for everyone
   GET/PUT/DELETE /predictions/my-picks[/{id}] — a signed-in user's own picks, graded (auth required)
   GET/POST/DELETE /predictions/my-coupons[/{id}] — a signed-in user's own coupons, graded (auth required)
-  POST /predictions/{fixture_id}/chat          — Ask MatchWise AI about one match (auth required)
+  POST /predictions/{fixture_id}/chat          — Ask OnzScore AI about one match (auth required)
   GET /predictions/league/{league_id}         — predictions for a league's upcoming fixtures
   GET /predictions/smart-picks/today          — auto-selected best matches of the day
   GET /predictions/smart-picks/date/{date}    — auto-selected best matches for a date
@@ -296,20 +296,20 @@ class ChatResponse(BaseModel):
     limit: int
 
 
-@router.post("/{fixture_id}/chat", response_model=ChatResponse, summary="Ask MatchWise AI about this match")
+@router.post("/{fixture_id}/chat", response_model=ChatResponse, summary="Ask OnzScore AI about this match")
 async def chat_about_match(
     body: ChatRequest,
     fixture_id: int = Path(..., gt=0),
     viewer: Viewer = Depends(viewer_for_fixture),
 ):
     if not viewer.authenticated or viewer.user_id is None:
-        raise HTTPException(status_code=401, detail="Sign in to chat with MatchWise AI.")
+        raise HTTPException(status_code=401, detail="Sign in to chat with OnzScore AI.")
     try:
         history = match_chat.clean_history([m.model_dump() for m in body.messages])
     except ValueError:
         raise HTTPException(status_code=422, detail="The last message must be a question.")
     if not match_chat.settings.llm_api_key:
-        raise HTTPException(status_code=503, detail="MatchWise AI is not available right now.")
+        raise HTTPException(status_code=503, detail="OnzScore AI is not available right now.")
     try:
         prediction = await predict_fixture_with_markets(fixture_id)
     except MatchServiceError:
@@ -326,9 +326,9 @@ async def chat_about_match(
             [{"role": "system", "content": match_chat.system_prompt(entitled, body.locale)}, *history]
         )
     except match_chat.ChatLimitReached:
-        raise HTTPException(status_code=429, detail="You have used today's MatchWise AI messages. Come back tomorrow.")
+        raise HTTPException(status_code=429, detail="You have used today's OnzScore AI messages. Come back tomorrow.")
     except match_chat.ChatUnavailable:
-        raise HTTPException(status_code=503, detail="MatchWise AI is not available right now.")
+        raise HTTPException(status_code=503, detail="OnzScore AI is not available right now.")
     return ChatResponse(reply=reply, remaining=remaining, limit=limit)
 
 
