@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildMarkets } from './markets';
+import { buildMarkets, marketKeyFor, modelPicks, mostLikely, selectionInsight } from './markets';
 import { toH2HMatches, toMatchOdds } from './matchDetail';
 import type { ApiFixture, PredictionMarkets } from '@/types';
 
@@ -104,7 +104,19 @@ describe('buildMarkets', () => {
     const markets: PredictionMarkets = { '1x2': { home_win: 0.5, draw: 0.3, away_win: 0.2 } };
     const [result] = buildMarkets(markets, HOME, AWAY);
 
-    expect(result.options.map((o) => o.name)).toEqual([HOME, 'Tie', AWAY]);
+    expect(result.options.map((o) => o.name)).toEqual([HOME, 'Draw', AWAY]);
+  });
+
+  it('gives every gradable option the key prediction-service grades it with', () => {
+    const markets: PredictionMarkets = {
+      '1x2': { home_win: 0.5, draw: 0.3, away_win: 0.2 },
+      over_under: { over_1_5: 0.7, under_1_5: 0.3, over_2_5: 0.5, under_2_5: 0.5, over_3_5: 0.3, under_3_5: 0.7 },
+    } as PredictionMarkets;
+    const built = buildMarkets(markets, HOME, AWAY);
+
+    expect(built[0].options.map((o) => o.key)).toEqual(['home_win', 'draw', 'away_win']);
+    expect(marketKeyFor(built, 'Total Goals', 'Over 2.5')).toBe('over_2_5');
+    expect(marketKeyFor(built, 'Total Goals', 'Nope')).toBeUndefined();
   });
 });
 
@@ -175,5 +187,34 @@ describe('toMatchOdds', () => {
     expect(toMatchOdds(undefined)).toBeNull();
     expect(toMatchOdds([])).toBeNull();
     expect(toMatchOdds([{ bookmakers: [] }])).toBeNull();
+  });
+});
+
+// ── Model view and coupon advice ─────────────────────────────────────────────
+
+describe('model picks', () => {
+  const markets = buildMarkets({
+    '1x2': { home_win: 0.5, draw: 0.3, away_win: 0.2 },
+    over_under: { over_1_5: 0.8, under_1_5: 0.2, over_2_5: 0.45, under_2_5: 0.55, over_3_5: 0.25, under_3_5: 0.75 },
+    clean_sheet: { home_clean_sheet: 0.3, away_clean_sheet: 0.4 },
+  } as PredictionMarkets, 'Home', 'Away');
+  const byId = (id: string) => markets.find((m) => m.id === id)!;
+
+  it('marks the favourite inside each group of options that exclude each other', () => {
+    expect(Array.from(modelPicks(byId('total_goals_match'))).sort()).toEqual(['Over 1.5', 'Under 2.5', 'Under 3.5']);
+    expect(Array.from(modelPicks(byId('clean_sheet'))).sort()).toEqual(['Away No', 'Home No']);
+    expect(Array.from(modelPicks(byId('match_result_1x2')))).toEqual(['Home']);
+  });
+
+  it('headlines the most likely option', () => {
+    expect(mostLikely(byId('total_goals_match')).name).toBe('Over 1.5');
+  });
+
+  it('tells the advisor when the same group has a more likely option', () => {
+    const over = selectionInsight(markets, 'Total Goals', 'Over 2.5');
+    expect(over.marketKey).toBe('over_2_5');
+    expect(over.probability).toBe(0.45);
+    expect(over.better).toMatchObject({ name: 'Under 2.5', probability: 0.55, key: 'under_2_5' });
+    expect(selectionInsight(markets, 'Total Goals', 'Over 1.5').better).toBeUndefined();
   });
 });

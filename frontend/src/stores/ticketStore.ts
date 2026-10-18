@@ -34,6 +34,8 @@ interface TicketState {
   plan:          'free' | 'vip';
   /** True when tiers or legs were withheld because of that plan. */
   limited:       boolean;
+  /** Tiers that exist today but are VIP-only for this viewer. */
+  lockedTiers:   TicketTierKey[];
 
   fetchTodayTickets: ()                        => Promise<void>;
   filterByTier:      (tier: TicketTierKey | 'all') => void;
@@ -54,6 +56,7 @@ const INITIAL_STATE = {
   savedTicketIds: [] as string[],
   plan:           'free' as 'free' | 'vip',
   limited:        false,
+  lockedTiers:    [] as TicketTierKey[],
 };
 
 export const useTicketStore = create<TicketState>()((set, get) => ({
@@ -73,12 +76,14 @@ export const useTicketStore = create<TicketState>()((set, get) => ({
         tickets,
         plan: data?.plan ?? 'free',
         limited: Boolean(data?.limited),
+        lockedTiers: Array.isArray(data?.locked_tiers) ? data.locked_tiers : [],
         error: null,
       });
     } catch (err) {
       logger.error('Failed to load tickets', err);
       set({
         tickets: [],
+        lockedTiers: [],
         error: userMessage(err, tk("We couldn't load today's picks. Please try again shortly.")),
       });
     } finally {

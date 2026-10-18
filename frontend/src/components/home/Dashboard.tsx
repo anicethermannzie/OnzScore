@@ -18,6 +18,8 @@ import { FreePickCard } from '@/components/freepick/FreePickCard';
 import { TrackRecordStrip } from '@/components/landing/TrackRecordStrip';
 import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { CouponResults } from '@/components/tickets/CouponResults';
+import { BudgetReminder } from '@/components/wellbeing/BudgetReminder';
+import { CalmGate } from '@/components/wellbeing/CalmGate';
 
 import type { ApiFixture, Prediction } from '@/types';
 import { tk } from '@/i18n/translate';
@@ -286,9 +288,14 @@ export function Dashboard() {
   return (
     <div className="px-4 md:px-6 py-6 max-w-7xl mx-auto space-y-10">
       <InstallAppBanner className="-mb-4" />
-      <FreePickCard />
-
-      <TicketSummarySection />
+      <BudgetReminder />
+      {/* Mode calme hides what invites a bet: the free pick and the coupons. */}
+      <CalmGate>
+        <div className="space-y-10">
+          <FreePickCard />
+          <TicketSummarySection />
+        </div>
+      </CalmGate>
 
       <CouponResults days={3} compact />
 

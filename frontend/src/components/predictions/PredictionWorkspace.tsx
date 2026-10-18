@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useGoBack } from '@/lib/navigation';
-import { ArrowLeft, BarChart3, Check, Clock3, Copy, ExternalLink, Lock, MessageCircle, Share2, Sparkles, Trophy, Users } from 'lucide-react';
+import { ArrowLeft, BarChart3, Check, Clock3, Copy, BadgeCheck, ExternalLink, Lock, MessageCircle, Share2, Sparkles, Trophy } from 'lucide-react';
 import { cn, formatMatchDate, formatTime, isMatchFinished, isMatchLive } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { PredictionChart } from '@/components/predictions/PredictionChart';
@@ -20,7 +20,7 @@ import { AiInsightsPanel } from '@/components/match/AiInsightsPanel';
 import { EmptyState, ErrorState } from '@/components/common/StateMessage';
 import { LiveBadge } from '@/components/matches/LiveBadge';
 import type { ApiFixture, H2HMatch, MatchOdds, Prediction } from '@/types';
-import type { Market } from '@/lib/markets';
+import { modelPicks, mostLikely, type Market } from '@/lib/markets';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { useMarketLabel } from '@/i18n/marketLabels';
 import { FreePickBanner } from '@/components/freepick/FreePickCard';
@@ -29,6 +29,9 @@ import { MatchChat } from '@/components/chat/MatchChat';
 import { WinsInWords } from '@/components/common/PlainOdds';
 import { WhyThisPick } from '@/components/predictions/WhyThisPick';
 import { tk } from '@/i18n/translate';
+import { LockedMarkets } from '@/components/predictions/LockedMarkets';
+import { MatchLineups } from '@/components/match/MatchLineups';
+import { CalmGate } from '@/components/wellbeing/CalmGate';
 
 type Tab = 'overview' | 'live' | 'insights' | 'chat' | 'lineups';
 
@@ -36,6 +39,8 @@ interface Props {
   fixture: ApiFixture;
   prediction: Prediction | null;
   markets: Market[];
+  /** True when the server withheld the VIP-only markets for this viewer. */
+  marketsLocked?: boolean;
   h2h: H2HMatch[];
   odds: MatchOdds | null;
   fixtureId: number;
@@ -58,7 +63,7 @@ const marketGroups = [
   { id: 'All', label: tk('Additional signals'), hint: tk('Clean sheet, comeback and lead data') },
 ] as const;
 
-export function PredictionWorkspace({ fixture, prediction, markets, h2h, odds, fixtureId, copied, decimalMode, tab, onShare, onDecimalMode, onTab, isSelected, onSelect }: Props) {
+export function PredictionWorkspace({ fixture, prediction, markets, marketsLocked = false, h2h, odds, fixtureId, copied, decimalMode, tab, onShare, onDecimalMode, onTab, isSelected, onSelect }: Props) {
   const goBack = useGoBack('/matches');
   const { t, dateLocale, intlLocale } = useLocale();
   const ml = useMarketLabel();
@@ -128,19 +133,19 @@ export function PredictionWorkspace({ fixture, prediction, markets, h2h, odds, f
 
             {prediction && <section className="rounded-2xl border border-white/10 bg-[#0b1714] p-5 lg:p-7"><div className="mb-5"><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('Why MatchWise thinks this')}</p><h2 className="mt-2 text-xl font-semibold">{t('Supporting evidence')}</h2></div><AlgorithmBreakdown prediction={prediction} /></section>}
 
-            <section className="rounded-2xl border border-white/10 bg-[#0b1714] p-5 lg:p-7"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('Model intelligence')}</p><h2 className="mt-2 text-xl font-semibold">{t('Model fair-value prices')}</h2><p className="mt-1 text-sm text-white/45">{t("Estimated from the prediction model's own probabilities, not live bookmaker odds. Only markets with enough data are shown.")}</p></div><div className="flex rounded-lg border border-white/10 p-1 text-xs"><button onClick={() => onDecimalMode(false)} className={cn('rounded-md px-3 py-1.5', !decimalMode ? 'bg-[#00d084] text-[#03100b]' : 'text-white/50')}>{t('American')}</button><button onClick={() => onDecimalMode(true)} className={cn('rounded-md px-3 py-1.5', decimalMode ? 'bg-[#00d084] text-[#03100b]' : 'text-white/50')}>{t('Decimal')}</button></div></div>{grouped.length > 0 && <div className="mt-6 space-y-3">{grouped.map((group) => <div key={group.id}><div className="mb-2 flex items-center justify-between"><div><h3 className="text-sm font-semibold">{t(group.label)}</h3><p className="text-xs text-white/40">{t(group.hint)}</p></div><span className="font-mono text-[10px] text-white/30">{t(group.markets.length === 1 ? '{n} market' : '{n} markets', { n: group.markets.length })}</span></div>{group.markets.map((market) => <MarketAccordion key={market.id} title={ml(market.name)} sgpBadge={market.sgpBadge}><div className="grid gap-2 sm:grid-cols-2">{market.options.map((option) => <button key={option.name} onClick={() => onSelect(market.name, option.name, option.decimalOdds)} className={cn('flex items-center justify-between rounded-lg border px-3 py-3 text-left transition active:scale-[.99]', isSelected(market.name, option.name) ? 'border-[#00d084] bg-[#00d084]/10' : 'border-white/10 bg-white/[0.03] hover:border-[#00d084]/50')}><span className="min-w-0 truncate text-sm">{ml(option.name)}</span><span className="ml-3 shrink-0 font-mono text-sm text-[#00d084]">{decimalMode ? option.decimalOdds.toFixed(2) : option.odds}</span></button>)}</div></MarketAccordion>)}</div>)}</div>} {grouped.length === 0 && <div className="mt-6"><EmptyState icon={BarChart3} title={t('No markets available')} description={t('Markets appear when the model has enough verified data for both teams.')} /></div>}</section>
+            <CalmGate compact><section className="rounded-2xl border border-white/10 bg-[#0b1714] p-5 lg:p-7"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('Model intelligence')}</p><h2 className="mt-2 text-xl font-semibold">{t('Model fair-value prices')}</h2><p className="mt-1 text-sm text-white/45">{t("Estimated from the prediction model's own probabilities, not live bookmaker odds. Only markets with enough data are shown.")}</p></div><div className="flex rounded-lg border border-white/10 p-1 text-xs"><button onClick={() => onDecimalMode(false)} className={cn('rounded-md px-3 py-1.5', !decimalMode ? 'bg-[#00d084] text-[#03100b]' : 'text-white/50')}>{t('American')}</button><button onClick={() => onDecimalMode(true)} className={cn('rounded-md px-3 py-1.5', decimalMode ? 'bg-[#00d084] text-[#03100b]' : 'text-white/50')}>{t('Decimal')}</button></div></div>{grouped.length > 0 && <div className="mt-6 space-y-3">{grouped.map((group) => <div key={group.id}><div className="mb-2 flex items-center justify-between"><div><h3 className="text-sm font-semibold">{t(group.label)}</h3><p className="text-xs text-white/40">{t(group.hint)}</p></div><span className="font-mono text-[10px] text-white/30">{t(group.markets.length === 1 ? '{n} market' : '{n} markets', { n: group.markets.length })}</span></div>{group.markets.map((market) => { const picks = modelPicks(market); const top = mostLikely(market); return <MarketAccordion key={market.id} title={ml(market.name)} sgpBadge={market.sgpBadge} summary={t('Model: {pick} · {pct}%', { pick: ml(top.name), pct: Math.round(top.probability * 100) })}><p className="mb-3 text-xs text-white/45">{t('The % is the model’s probability for each option. “Model pick” marks its favourite.')}</p><div className="grid gap-2 sm:grid-cols-2">{market.options.map((option) => { const rec = picks.has(option.name); return <button key={option.name} onClick={() => onSelect(market.name, option.name, option.decimalOdds)} className={cn('flex items-center justify-between gap-2 rounded-lg border px-3 py-3 text-left transition active:scale-[.99]', isSelected(market.name, option.name) ? 'border-[#00d084] bg-[#00d084]/10' : rec ? 'border-[#00d084]/40 bg-[#00d084]/[0.04] hover:border-[#00d084]/70' : 'border-white/10 bg-white/[0.03] hover:border-[#00d084]/50')}><span className="min-w-0"><span className="block truncate text-sm">{ml(option.name)}</span>{rec && <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-[#00d084]"><BadgeCheck className="h-3 w-3" aria-hidden="true" />{t('Model pick')}</span>}</span><span className="flex shrink-0 items-center gap-2"><span className="font-mono text-xs text-white/50">{Math.round(option.probability * 100)}%</span><span className="font-mono text-sm text-[#00d084]">{decimalMode ? option.decimalOdds.toFixed(2) : option.odds}</span></span></button>; })}</div></MarketAccordion>; })}</div>)}</div>} {grouped.length === 0 && <div className="mt-6"><EmptyState icon={BarChart3} title={t('No markets available')} description={t('Markets appear when the model has enough verified data for both teams.')} /></div>}{marketsLocked && <LockedMarkets shownMarketIds={markets.map((market) => market.id)} />}</section></CalmGate>
           </div>
           <aside className="space-y-6 xl:sticky xl:top-24 xl:self-start">
             {h2h.length > 0 && <section className="rounded-2xl border border-white/10 bg-[#0b1714] p-5"><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('Evidence')}</p><h2 className="mt-2 text-lg font-semibold">{t('Head to head')}</h2><div className="mt-4"><H2HDisplay homeTeam={fixture.teams.home.name} awayTeam={fixture.teams.away.name} h2h={h2h} /></div></section>}
             {odds && prediction && <section className="rounded-2xl border border-white/10 bg-[#0b1714] p-5"><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('Context')}</p><h2 className="mt-2 text-lg font-semibold">{t('Bookmaker comparison')}</h2><p className="mt-1 text-xs text-white/40">{t('External market prices are shown separately from model probabilities.')}</p><div className="mt-4"><OddsComparison odds={odds} prediction={prediction} /></div></section>}
-            <section className="rounded-2xl border border-white/10 bg-[#0b1714] p-5"><div className="flex items-center gap-2"><Lock className="h-4 w-4 text-[#00d084]" /><h2 className="text-lg font-semibold">{t('VIP analysis')}</h2></div><p className="mt-2 text-sm leading-relaxed text-white/50">{t('Unlock the full factor breakdown, deeper reasoning and all model-returned markets when available.')}</p><Link href="/#pricing" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#00d084] hover:text-white">{t('View access options')} <ExternalLink className="h-3.5 w-3.5" /></Link></section>
+            <section className="rounded-2xl border border-vip/30 bg-vip/[0.04] p-5"><div className="flex items-center gap-2"><Lock className="h-4 w-4 text-vip" /><h2 className="text-lg font-semibold">{t('VIP analysis')}</h2></div><p className="mt-2 text-sm leading-relaxed text-white/50">{t('Unlock the full factor breakdown, deeper reasoning and all model-returned markets when available.')}</p><Link href="/#pricing" className="mt-4 inline-flex items-center gap-2 rounded-lg bg-vip px-4 py-2.5 text-sm font-semibold text-vip-foreground transition hover:brightness-110">{t('View access options')} <ExternalLink className="h-3.5 w-3.5" /></Link></section>
           </aside>
         </div>}
 
         {tab === 'live' && <div className="mt-6 space-y-5"><LiveOddsBar fixtureId={fixtureId} isLive={live} homeTeam={fixture.teams.home.name} awayTeam={fixture.teams.away.name} onViewAllOdds={() => onTab('overview')} /><MomentumChart fixtureId={fixtureId} isLive={live} currentMinute={fixture.fixture.status.elapsed} homeTeam={fixture.teams.home.name} awayTeam={fixture.teams.away.name} /><MatchTimeline fixtureId={fixtureId} isLive={live} /></div>}
         {tab === 'insights' && <div className="mt-6"><AiInsightsPanel fixtureId={fixtureId} prediction={prediction} /></div>}
         {tab === 'chat' && <div className="mt-6"><MatchChat key={fixtureId} fixtureId={fixtureId} homeTeam={fixture.teams.home.name} awayTeam={fixture.teams.away.name} /></div>}
-        {tab === 'lineups' && <div className="mt-6"><EmptyState icon={Users} title={t('Lineups coming soon')} description={t('Starting XIs and formations are not available from the current match data feed.')} /></div>}
+        {tab === 'lineups' && <MatchLineups key={fixtureId} fixtureId={fixtureId} started={!['NS', 'TBD'].includes(fixture.fixture.status.short)} />}
       </main>
     </div>
   );

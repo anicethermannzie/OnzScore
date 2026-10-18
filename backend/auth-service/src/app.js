@@ -107,6 +107,8 @@ app.use('/api/auth', authRoutes);
 // way a cookie is, so the cross-site-request-forgery it guards against does
 // not apply here. authenticate() (in billingRoutes.js) is the real guard.
 app.use('/api/auth/billing', billingRoutes);
+// Monthly budget reminder and self-chosen pause ("mode calme").
+app.use('/api/auth/wellbeing', require('./routes/wellbeingRoutes'));
 
 // ── 404 handler ──────────────────────────────────────────────────────────────
 app.use((req, res) => {

@@ -83,9 +83,12 @@ async function remove(id) {
     // prediction-service keeps a user's own picks in user_picks (no foreign key
     // across services). Deleting an account must delete them too; the table
     // exists only once prediction-service has migrated, hence the check.
-    const { rows } = await client.query("SELECT to_regclass('public.user_picks') AS t");
-    if (rows[0] && rows[0].t) {
-      await client.query('DELETE FROM user_picks WHERE user_id = $1', [id]);
+    // Same for "Mes coupons" (user_coupons).
+    for (const table of ['user_picks', 'user_coupons']) {
+      const { rows } = await client.query('SELECT to_regclass($1) AS t', [`public.${table}`]);
+      if (rows[0] && rows[0].t) {
+        await client.query(`DELETE FROM ${table} WHERE user_id = $1`, [id]);
+      }
     }
     const { rowCount } = await client.query('DELETE FROM users WHERE id = $1', [id]);
     await client.query('COMMIT');

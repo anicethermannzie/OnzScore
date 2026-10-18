@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Copy, Check, Trash2, Bookmark, Info, Sparkles } from 'lucide-react';
+import { CouponAdvice } from '@/components/coupons/CouponAdvice';
 import { useBetSlipStore } from '@/stores/betSlipStore';
 import { cn } from '@/lib/utils';
 import { TIER_LABELS } from '@/lib/tiers';
@@ -17,15 +18,17 @@ export function CustomTicketBuilder() {
     clearAll,
     calculateCombinedOdds,
     calculateRiskLevel,
+    combinedProbability,
     formatTicketAsText,
     saveTicketToHistory,
+    isSaving,
   } = useBetSlipStore();
 
   const [copied, setCopied] = useState(false);
 
   const legsCount = selections.length;
   const combinedOdds = calculateCombinedOdds();
-  const combinedProb = combinedOdds > 0 ? 1 / combinedOdds : 0;
+  const combinedProb = combinedProbability();
   const riskLevel = calculateRiskLevel(combinedProb);
 
   const riskMeta = {
@@ -49,7 +52,7 @@ export function CustomTicketBuilder() {
     // clears the selection list synchronously, which swaps this component to
     // its empty-state branch in the same render — any local "saved" flag
     // would never get a chance to paint.
-    saveTicketToHistory();
+    void saveTicketToHistory();
   };
 
   if (legsCount === 0) {
@@ -58,9 +61,9 @@ export function CustomTicketBuilder() {
         <div className="h-12 w-12 rounded-full bg-primary/10 border border-primary/25 flex items-center justify-center text-primary mb-4 animate-live-pulse">
           <Sparkles className="h-5 w-5" />
         </div>
-        <h3 className="text-base font-bold text-foreground">{t('Your Custom Signal Set')}</h3>
+        <h3 className="text-base font-bold text-foreground">{t('My coupon')}</h3>
         <p className="mt-2 text-xs text-muted-foreground max-w-[260px] leading-relaxed">
-          {t('No selections yet. Browse matches above and add selections to build your signal set.')}
+          {t('No selections yet. Browse matches above and add selections to build your coupon.')}
         </p>
       </div>
     );
@@ -74,9 +77,9 @@ export function CustomTicketBuilder() {
       {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-border mb-4">
         <div>
-          <h3 className="text-base font-bold text-foreground tracking-wide">{t('Your Analysis Set')}</h3>
+          <h3 className="text-base font-bold text-foreground tracking-wide">{t('My coupon')}</h3>
           <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mt-0.5">
-            {t(legsCount > 1 ? '{n} signals selected' : '{n} signal selected', { n: legsCount })}
+            {t(legsCount > 1 ? '{n} picks' : '{n} pick', { n: legsCount })}
           </p>
         </div>
         
@@ -116,6 +119,9 @@ export function CustomTicketBuilder() {
           </div>
         ))}
       </div>
+
+      {/* The model reads the coupon while it is built. */}
+      <CouponAdvice className="mb-5" />
 
       {/* Calculations Summary */}
       <div className="border-t border-border bg-background/40 -mx-5 -mb-5 p-5 rounded-b-2xl space-y-4">
@@ -174,7 +180,8 @@ export function CustomTicketBuilder() {
             onClick={handleSave}
             type="button"
             className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-bold text-xs ] transition-colors"
-            title={t('Save signal set to profile history')}
+            title={t('Save my coupon')}
+            disabled={isSaving}
           >
             <Bookmark className="h-3.5 w-3.5 text-muted-foreground" />
             {t('Save')}
@@ -191,7 +198,7 @@ export function CustomTicketBuilder() {
             {t('Clear')}
           </button>
         </div>
-        <p className="text-[10px] text-muted-foreground/60">{t('Saved on this device only.')}</p>
+        <p className="text-[10px] text-muted-foreground/60">{t('Saved on your account and checked after the matches.')}</p>
 
       </div>
 

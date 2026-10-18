@@ -123,6 +123,15 @@ router.get(
   matchController.getMatchEvents
 );
 
+// GET /matches/:id/lineups  — cache 5 minutes
+// Short on purpose: line-ups appear ~20-40 min before kick-off, and an empty
+// "not published yet" answer must not be held for an hour.
+router.get(
+  '/matches/:id/lineups',
+  cache(cache.TTL.FIVE_MINUTES, (req) => cacheKeys.matchLineups(req.params.id)),
+  matchController.getMatchLineups
+);
+
 // GET /matches/:id/momentum  — cache 30s live / 1h otherwise
 router.get(
   '/matches/:id/momentum',

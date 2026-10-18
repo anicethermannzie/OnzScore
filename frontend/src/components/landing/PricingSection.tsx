@@ -15,7 +15,7 @@ type Row = { label: string; free: boolean | string; vip: boolean | string };
 const ROWS: Row[] = [
   { label: tk('AI signal sets per day'),          free: '1',  vip: tk('Unlimited') },
   { label: tk('Signals per set'),           free: '3',  vip: '10' },
-  { label: tk('Markets'),                   free: '6',  vip: tk('All 18') },
+  { label: tk('Markets'),                   free: '2',  vip: tk('All 18') },
   { label: tk('Match analysis breakdown'),  free: false, vip: true },
   { label: tk('Copy · save · share'),       free: false, vip: true },
   { label: tk('Build your own analysis'),    free: false, vip: true },
@@ -36,7 +36,7 @@ function Cell({ v }: { v: boolean | string }) {
 }
 
 export function PricingSection() {
-  const { t, intlLocale } = useLocale();
+  const { t, intlLocale, locale } = useLocale();
   const { isAuthenticated } = useAuth();
   const { plan, loaded, isRedirecting, fetchStatus, startCheckout } = useSubscriptionStore();
 
@@ -74,8 +74,15 @@ export function PricingSection() {
               <p className="num text-lg font-bold text-foreground">0<span className="text-[11px] text-muted-foreground"> · {t('forever')}</span></p>
             </div>
             <div className="w-24 text-center">
-              <p className="label mb-1 text-primary">VIP</p>
-              {mmPrice ? (
+              <p className="label mb-1 text-vip">VIP</p>
+              {mmPrice && locale === 'en' ? (
+                // English readers think in dollars: card price first, Mobile Money second.
+                <>
+                  <p className="num text-base font-bold leading-tight text-foreground">$9.99<span className="text-[11px] text-muted-foreground"> / {t('mo')}</span></p>
+                  <p className="text-[10px] text-muted-foreground">{t('by card')}</p>
+                  <p className="mt-0.5 text-[10px] text-muted-foreground">{t('or {price} · {days} days by Mobile Money', { price: mmPrice, days: mmDays })}</p>
+                </>
+              ) : mmPrice ? (
                 <>
                   <p className="num text-base font-bold leading-tight text-foreground">{mmPrice}</p>
                   <p className="text-[10px] text-muted-foreground">{t('{days} days · Mobile Money', { days: mmDays })}</p>
@@ -93,7 +100,7 @@ export function PricingSection() {
               <div key={r.label} className="grid grid-cols-[1fr_auto_auto] items-center gap-4 px-4 py-2.5">
                 <span className="text-[13px] text-foreground/85">{t(r.label)}</span>
                 <span className="w-24 flex justify-center"><Cell v={r.free} /></span>
-                <span className={cn('w-24 flex justify-center', r.vip && 'bg-primary/[0.03]')}><Cell v={r.vip} /></span>
+                <span className={cn('w-24 flex justify-center', r.vip && 'bg-vip/[0.05]')}><Cell v={r.vip} /></span>
               </div>
             ))}
           </div>
@@ -108,7 +115,7 @@ export function PricingSection() {
               {t('Try free')}
             </Link>
             {isVip ? (
-              <span className="w-24 inline-flex items-center justify-center h-11 bg-primary/10 text-primary border border-primary/30 font-semibold text-[10px] uppercase tracking-wider rounded">
+              <span className="w-24 inline-flex items-center justify-center h-11 bg-vip/10 text-vip border border-vip/40 font-semibold text-[10px] uppercase tracking-wider rounded">
                 {t('Current plan')}
               </span>
             ) : isAuthenticated ? (
@@ -120,14 +127,14 @@ export function PricingSection() {
                 type="button"
                 onClick={() => void startCheckout()}
                 disabled={isRedirecting}
-                className="w-24 inline-flex items-center justify-center h-11 bg-primary hover:bg-primary/90 disabled:opacity-60 text-primary-foreground font-semibold text-[10px] uppercase tracking-wider rounded transition-colors"
+                className="w-24 inline-flex items-center justify-center h-11 bg-vip hover:brightness-110 disabled:opacity-60 text-vip-foreground font-semibold text-[10px] uppercase tracking-wider rounded transition"
               >
                 {isRedirecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : t('Get VIP')}
               </button>
             ) : (
               <Link
                 href="/register"
-                className="w-24 inline-flex items-center justify-center h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-[10px] uppercase tracking-wider rounded transition-colors"
+                className="w-24 inline-flex items-center justify-center h-11 bg-vip hover:brightness-110 text-vip-foreground font-semibold text-[10px] uppercase tracking-wider rounded transition"
               >
                 {t('Get VIP')}
               </Link>

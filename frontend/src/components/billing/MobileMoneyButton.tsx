@@ -46,7 +46,7 @@ export function MobileMoneyButton({ className }: { className?: string }) {
 
   const price = new Intl.NumberFormat(intlLocale, { style: 'currency', currency: offer.currency, maximumFractionDigits: 0 }).format(offer.amount);
   const detail = t('{price} for {days} days, no auto-renewal', { price, days: offer.days });
-  const base = 'inline-flex items-center justify-center gap-2 rounded border border-primary/40 px-4 h-11 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:bg-primary/10 disabled:opacity-60';
+  const base = 'inline-flex items-center justify-center gap-2 rounded border border-vip/60 px-4 h-11 text-sm font-semibold text-vip transition-colors hover:border-vip hover:bg-vip/10 disabled:opacity-60';
 
   const start = async () => {
     setBusy(true);

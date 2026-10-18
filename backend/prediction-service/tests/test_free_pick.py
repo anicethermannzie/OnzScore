@@ -96,13 +96,14 @@ async def test_no_eligible_fixture_means_no_pick(redis):
 
 
 @pytest.mark.asyncio
-async def test_viewer_is_upgraded_only_on_the_free_pick(redis):
+async def test_viewer_is_flagged_only_on_the_free_pick(redis):
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     redis.data[f"free-pick:{today}"] = free_pick.FreePick(
         date=today, fixture_id=42, home_team="H", away_team="A", league_name="L", chosen_at=NOW,
     ).model_dump_json()
-    assert (await viewer_for_fixture(42, ANONYMOUS)).plan == "vip"
-    assert (await viewer_for_fixture(43, ANONYMOUS)).plan == "free"
+    on_pick = await viewer_for_fixture(42, ANONYMOUS)
+    assert on_pick.plan == "free" and on_pick.free_pick  # a taste, not VIP
+    assert not (await viewer_for_fixture(43, ANONYMOUS)).free_pick
     vip = Viewer(user_id=1, plan="vip", authenticated=True)
     assert await viewer_for_fixture(43, vip) is vip
 
@@ -127,7 +128,7 @@ def test_free_pick_unlocks_factors_on_the_fixture_route(redis):
                 locked = client.get("/predictions/43").json()
     finally:
         app.dependency_overrides.clear()
-    assert unlocked["plan"] == "vip" and unlocked["data"]["factors"] is not None
+    assert unlocked["plan"] == "free" and not unlocked["limited"] and unlocked["data"]["factors"] is not None
     assert locked["plan"] == "free" and locked["data"]["factors"] is None
 
 

@@ -92,7 +92,7 @@ export function Footer() {
         <div className="border-t border-border pt-8 space-y-6">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             {whatsappLink() ? (
-              <a href={whatsappLink()!} target="_blank" rel="noopener noreferrer"
+              <a href={whatsappLink(t('Hello MatchWise, I need help with:'))!} target="_blank" rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-sm border border-border px-3 py-1.5 text-xs text-foreground/80 hover:border-[#25D366] hover:text-foreground transition-colors">
                 <MessageCircle className="h-3.5 w-3.5 text-[#25D366]" aria-hidden="true" /> {t('WhatsApp support')}
               </a>

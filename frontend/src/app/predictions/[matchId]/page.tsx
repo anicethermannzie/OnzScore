@@ -41,7 +41,7 @@ import {
   getPredictionColors, getInitials,
 } from '@/lib/utils';
 
-import { buildMarkets, type Market } from '@/lib/markets';
+import { buildMarkets, selectionInsight, type Market } from '@/lib/markets';
 import { toH2HMatches, toMatchOdds } from '@/lib/matchDetail';
 import { logger } from '@/lib/logger';
 import { EmptyState, ErrorState } from '@/components/common/StateMessage';
@@ -94,7 +94,9 @@ export default function PredictionPage() {
   const isLoading = loadedKey !== fixtureId;
   const [copied,     setCopied]     = useState(false);
   const [activeTab,  setActiveTab]  = useState<MarketCategory>('All');
-  const [decimalMode, setDecimalMode] = useState(false);
+  // Decimal by default: the format readers in Côte d'Ivoire use (2.27, not +127).
+  const [decimalMode, setDecimalMode] = useState(true);
+  const [marketsLocked, setMarketsLocked] = useState(false);
   const [matchResultTab, setMatchResultTab] = useState<'reg' | '1h'>('reg');
   // Top-level Details|Commentary|AI Insights|Lineups navigation — distinct
   // from `activeTab` above (the SGP/Totals/Corners/etc. market category tabs
@@ -143,11 +145,14 @@ export default function PredictionPage() {
       if (predRes.status === 'fulfilled') {
         const d = predRes.value.data as { data?: Prediction } | Prediction;
         setPrediction(('data' in d ? d.data : (d as Prediction)) ?? null);
+        // The server says when it withheld VIP markets; never guess it client-side.
+        setMarketsLocked(Boolean((predRes.value.data as { limited?: boolean })?.limited));
       } else {
         // A missing prediction is not fatal: the fixture header and score still
         // render, the market grid simply stays empty.
         logger.error('Failed to load prediction', predRes.reason, { fixtureId });
         setPrediction(null);
+        setMarketsLocked(false);
       }
 
       if (cancelled || !loadedFixture) return;
@@ -237,6 +242,7 @@ export default function PredictionPage() {
     if (!fixture) return;
     const matchName = `${fixture.teams.home.name} vs ${fixture.teams.away.name}`;
     const selectionId = `${fixtureId}:${marketName}`;
+    const insight = selectionInsight(markets, marketName, selectionName);
     const alreadySelected = selections.find(
       (s) => s.matchId === fixtureId && s.market === marketName
     );
@@ -245,12 +251,12 @@ export default function PredictionPage() {
       if (alreadySelected.selection === selectionName) {
         removeSelection(selectionId);
       } else {
-        addSelection(fixtureId, matchName, marketName, selectionName, odds);
+        addSelection(fixtureId, matchName, marketName, selectionName, odds, insight);
       }
     } else {
-      addSelection(fixtureId, matchName, marketName, selectionName, odds);
+      addSelection(fixtureId, matchName, marketName, selectionName, odds, insight);
     }
-  }, [fixture, fixtureId, selections, addSelection, removeSelection]);
+  }, [fixture, fixtureId, selections, addSelection, removeSelection, markets]);
 
   // ── Custom Render Helpers ──────────────────────────────────────────────────
 
@@ -369,13 +375,13 @@ export default function PredictionPage() {
       <div className="space-y-3">
         <div className="grid grid-cols-3 text-center text-[10px] uppercase font-bold tracking-widest text-muted-foreground px-2">
           <span>Home</span>
-          <span>Tie</span>
+          <span>Draw</span>
           <span>Away</span>
         </div>
         <div className="space-y-2">
           {lines.map((line) => {
             const homeOpt = market.options.find((o) => o.name === `${homeTeam} (-${line})` || o.name === `${homeTeam} (-${line}) 1H`);
-            const tieOpt = market.options.find((o) => o.name === `Tie (-${line})` || o.name === `Tie (-${line}) 1H`);
+            const tieOpt = market.options.find((o) => o.name === `Draw (-${line})` || o.name === `Draw (-${line}) 1H`);
             const awayOpt = market.options.find((o) => o.name === `${awayTeam} (+${line})` || o.name === `${awayTeam} (+${line}) 1H`);
 
             return (
@@ -396,7 +402,7 @@ export default function PredictionPage() {
                   <div>
                     {tieOpt && (
                       <OddsButton
-                        label={`Tie (-${line})`}
+                        label={`Draw (-${line})`}
                         odds={tieOpt.decimalOdds}
                         decimalMode={decimalMode}
                         isSelected={isSelected(marketName, tieOpt.name)}
@@ -525,6 +531,7 @@ export default function PredictionPage() {
       fixture={fixture}
       prediction={prediction}
       markets={markets}
+      marketsLocked={marketsLocked}
       h2h={h2h}
       odds={odds}
       fixtureId={fixtureId}

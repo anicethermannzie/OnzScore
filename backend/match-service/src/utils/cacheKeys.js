@@ -27,6 +27,9 @@ const cacheKeys = {
   /** Chronological goals/cards/subs/VAR log */
   matchEvents: (id) => `cache:/matches/${id}/events`,
 
+  /** Official starting XIs, substitutes, formations and coaches */
+  matchLineups: (id) => `cache:/matches/${id}/lineups`,
+
   /** Computed momentum chart */
   matchMomentum: (id) => `cache:/matches/${id}/momentum`,
 

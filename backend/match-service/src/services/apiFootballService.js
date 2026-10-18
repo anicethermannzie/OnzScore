@@ -195,6 +195,20 @@ const apiFootballService = {
     });
     return data;
   },
+
+  /**
+   * GET /fixtures/lineups?fixture={fixtureId}
+   * Starting XI, substitutes, formation and coach for each team. The provider
+   * publishes them roughly 20-40 minutes before kick-off; before that the
+   * `response` array is empty, which is a normal state, not an error.
+   * @param {string|number} fixtureId
+   */
+  getMatchLineups: async (fixtureId) => {
+    const { data } = await apiFootball.get('/fixtures/lineups', {
+      params: { fixture: fixtureId },
+    });
+    return data;
+  },
 };
 
 module.exports = apiFootballService;

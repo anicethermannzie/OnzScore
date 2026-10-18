@@ -98,6 +98,32 @@ describe('matchController', () => {
     });
   });
 
+  describe('getMatchLineups', () => {
+    test('forwards the raw lineups envelope', async () => {
+      req.params.id = '101';
+      apiFootballService.getMatchLineups.mockResolvedValue({
+        response: [{ team: { id: 1 }, formation: '4-3-3', startXI: [], substitutes: [] }],
+      });
+
+      await matchController.getMatchLineups(req, res);
+
+      expect(apiFootballService.getMatchLineups).toHaveBeenCalledWith('101');
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+        success: true,
+        response: [{ team: { id: 1 }, formation: '4-3-3', startXI: [], substitutes: [] }],
+      }));
+    });
+
+    test('502s when the upstream call fails', async () => {
+      apiFootballService.getMatchLineups.mockRejectedValue(new Error('upstream down'));
+
+      await matchController.getMatchLineups(req, res);
+
+      expect(res.status).toHaveBeenCalledWith(502);
+    });
+  });
+
   describe('getMatchMomentum', () => {
     test('combines the fixture and its events into a momentum payload', async () => {
       req.params.id = '101';

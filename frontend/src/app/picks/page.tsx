@@ -1,17 +1,22 @@
 'use client';
 
+import Link from 'next/link';
+
 import { CouponResults } from '@/components/tickets/CouponResults';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { format } from 'date-fns';
-import { Ticket as TicketIcon, RefreshCw, AlertCircle, Brain, SlidersHorizontal, Bookmark } from 'lucide-react';
+import { Ticket as TicketIcon, RefreshCw, AlertCircle, Brain, SlidersHorizontal, FolderCheck } from 'lucide-react';
 import { cn, getTodayString } from '@/lib/utils';
 import { useTickets } from '@/hooks/useTickets';
 import { TicketCard } from '@/components/tickets/TicketCard';
 import { TierSelector, TIER_META } from '@/components/tickets/TierSelector';
 import { VIPTeaser } from '@/components/tickets/VIPTeaser';
+import { LockedTierPanel, VIP_TIERS } from '@/components/tickets/LockedTierPanel';
 import { MatchMarketPreview } from '@/components/tickets/MatchMarketPreview';
 import { CustomTicketBuilder } from '@/components/tickets/CustomTicketBuilder';
-import { useProfileStore } from '@/stores/profileStore';
+import { RecentCoupons } from '@/components/coupons/RecentCoupons';
+import { CalmNotice } from '@/components/wellbeing/CalmGate';
+import { useWellbeing } from '@/hooks/useWellbeing';
 import { matchApi, predictionApi } from '@/lib/api';
 import { logger } from '@/lib/logger';
 import { EmptyState, ErrorState } from '@/components/common/StateMessage';
@@ -28,14 +33,15 @@ export default function PicksPage() {
     selectedTier,
     isLoading,
     error,
+    plan,
+    lockedTiers,
     fetchTodayTickets,
     filterByTier,
-    isSaved,
-    toggleSave,
   } = useTickets();
 
-  const savedTickets = useProfileStore((s) => s.savedTickets);
-  const removeTicket = useProfileStore((s) => s.removeTicket);
+
+  // Mode calme: today's coupons and the builder are hidden; past results stay.
+  const { calm, data: wellbeing } = useWellbeing();
 
   const [fixtures, setFixtures] = useState<ApiFixture[]>([]);
   const [predictions, setPredictions] = useState<Prediction[]>([]);
@@ -94,6 +100,11 @@ export default function PicksPage() {
     return new Map(predictions.map((p) => [p.fixture_id, p]));
   }, [predictions]);
 
+  // A free viewer only ever gets the Steady coupon; the other tiers are VIP.
+  const isFree = plan !== 'vip';
+  const vipLockedTiers: TicketTierKey[] = isFree ? VIP_TIERS : [];
+  const selectedIsLocked = selectedTier !== 'all' && vipLockedTiers.includes(selectedTier);
+
   const today = format(new Date(), 'EEEE, MMMM d, yyyy');
 
   // Group visible tickets by tier for section headers
@@ -130,6 +141,13 @@ export default function PicksPage() {
                 {t('Ready-made combinations from today’s matches, from cautious to bold. Locked at the first kick-off.')}
               </p>
               <p className="mt-1 text-sm text-muted-foreground/60">{today}</p>
+              {/* Two views of coupons: today's (ours) and the user's own. */}
+              <nav aria-label={t('Coupons')} className="mt-5 inline-flex rounded-lg border border-border p-1 text-sm">
+                <span aria-current="page" className="rounded-md bg-primary px-3 py-1.5 font-semibold text-primary-foreground">{t("Today's coupons")}</span>
+                <Link href="/my-coupons" className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-muted-foreground hover:text-foreground">
+                  <FolderCheck className="h-3.5 w-3.5" aria-hidden="true" /> {t('My coupons')}
+                </Link>
+              </nav>
             </div>
 
             {/* Refresh button */}
@@ -157,6 +175,8 @@ export default function PicksPage() {
 
       <div className="max-w-5xl mx-auto px-4 py-8 space-y-12">
 
+        {calm && wellbeing?.calmUntil ? <CalmNotice until={wellbeing.calmUntil} /> : (
+          <>
         {/* ── SECTION 1: AI Predictions — Today's Picks ── */}
         <section className="space-y-6">
           <div className="space-y-1 border-b border-border pb-4">
@@ -173,6 +193,7 @@ export default function PicksPage() {
             tickets={tickets}
             selectedTier={selectedTier}
             onSelect={filterByTier}
+            lockedTiers={vipLockedTiers}
           />
 
           {/* ── Error state ── */}
@@ -227,8 +248,6 @@ export default function PicksPage() {
                           <TicketCard
                             key={ticket.id}
                             ticket={ticket}
-                            isSaved={isSaved(ticket.id)}
-                            onSave={toggleSave}
                           />
                         ))}
                       </div>
@@ -238,18 +257,26 @@ export default function PicksPage() {
                   {groupedTickets.length === 0 && (
                     <NoTicketsState />
                   )}
+
+                  {isFree && lockedTiers.length > 0 && (
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {lockedTiers.filter((tier) => vipLockedTiers.includes(tier)).map((tier) => (
+                        <LockedTierPanel key={tier} tier={tier} availableToday compact />
+                      ))}
+                    </div>
+                  )}
                 </div>
               )
               : (
                 // Flat list for single-tier view
                 <div className="space-y-4">
-                  {visibleTickets.length > 0
+                  {selectedIsLocked
+                    ? <LockedTierPanel tier={selectedTier} availableToday={lockedTiers.includes(selectedTier)} />
+                    : visibleTickets.length > 0
                     ? visibleTickets.map((ticket) => (
                       <TicketCard
                         key={ticket.id}
                         ticket={ticket}
-                        isSaved={isSaved(ticket.id)}
-                        onSave={toggleSave}
                         defaultExpanded={visibleTickets.length === 1}
                       />
                     ))
@@ -260,33 +287,14 @@ export default function PicksPage() {
           )}
         </section>
 
+          </>
+        )}
+
         {/* ── Past coupons and their results: the record behind today's ── */}
         <CouponResults days={7} />
 
-        {/* ── SECTION 1.5: Saved on this device — visible right here, not just in Profile ── */}
-        {savedTickets.length > 0 && (
-          <section className="space-y-6 pt-8 border-t border-border">
-            <div className="space-y-1 border-b border-border pb-4">
-              <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
-                <Bookmark className="h-4 w-4 text-primary" aria-hidden="true" /> {t('Your saved coupons')}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {t('{n} saved on this device.', { n: savedTickets.length })}
-              </p>
-            </div>
-            <div className="space-y-4">
-              {savedTickets.map((ticket) => (
-                <TicketCard
-                  key={ticket.id}
-                  ticket={ticket}
-                  isSaved
-                  onSave={removeTicket}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
+        {!calm && (
+          <>
         {/* ── SECTION 2: Build Your Own Analysis ── */}
         <section id="signal-set-builder" className="space-y-6 pt-8 border-t border-border scroll-mt-20">
           <div className="space-y-1 border-b border-border pb-4">
@@ -339,11 +347,16 @@ export default function PicksPage() {
             </div>
 
             {/* Custom signal set builder block */}
-            <div className="lg:col-span-1 lg:sticky lg:top-24">
+            <div className="lg:col-span-1 lg:sticky lg:top-24 space-y-4">
               <CustomTicketBuilder />
+              {/* Build and check on the same page: the last saved coupons. */}
+              <RecentCoupons />
             </div>
           </div>
         </section>
+
+          </>
+        )}
 
         {/* ── SECTION 3: VIP Teaser ── */}
         <VIPTeaser />

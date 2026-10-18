@@ -484,6 +484,8 @@ export interface TicketResponse {
   success: boolean;
   count:   number;
   data:    Ticket[];
+  /** Tiers generated today but withheld from a free plan (names only). */
+  locked_tiers?: TicketTierKey[];
 }
 
 export interface MarketPrediction {
@@ -673,4 +675,59 @@ export interface MyPicksResponse {
     last_14_days?: { graded: number; correct: number; model_correct: number; points: number } | null;
   };
   picks: MyPick[];
+}
+
+// ── Wellbeing (GET/PUT/POST/DELETE /api/auth/wellbeing) ─────────────────────
+
+export type BudgetCurrency = 'XOF' | 'USD';
+
+export interface BudgetEntry { id: number; amount: number; currency: BudgetCurrency; note: string | null; created_at: string }
+
+export interface WellbeingSummary {
+  /** Amount per month the user allows themselves, in `currency`; null when not set. */
+  monthlyBudget: number | null;
+  /** FCFA (XOF) or US dollars, chosen with the budget. */
+  currency: BudgetCurrency;
+  spentThisMonth: number;
+  /** spent / budget (0.85 = 85 %); null without a budget. */
+  usedRatio: number | null;
+  /** End of the running "mode calme" pause; null when none. */
+  calmUntil: string | null;
+  entries: BudgetEntry[];
+}
+
+// ── My coupons (GET/POST/DELETE /api/predictions/my-coupons) ────────────────
+
+export type CouponLegResult = 'pending' | 'won' | 'lost' | 'void';
+
+export interface UserCouponLegInput {
+  fixture_id: number;
+  match: string;
+  market: string;
+  selection: string;
+  /** Grading key; absent for markets that cannot be checked from the score. */
+  market_key?: string;
+  odds: number;
+}
+
+export interface UserCouponLeg extends UserCouponLegInput {
+  kickoff: string;
+  result: CouponLegResult;
+}
+
+export interface UserCoupon {
+  id: number;
+  created_at: string;
+  first_kickoff: string;
+  locked: boolean;
+  combined_odds: number;
+  combined_probability: number;
+  status: CouponLegResult;
+  legs: UserCouponLeg[];
+  points: number;
+}
+
+export interface UserCouponsResponse {
+  summary: { total: number; won: number; lost: number; pending: number; win_rate: number | null; points: number };
+  coupons: UserCoupon[];
 }

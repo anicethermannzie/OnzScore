@@ -185,6 +185,12 @@ export function Navbar() {
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
+                    <Link href="/my-coupons" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
+                      <Ticket className="h-3.5 w-3.5 text-primary" />
+                      {t('My coupons')}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
                     <Link href="/track-record" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
                       <BarChart3 className="h-3.5 w-3.5 text-primary" />
                       {t('Track record')}

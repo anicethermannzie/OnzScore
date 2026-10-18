@@ -6,6 +6,8 @@ import { useT } from '@/i18n/LocaleProvider';
 import { useMarketLabel } from '@/i18n/marketLabels';
 import { X, Copy, Check, ChevronUp, Trash2 } from 'lucide-react';
 import { useBetSlipStore } from '@/stores/betSlipStore';
+import { useWellbeing } from '@/hooks/useWellbeing';
+import { CouponAdvice } from '@/components/coupons/CouponAdvice';
 
 // Component and store keep their internal names (see README "Naming"); the
 // user-facing surface is "My Picks". There is no stake or payout here — a pick
@@ -24,27 +26,23 @@ export function BetSlip() {
     calculateCombinedOdds,
     copySelectionsToClipboard,
     saveTicketToHistory,
+    isSaving,
   } = useBetSlipStore();
 
   const [copied, setCopied] = useState(false);
+  const { calm } = useWellbeing();
 
   const count = selections.length;
 
   // The picks page has its own signal set builder.
   if (pathname === '/picks') return null;
   if (count === 0) return null;
+  if (calm) return null; // mode calme: no coupon building
 
   const combinedOdds = calculateCombinedOdds();
-  const combinedProbability = combinedOdds > 0 ? 1 / combinedOdds : 0;
+  // The model's own probabilities, not 1/price (which includes a margin).
+  const combinedProbability = useBetSlipStore.getState().combinedProbability();
 
-  const formatAmerican = (dec: number): string => {
-    if (dec <= 1.0) return 'EV';
-    if (dec >= 2.0) {
-      return `+${Math.round((dec - 1) * 100)}`;
-    } else {
-      return `${Math.round(-100 / (dec - 1))}`;
-    }
-  };
 
   const handleCopy = () => {
     copySelectionsToClipboard();
@@ -55,7 +53,7 @@ export function BetSlip() {
   const handleSave = () => {
     // saveTicketToHistory() raises a toast that outlives this panel, which
     // closes the instant the selection list it was called from empties.
-    saveTicketToHistory();
+    void saveTicketToHistory();
   };
 
   return (
@@ -70,7 +68,7 @@ export function BetSlip() {
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
               {count}
             </span>
-            <span className="font-bold text-foreground uppercase tracking-wider text-xs">{t('My Picks')}</span>
+            <span className="font-bold text-foreground uppercase tracking-wider text-xs">{t('My coupon')}</span>
           </div>
 
           <div className="text-foreground text-xs font-semibold">
@@ -83,7 +81,7 @@ export function BetSlip() {
               className="px-2 py-0.5 rounded border border-primary/40 bg-primary/15 text-xs font-bold text-primary"
               title={t('Combined model profile')}
             >
-              {formatAmerican(combinedOdds)}
+              {combinedOdds.toFixed(2)}
             </span>
             <ChevronUp className="h-4 w-4 text-primary" />
           </div>
@@ -100,7 +98,7 @@ export function BetSlip() {
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-foreground tracking-wide">{t('My Picks')}</h2>
+                <h2 className="text-base font-bold text-foreground tracking-wide">{t('My coupon')}</h2>
                 <span className="text-xs bg-muted text-foreground/80 font-bold px-2 py-0.5 rounded-sm">
                   {t(count > 1 ? '{n} picks' : '{n} pick', { n: count })}
                 </span>
@@ -115,7 +113,7 @@ export function BetSlip() {
                 <button
                   onClick={toggleExpanded}
                   className="p-1 rounded-full hover:bg-muted text-muted-foreground transition-colors"
-                  aria-label={t('Close My Picks')}
+                  aria-label={t('Close my coupon')}
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -140,7 +138,7 @@ export function BetSlip() {
                       className="text-xs font-bold text-primary border border-primary/20 bg-primary/5 px-2 py-0.5 rounded"
                       title={t('Market odds')}
                     >
-                      {formatAmerican(s.odds)}
+                      {s.odds.toFixed(2)}
                     </span>
                     <button
                       onClick={() => removeSelection(s.id)}
@@ -152,14 +150,16 @@ export function BetSlip() {
                   </div>
                 </div>
               ))}
+              {/* The model reads the coupon while it is built. */}
+              <CouponAdvice />
             </div>
 
             {/* Summary */}
             <div className="border-t border-border bg-background p-6 space-y-4 shrink-0">
               <div className="space-y-2 text-xs font-bold text-muted-foreground px-1">
                 <div className="flex justify-between">
-                  <span>{t('Combined model profile')}</span>
-                  <span className="text-foreground font-bold text-sm">{formatAmerican(combinedOdds)}</span>
+                  <span>{t('Combined odds')}</span>
+                  <span className="text-foreground font-bold text-sm">{combinedOdds.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between items-baseline">
                   <span>{t('Combined probability')}</span>
@@ -179,9 +179,10 @@ export function BetSlip() {
                 <button
                   onClick={handleSave}
                   type="button"
-                  className="col-span-4 py-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-bold tracking-wide text-sm uppercase transition-colors"
+                  disabled={isSaving}
+                  className="col-span-4 py-3 rounded-lg bg-primary hover:bg-primary/90 disabled:opacity-60 text-primary-foreground font-bold tracking-wide text-sm uppercase transition-colors"
                 >
-                  {t('Save Signal Set')}
+                  {isSaving ? t('Saving…') : t('Save my coupon')}
                 </button>
               </div>
             </div>

@@ -96,6 +96,9 @@ export default function ResponsibleGamingPage() {
 
         <section className="mt-8 rounded-lg border border-border bg-card p-5 text-sm leading-6 text-muted-foreground">
           <h2 className="font-display text-base font-semibold text-foreground">{t('Taking a break')}</h2>
+          <p className="mt-2">{t('In your profile you can set a monthly budget (we remind you at 80% and 100%) and start a “calm mode” pause of 24 hours to 1 month that cannot be shortened.')}{' '}
+            <Link href="/profile#wellbeing" className="font-semibold text-primary hover:underline">{t('My budget and pauses')}</Link>
+          </p>
           <p className="mt-2">{t('You can delete your account at any time from your profile; this also cancels any active subscription.')}</p>
         </section>
       </div>

@@ -205,6 +205,12 @@ The brand has no accent colors. Black and white do all the chromatic work; photo
 - **Link on Dark** (`{colors.link-on-dark}` — `#ffffff`): Underlined inline link on dark canvas.
 - **Link Blue Fallback** (`{colors.link-blue-fallback}` — `#0000ee`): The browser default that appears in unstyled fallback contexts — documented for completeness, not used as a brand color.
 
+### Green vs gold rule
+
+- **Green** (`primary`, `#00d084`) = analysis: model picks, probabilities, free features.
+- **Gold** (`vip`, `#f5b942`, text on gold `vip-foreground` `#1a1203`) = what is paid for or earned: VIP buttons ("Passer VIP"), locks on VIP content, the VIP plan badge, Mobile Money checkout, the referral card.
+- Never use gold for model data, and never use green for an upgrade call to action.
+
 ## Typography
 
 ### Font Family

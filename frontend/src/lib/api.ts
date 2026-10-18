@@ -1,5 +1,5 @@
 import axios, { type AxiosError, type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
-import type { Competition, MatchOutcome, User } from '@/types';
+import type { Competition, MatchOutcome, User, UserCoupon, UserCouponLegInput, UserCouponsResponse, WellbeingSummary, BudgetCurrency } from '@/types';
 import { authTokens } from '@/lib/authTokens';
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost/api';
 export const api = axios.create({ baseURL: BASE_URL, timeout: 12000, headers: { 'Content-Type': 'application/json' } });
@@ -86,6 +86,7 @@ export const matchApi = {
     api.get('/matches/clubs' + (date ? `/${date}` : '')),
   getAllLeagues: () => api.get('/leagues'),
   events:     (id: number)                 => api.get(`/matches/${id}/events`),
+  lineups:    (id: number)                 => api.get(`/matches/${id}/lineups`),
   // `live` tells the gateway/cache whether to use the short TTL — the caller
   // already knows the fixture's status (it fetched the fixture itself first),
   // so this avoids match-service needing a second upstream call just to
@@ -126,6 +127,20 @@ export const notificationApi = {
 };
 
 // The signed-in user's own 1X2 picks, locked at kick-off and graded.
+export const wellbeingApi = {
+  get:         ()                               => api.get<WellbeingSummary>('/auth/wellbeing'),
+  setBudget:   (amount: number | null, currency?: BudgetCurrency) => api.put<WellbeingSummary>('/auth/wellbeing/budget', { amount, currency }),
+  addSpend:    (amount: number, note?: string)  => api.post<WellbeingSummary>('/auth/wellbeing/spend', { amount, note }),
+  deleteSpend: (id: number)                     => api.delete<WellbeingSummary>(`/auth/wellbeing/spend/${id}`),
+  startCalm:   (days: 1 | 3 | 7 | 30)           => api.post<WellbeingSummary>('/auth/wellbeing/calm', { days }),
+};
+
+export const myCouponsApi = {
+  list:   ()                                => api.get<UserCouponsResponse>('/predictions/my-coupons'),
+  create: (legs: UserCouponLegInput[])      => api.post<UserCoupon>('/predictions/my-coupons', { legs }),
+  remove: (id: number)                      => api.delete(`/predictions/my-coupons/${id}`),
+};
+
 export const myPicksApi = {
   list:   ()                                   => api.get('/predictions/my-picks'),
   get:    (fixtureId: number)                  => api.get(`/predictions/my-picks/${fixtureId}`),

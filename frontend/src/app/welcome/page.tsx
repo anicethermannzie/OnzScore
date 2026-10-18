@@ -1,0 +1,114 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, BarChart3, Gift, Target, Ticket } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { useAuth } from '@/hooks/useAuth';
+import { useLocale } from '@/i18n/LocaleProvider';
+import { tk } from '@/i18n/translate';
+import { competitionLogo } from '@/lib/competitions';
+import { destinationFor, saveOnboarding, type Goal } from '@/lib/onboarding';
+
+// The competitions MatchWise users in Côte d'Ivoire follow most, CL first.
+const LEAGUES: { id: number; name: string }[] = [
+  { id: 2, name: 'UEFA Champions League' },
+  { id: 39, name: 'Premier League' },
+  { id: 61, name: 'Ligue 1' },
+  { id: 140, name: 'La Liga' },
+  { id: 135, name: 'Serie A' },
+  { id: 78, name: 'Bundesliga' },
+  { id: 6, name: 'Africa Cup of Nations' },
+];
+
+const GOALS: { id: Goal; icon: typeof Gift; title: string; body: string }[] = [
+  { id: 'free_pick', icon: Gift, title: tk("Today's free pick"), body: tk('One match analysed for you every day, free.') },
+  { id: 'analyse', icon: BarChart3, title: tk('Understand a match before it starts'), body: tk('Form, goals expected, head-to-head and the probability of each result.') },
+  { id: 'train', icon: Target, title: tk('Practise without money'), body: tk('Make your own calls, earn points and compare yourself with the model.') },
+  { id: 'coupon', icon: Ticket, title: tk('Build my own coupons'), body: tk('Pick matches, see the combined probability and check the result after.') },
+];
+
+/**
+ * Shown once after sign-up: two questions, then the page that does what the
+ * user said they want. Skippable at any point.
+ */
+export default function WelcomePage() {
+  const { t } = useLocale();
+  const router = useRouter();
+  const { user, isAuthenticated, initialized } = useAuth();
+  const [step, setStep] = useState<1 | 2>(1);
+  const [league, setLeague] = useState<number | null>(null);
+
+  // Only for signed-in users; anyone else goes to the home page.
+  useEffect(() => {
+    if (initialized && !isAuthenticated) router.replace('/');
+  }, [initialized, isAuthenticated, router]);
+
+  const pickLeague = (id: number | null) => { setLeague(id); setStep(2); };
+  const finish = (goal: Goal) => {
+    saveOnboarding({ league, goal });
+    router.replace(destinationFor(goal, league));
+  };
+  const skip = () => router.replace('/');
+
+  if (!initialized || !isAuthenticated) return null;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="mx-auto max-w-2xl px-4 py-10 md:py-14">
+        <div className="flex items-center justify-between">
+          <p className="label text-primary">{t('Step {n} of 2', { n: step })}</p>
+          <button type="button" onClick={skip} className="text-sm text-muted-foreground hover:text-foreground">{t('Skip')}</button>
+        </div>
+        <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          <div className={cn('h-full bg-primary transition-all', step === 1 ? 'w-1/2' : 'w-full')} />
+        </div>
+
+        {step === 1 ? (
+          <section className="mt-8">
+            <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
+              {user?.username ? t('Welcome, {name}!', { name: user.username }) : t('Welcome!')}
+            </h1>
+            <p className="mt-2 text-base text-foreground/80">{t('Which competition do you follow the most?')}</p>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              {LEAGUES.map((l) => (
+                <button key={l.id} type="button" onClick={() => pickLeague(l.id)}
+                  className="flex items-center gap-3 rounded-lg border border-border bg-card p-4 text-left transition hover:border-primary/60 active:scale-[.99]">
+                  <Image src={competitionLogo(l.id)} alt="" width={32} height={32} className="h-8 w-8 object-contain" />
+                  <span className="font-medium">{t(l.name)}</span>
+                </button>
+              ))}
+              <button type="button" onClick={() => pickLeague(null)}
+                className="flex items-center gap-3 rounded-lg border border-dashed border-border bg-card/50 p-4 text-left text-muted-foreground transition hover:border-primary/60 hover:text-foreground">
+                <span className="flex h-8 w-8 items-center justify-center text-lg" aria-hidden="true">⚽</span>
+                <span className="font-medium">{t('A bit of everything')}</span>
+              </button>
+            </div>
+          </section>
+        ) : (
+          <section className="mt-8">
+            <button type="button" onClick={() => setStep(1)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {t('Back')}
+            </button>
+            <h1 className="mt-3 font-display text-2xl font-bold tracking-tight md:text-3xl">{t('What would you like to do first?')}</h1>
+            <p className="mt-2 text-base text-foreground/80">{t('We will take you straight there. You can do everything else later.')}</p>
+            <div className="mt-6 space-y-3">
+              {GOALS.map(({ id, icon: Icon, title, body }) => (
+                <button key={id} type="button" onClick={() => finish(id)}
+                  className="flex w-full items-start gap-4 rounded-lg border border-border bg-card p-4 text-left transition hover:border-primary/60 active:scale-[.99]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                  <span>
+                    <span className="block font-semibold">{t(title)}</span>
+                    <span className="mt-0.5 block text-sm text-muted-foreground">{t(body)}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="mt-6 text-xs text-muted-foreground">{t('MatchWise is a statistical analysis tool: no prediction is guaranteed.')}</p>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}

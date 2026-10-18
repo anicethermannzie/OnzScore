@@ -58,7 +58,7 @@ function OddsBox({
 export function LiveOddsBar({ fixtureId, isLive, homeTeam, awayTeam, onViewAllOdds }: LiveOddsBarProps) {
   const t = useT();
   const [odds, setOdds] = useState<LiveOdds | null>(null);
-  const [decimalMode, setDecimalMode] = useState(false);
+  const [decimalMode, setDecimalMode] = useState(true);
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const [flashing, setFlashing] = useState(false);

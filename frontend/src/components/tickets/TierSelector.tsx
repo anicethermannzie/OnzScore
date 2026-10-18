@@ -1,5 +1,6 @@
 ﻿'use client';
 
+import { Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TIER_LABELS } from '@/lib/tiers';
 import type { Ticket, TicketTierKey } from '@/types';
@@ -27,9 +28,11 @@ interface TierSelectorProps {
   tickets:      Ticket[];
   selectedTier: TicketTierKey | 'all';
   onSelect:     (tier: TicketTierKey | 'all') => void;
+  /** Tiers shown with a VIP lock instead of a count (free viewers). */
+  lockedTiers?: TicketTierKey[];
 }
 
-export function TierSelector({ tickets, selectedTier, onSelect }: TierSelectorProps) {
+export function TierSelector({ tickets, selectedTier, onSelect, lockedTiers = [] }: TierSelectorProps) {
   const t = useT();
   const countForTier = (tier: TicketTierKey) => tickets.filter((t) => t.tier === tier).length;
 
@@ -64,7 +67,9 @@ export function TierSelector({ tickets, selectedTier, onSelect }: TierSelectorPr
                 <span className={cn('font-mono text-[11px] font-semibold uppercase tracking-wide', isActive && color ? color : 'text-foreground')}>
                   {label}
                 </span>
-                {typeof count === 'number' && (
+                {key !== 'all' && lockedTiers.includes(key) ? (
+                  <span className="inline-flex items-center gap-0.5 rounded bg-vip/15 px-1 font-mono text-[9px] font-semibold text-vip"><Lock className="h-2.5 w-2.5" />VIP</span>
+                ) : typeof count === 'number' && (
                   <span className="num text-[10px] text-muted-foreground">({count})</span>
                 )}
               </span>

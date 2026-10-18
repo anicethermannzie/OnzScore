@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { AlertTriangle, BarChart3, Lock, Sparkles, TrendingUp } from 'lucide-react';
 import { predictionApi } from '@/lib/api';
 import { cn, formatProbability } from '@/lib/utils';
@@ -46,10 +47,11 @@ function ConfidenceBar({ value }: { value: number }) {
 function UpgradeLock({ label }: { label: string }) {
   const t = useT();
   return (
-    <div className="flex items-center gap-2.5 rounded-lg border border-dashed border-border bg-card/50 p-3">
-      <Lock className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-      <p className="text-xs text-muted-foreground">{t(label)}</p>
-    </div>
+    <Link href="/#pricing" className="flex items-center gap-2.5 rounded-lg border border-dashed border-vip/40 bg-vip/[0.04] p-3 transition hover:border-vip">
+      <Lock className="h-3.5 w-3.5 text-vip shrink-0" aria-hidden="true" />
+      <p className="flex-1 text-xs text-muted-foreground">{t(label)}</p>
+      <span className="shrink-0 text-xs font-semibold text-vip">{t('See VIP')}</span>
+    </Link>
   );
 }
 

@@ -2,17 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, LogOut, Inbox, Loader2, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, LogOut, Loader2, ShieldCheck } from 'lucide-react';
 import { Button }    from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useAuth }   from '@/hooks/useAuth';
 import { cn, getInitials, formatFullDate } from '@/lib/utils';
 
-import { useProfileStore }      from '@/stores/profileStore';
 import { useSubscriptionStore } from '@/stores/subscriptionStore';
-import { TicketCard }        from '@/components/tickets/TicketCard';
-import { EmptyState }        from '@/components/common/StateMessage';
 import { LoadingSkeleton }   from '@/components/common/LoadingSkeleton';
 import { ProfileWorkspace }   from '@/components/profile/ProfileWorkspace';
 import { useLocale } from '@/i18n/LocaleProvider';
@@ -53,7 +50,6 @@ export default function ProfilePage() {
   const { t, dateLocale } = useLocale();
   const { user, isAuthenticated, initialized, logout, deleteAccount, error } = useAuth();
   const router = useRouter();
-  const { savedTickets, removeTicket } = useProfileStore();
   const {
     plan: livePlan, trialEndsAt: liveTrialEndsAt, vipPassUntil, subscription,
     loaded: billingLoaded, isRedirecting, error: billingError,
@@ -101,7 +97,7 @@ export default function ProfilePage() {
 
   // The trial window does NOT unlock VIP — see TRIAL_GRANTS_VIP in
   // auth-service/src/utils/entitlements.js. It only tracks how long the account
-  // has been open; the free entitlements (1 combo, 3 picks, 6 markets) apply
+  // has been open; the free entitlements (1 combo, 3 picks, 2 markets) apply
   // whether or not the trial has expired. "Free trial" vs "Free plan" is purely
   // a label distinction for the user, not a difference in what they can see.
   const trialEndsAt = trialEndsAtRaw ? new Date(trialEndsAtRaw) : null;
@@ -110,7 +106,7 @@ export default function ProfilePage() {
   // people expect VIP for 7 days. The window is still tracked server-side.
   const trialActive = Boolean(SHOW_TRIAL && trialEndsAt && trialEndsAt.getTime() > mountedAt);
   const planLabel = plan === 'vip' ? 'VIP' : trialActive ? t('Free trial') : t('Free plan');
-  const restrictedDetail = t('One combo a day, three picks per combo, six markets per match.');
+  const restrictedDetail = t('One combo a day, three picks per combo, two markets per match (result and double chance).');
 
   const renewalNote = (() => {
     // VIP from a Mobile Money pass (no subscription, or one that is no longer live).
@@ -150,13 +146,11 @@ export default function ProfilePage() {
       billingError={billingError}
       paymentFailed={paymentFailed}
       isRedirecting={isRedirecting}
-      savedTickets={savedTickets}
       onLogout={logout}
       onDeleteAccount={deleteAccount}
       onUpgrade={() => void startCheckout()}
       onManage={() => void openPortal()}
       onClearBillingError={clearBillingError}
-      onRemoveTicket={removeTicket}
     />
   );
 

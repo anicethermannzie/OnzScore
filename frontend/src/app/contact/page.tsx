@@ -2,7 +2,7 @@
 
 import { Mail, MessageCircle } from 'lucide-react';
 import { useLocale } from '@/i18n/LocaleProvider';
-import { COMPANY_LOCATION, COMPANY_NAME, CONTACT_EMAIL, SUPPORT_WHATSAPP, formatPhone, whatsappLink } from '@/lib/contact';
+import { COMPANY_LOCATION, COMPANY_NAME, CONTACT_EMAIL, whatsappLink } from '@/lib/contact';
 
 export default function ContactPage() {
   const { t } = useLocale();
@@ -16,7 +16,8 @@ export default function ContactPage() {
           {wa && (
             <a href={wa} target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 rounded-xl border border-border bg-card p-5 hover:border-primary">
               <MessageCircle className="h-6 w-6 text-[#25D366]" aria-hidden="true" />
-              <span><span className="block font-semibold">{t('WhatsApp support')}</span><span className="text-sm text-muted-foreground">{formatPhone(SUPPORT_WHATSAPP)}</span></span>
+              {/* The number is not printed: one tap opens WhatsApp with the message ready. */}
+              <span><span className="block font-semibold">{t('WhatsApp support')}</span><span className="text-sm text-muted-foreground">{t('Tap to write to us on WhatsApp')}</span></span>
             </a>
           )}
           <a href={`mailto:${CONTACT_EMAIL}`} className="flex items-center gap-4 rounded-xl border border-border bg-card p-5 hover:border-primary">

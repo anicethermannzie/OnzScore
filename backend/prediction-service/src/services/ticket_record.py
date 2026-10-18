@@ -53,6 +53,7 @@ def evaluate_leg(market: str, ft: Score, ht: Optional[Score]) -> Optional[str]:
         "btts_yes": h > 0 and a > 0, "btts_no": h == 0 or a == 0,
         "dc_1x": res != "away", "dc_12": res != "draw", "dc_x2": res != "home",
         "home_clean_sheet": a == 0, "away_clean_sheet": h == 0,
+        "home_clean_sheet_no": a > 0, "away_clean_sheet_no": h > 0,
     }
     if market in simple:
         return win(simple[market])
@@ -195,6 +196,39 @@ def order_tickets(tickets: list[Ticket]) -> list[Ticket]:
 
 # ── Grading ──────────────────────────────────────────────────────────────────
 
+async def grade_legs(
+    pool, legs: list[tuple[int, Optional[str], Optional[datetime]]], now: datetime,
+) -> list[str]:
+    """
+    Result of each (fixture_id, market_key, kickoff) leg, in order: 'won',
+    'lost', 'void' or 'pending', read from the prediction ledger's scores.
+    A market that cannot be settled from the score (or has no key) is void; a
+    match still unresolved UNRESOLVED_AFTER its kick-off is void too.
+    Shared by the day's coupons and the users' own coupons.
+    """
+    ids = list({fid for fid, _, _ in legs})
+    scores = await pool.fetch(
+        "SELECT fixture_id, home_goals, away_goals, ht_home_goals, ht_away_goals, graded_at, voided_at "
+        "FROM prediction_ledger WHERE fixture_id = ANY($1::bigint[])",
+        ids,
+    )
+    by_id = {s["fixture_id"]: s for s in scores}
+    out: list[str] = []
+    for fid, market, kickoff in legs:
+        s = by_id.get(fid)
+        overdue = kickoff is not None and now - kickoff > UNRESOLVED_AFTER
+        if s is not None and s["voided_at"] is not None:
+            r = "void"
+        elif s is not None and s["graded_at"] is not None:
+            ht = (s["ht_home_goals"], s["ht_away_goals"]) if s["ht_home_goals"] is not None else None
+            r = evaluate_leg(market, (s["home_goals"], s["away_goals"]), ht) if market else None
+            r = r if r is not None else "void"  # cannot be settled from the score
+        else:
+            r = "void" if overdue else "pending"
+        out.append(r)
+    return out
+
+
 async def grade_open_tickets(now: Optional[datetime] = None) -> int:
     """Grade pending coupons from the prediction ledger's scores. Returns how many settled."""
     pool = get_pool()
@@ -208,26 +242,8 @@ async def grade_open_tickets(now: Optional[datetime] = None) -> int:
     settled = 0
     for row in rows:
         ticket = Ticket.model_validate_json(row["t"])
-        ids = [leg.fixture_id for leg in ticket.legs]
-        scores = await pool.fetch(
-            "SELECT fixture_id, home_goals, away_goals, ht_home_goals, ht_away_goals, graded_at, voided_at "
-            "FROM prediction_ledger WHERE fixture_id = ANY($1::bigint[])",
-            ids,
-        )
-        by_id = {s["fixture_id"]: s for s in scores}
-        results: dict[str, str] = {}
-        for leg in ticket.legs:
-            s = by_id.get(leg.fixture_id)
-            overdue = leg.kickoff is not None and now - leg.kickoff > UNRESOLVED_AFTER
-            if s is not None and s["voided_at"] is not None:
-                r = "void"
-            elif s is not None and s["graded_at"] is not None:
-                ht = (s["ht_home_goals"], s["ht_away_goals"]) if s["ht_home_goals"] is not None else None
-                r = evaluate_leg(leg.market, (s["home_goals"], s["away_goals"]), ht)
-                r = r if r is not None else "void"  # cannot be settled from the score
-            else:
-                r = "void" if overdue else "pending"
-            results[str(leg.fixture_id)] = r
+        graded = await grade_legs(pool, [(leg.fixture_id, leg.market, leg.kickoff) for leg in ticket.legs], now)
+        results = {str(leg.fixture_id): r for leg, r in zip(ticket.legs, graded)}
         status = ticket_status(list(results.values()))
         await pool.execute(
             """

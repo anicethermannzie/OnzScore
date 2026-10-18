@@ -1,16 +1,24 @@
 ﻿'use client';
 
 import React, { useState, useMemo } from 'react';
+import { predictionApi } from '@/lib/api';
+import { logger } from '@/lib/logger';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
 import { cn, formatTime } from '@/lib/utils';
-import { buildMarkets, type MarketOption } from '@/lib/markets';
+import { buildMarkets, modelPicks, selectionInsight, type MarketOption } from '@/lib/markets';
 import { useBetSlipStore } from '@/stores/betSlipStore';
 import { OddsButton } from '@/components/match/OddsButton';
 import type { ApiFixture, Prediction } from '@/types';
 import { useT } from '@/i18n/LocaleProvider';
 import { useMarketLabel } from '@/i18n/marketLabels';
+
+// Preview markets renamed from their full market (for the advisor lookup).
+const SOURCE_MARKET: Record<string, string> = {
+  'Over/Under 2.5 Goals': 'Total Goals',
+  'Correct Score (Top 3 Likely)': 'Correct Score',
+};
 
 interface MatchMarketPreviewProps {
   match: ApiFixture;
@@ -21,6 +29,25 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
   const t = useT();
   const ml = useMarketLabel();
   const [isExpanded, setIsExpanded] = useState(false);
+  // The day's prediction list carries the 1X2 only; the other markets are
+  // fetched the first time the match is opened.
+  const [loaded, setLoaded] = useState<Prediction | null>(null);
+  const [loadState, setLoadState] = useState<'idle' | 'loading' | 'done'>('idle');
+
+  const toggle = () => {
+    const next = !isExpanded;
+    setIsExpanded(next);
+    if (next && loadState === 'idle' && !prediction?.markets) {
+      setLoadState('loading');
+      predictionApi.markets(match.fixture.id)
+        .then(({ data }) => {
+          const d = data as { data?: Prediction } | Prediction;
+          setLoaded(('data' in d ? d.data : (d as Prediction)) ?? null);
+        })
+        .catch((err) => logger.error('Failed to load markets for the coupon builder', err, { fixtureId: match.fixture.id }))
+        .finally(() => setLoadState('done'));
+    }
+  };
   
   const { selections, addSelection, removeSelection } = useBetSlipStore();
 
@@ -29,10 +56,10 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
   // Markets come from the prediction's own probabilities — a match with no
   // prediction yet shows no prices rather than invented ones.
   const allMarkets = useMemo(() => buildMarkets(
-    prediction?.markets,
+    prediction?.markets ?? loaded?.markets,
     match.teams.home.name,
     match.teams.away.name,
-  ), [match.teams.home.name, match.teams.away.name, prediction]);
+  ), [match.teams.home.name, match.teams.away.name, prediction, loaded]);
 
   // Extract the top 5 popular markets
   const popularMarkets = useMemo(() => {
@@ -111,7 +138,8 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
         matchName,
         marketName,
         selectionName,
-        odds
+        odds,
+        selectionInsight(allMarkets, SOURCE_MARKET[marketName] ?? marketName, selectionName)
       );
     }
   };
@@ -126,7 +154,7 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
     <div className="bg-card/40 border border-border/80 rounded-lg overflow-hidden transition-colors duration-200 hover:border-primary/20">
       {/* Clickable Header Card */}
       <div
-        onClick={() => setIsExpanded(!isExpanded)}
+        onClick={toggle}
         className="p-4 flex items-center justify-between cursor-pointer select-none"
       >
         <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -168,7 +196,15 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
       {isExpanded && (
         <div className="px-4 pb-4 pt-1 border-t border-border bg-background/20 space-y-4 animate-in slide-in-from-top-2 duration-150">
           <div className="space-y-3">
-            {popularMarkets.map((market) => (
+            {loadState === 'loading' && popularMarkets.length === 0 && (
+              <div className="grid grid-cols-3 gap-2 pt-2" aria-busy="true">{[1, 2, 3].map((i) => <div key={i} className="h-11 animate-pulse rounded-lg bg-muted/40" />)}</div>
+            )}
+            {loadState === 'done' && popularMarkets.length === 0 && (
+              <p className="pt-2 text-xs text-muted-foreground">{t('No probabilities for this match yet: the model needs more data on both teams.')}</p>
+            )}
+            {popularMarkets.map((market) => {
+              const picks = modelPicks({ ...market, category: 'All', sgpBadge: false });
+              return (
               <div key={market.id} className="space-y-1.5">
                 <span className="label tracking-widest text-muted-foreground pl-1">
                   {ml(market.name)}
@@ -182,6 +218,8 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
                         key={opt.name}
                         label={ml(opt.name)}
                         odds={opt.decimalOdds}
+                        probability={opt.probability}
+                        recommended={picks.has(opt.name)}
                         isSelected={isSelected}
                         onClick={() => handleToggleSelection(market.name, opt.name, opt.decimalOdds)}
                       />
@@ -189,7 +227,8 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
                   })}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* See all 18 markets CTA */}

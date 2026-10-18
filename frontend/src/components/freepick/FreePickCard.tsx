@@ -107,7 +107,7 @@ export function FreePickCard({ className, wrapperClassName }: { className?: stri
               </span>
             </div>
           ) : (
-            <p className="mt-2 text-sm text-muted-foreground">{t('Full analysis unlocked for everyone today: every market and the factor breakdown.')}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{t('Unlocked for everyone today: both teams score, total goals and the factor breakdown.')}</p>
           )}
         </Link>
       ) : (
@@ -127,7 +127,7 @@ export function FreePickBanner({ fixtureId }: { fixtureId: number }) {
   return (
     <div className="mt-5 flex items-center gap-2 rounded-lg border border-[#00d084]/40 bg-[#00d084]/10 px-4 py-3 text-sm text-[#00d084]">
       <Gift className="h-4 w-4 shrink-0" aria-hidden="true" />
-      {t('Free pick of the day: the full analysis of this match is unlocked for everyone.')}
+      {t('Free pick of the day: both teams score, total goals and the factor breakdown are unlocked for everyone on this match.')}
     </div>
   );
 }

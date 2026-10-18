@@ -16,7 +16,10 @@ Selection rules:
     and caches, so it does not add API-Football quota in normal use.
 
 Entitlement: fixture routes resolve the viewer through viewer_for_fixture(),
-which upgrades the plan to VIP for that one fixture. It only *reads* the
+which flags that one fixture as the free pick: a free viewer then also sees
+both teams to score and total goals there (and the factor breakdown), enough
+to check the model the next day — never all 18 markets, or the free pick
+would hand out a whole coupon. It only *reads* the
 stored pick, so opening any match never triggers the selection itself.
 """
 
@@ -30,7 +33,7 @@ from pydantic import BaseModel
 
 from src.config.database import get_pool
 from src.config.redis_client import get_redis, note_redis_failure
-from src.middleware.auth import PLAN_VIP, Viewer, get_viewer
+from src.middleware.auth import Viewer, get_viewer
 from src.models.prediction import PredictionResult
 from src.services.match_data_service import MatchServiceError, match_data_service
 
@@ -182,12 +185,12 @@ async def viewer_for_fixture(
     fixture_id: int = Path(..., gt=0, description="API-Football fixture ID"),
     viewer: Viewer = Depends(get_viewer),
 ) -> Viewer:
-    """Dependency for fixture routes: VIP shaping on today's free pick."""
+    """Dependency for fixture routes: flags today's free pick for a free viewer."""
     if viewer.is_vip:
         return viewer
     pick = await read_free_pick()
     if pick is not None and pick.fixture_id == fixture_id:
-        return replace(viewer, plan=PLAN_VIP)
+        return replace(viewer, free_pick=True)
     return viewer
 
 

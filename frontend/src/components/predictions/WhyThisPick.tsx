@@ -43,8 +43,8 @@ export function WhyThisPick({ prediction, h2h, home, away }: { prediction: Predi
       </ul>
       {!f && (
         <p className="mt-3 flex items-center gap-2 text-xs text-white/50">
-          <Lock className="h-3.5 w-3.5" aria-hidden="true" /> {t('Form, home/away record and goals expected are in VIP.')}{' '}
-          <Link href="/#pricing" className="text-[#00d084] hover:underline">{t('See VIP')}</Link>
+          <Lock className="h-3.5 w-3.5 text-vip" aria-hidden="true" /> {t('Form, home/away record and goals expected are in VIP.')}{' '}
+          <Link href="/#pricing" className="font-semibold text-vip hover:underline">{t('See VIP')}</Link>
         </p>
       )}
       <p className="mt-3 text-xs text-white/40">{t('Check it yourself: these are the same numbers the model uses.')}</p>

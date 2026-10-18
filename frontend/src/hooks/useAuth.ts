@@ -25,7 +25,7 @@ export function useAuth() {
     [store, router]
   );
 
-  // ── Register → sign in → home ─────────────────────────────────────────────
+  // ── Register → sign in → welcome ─────────────────────────────────────────────
 
   const register = useCallback(
     async (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null) => {
@@ -34,7 +34,8 @@ export function useAuth() {
       // people. If that fails for any reason, the login page still works.
       try {
         await store.login(email, password);
-        router.replace('/');
+        // New account: two quick questions, then the page the user wants.
+        router.replace('/welcome');
       } catch {
         router.replace('/login?registered=1');
       }

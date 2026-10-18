@@ -281,7 +281,7 @@ class AuthoritativePlanTests(unittest.IsolatedAsyncioTestCase):
     """
 
     ROUTES = (
-        "/predictions/tickets/today", "/predictions/tickets/safe", "/predictions/today",
+        "/predictions/tickets/today", "/predictions/tickets/ultra_safe", "/predictions/today",
         "/predictions/league/39", "/predictions/900001/markets",
         "/predictions/smart-picks/today", "/predictions/smart-picks/date/2026-10-11",
         "/predictions/900001/deep-analysis", "/predictions/900001/top-vs-bottom",
@@ -323,7 +323,7 @@ class AuthoritativePlanTests(unittest.IsolatedAsyncioTestCase):
 
         self.authority = httpx.AsyncClient(transport=httpx.MockTransport(authority))
         self.upstreams = {
-            "tickets": AsyncMock(return_value=[_ticket("safe", 4), _ticket("moderate", 3)]),
+            "tickets": AsyncMock(return_value=[_ticket("ultra_safe", 4), _ticket("moderate", 3)]),
             "by_date": AsyncMock(return_value=[self.full]),
             "league": AsyncMock(return_value=[self.full]),
             "fixture": AsyncMock(return_value=self.full),

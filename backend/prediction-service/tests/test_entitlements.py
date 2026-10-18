@@ -9,8 +9,11 @@ import jwt
 import pytest
 
 from src.models.prediction import (
+    BttsPrediction,
+    DoubleChancePrediction,
     MatchWinnerPrediction,
     MarketsResult,
+    OverUnderPrediction,
     FullPredictionResult,
     HandicapPrediction,
     PredictionFactors,
@@ -20,10 +23,12 @@ from src.models.prediction import (
 from src.services.entitlements import (
     FREE_LEGS_PER_TICKET,
     FREE_MARKET_FIELDS,
+    FREE_PICK_MARKET_FIELDS,
     FREE_TICKETS_PER_DAY,
     limit_markets,
     limit_prediction,
     limit_tickets,
+    locked_ticket_tiers,
 )
 
 SECRET = "x" * 48
@@ -110,6 +115,36 @@ def test_free_caller_receives_only_free_markets():
             assert field in FREE_MARKET_FIELDS
 
 
+def test_free_markets_are_result_and_double_chance_only():
+    # BTTS, total goals, clean sheet and corners are VIP: free users see them
+    # on the free pick of the day only (served as VIP by viewer_for_fixture).
+    assert FREE_MARKET_FIELDS == {"one_x_two", "double_chance"}
+
+    full = _full_prediction()
+    full.markets.double_chance = DoubleChancePrediction(dc_1x=0.8, dc_12=0.7, dc_x2=0.5)
+    full.markets.over_under = OverUnderPrediction(
+        over_1_5=0.7, under_1_5=0.3, over_2_5=0.5, under_2_5=0.5, over_3_5=0.3, under_3_5=0.7,
+    )
+    full.markets.btts = BttsPrediction(btts_yes=0.55, btts_no=0.45)
+    limited = limit_markets(full, "free")
+
+    assert limited.markets.double_chance is not None
+    assert limited.markets.over_under is None
+    assert limited.markets.btts is None
+    assert limit_markets(full, "vip").markets.btts is not None
+
+
+def test_free_pick_shows_btts_and_total_goals_but_not_everything():
+    assert FREE_PICK_MARKET_FIELDS == {"one_x_two", "double_chance", "btts", "over_under"}
+    full = _full_prediction()
+    full.markets.btts = BttsPrediction(btts_yes=0.55, btts_no=0.45)
+    shown = limit_markets(full, "free", free_pick=True)
+
+    assert shown.markets.btts is not None
+    assert shown.markets.handicap is None   # the long tail stays VIP
+    assert shown.factors is not None        # the "why" is part of the taste
+
+
 def test_free_caller_does_not_receive_the_factor_breakdown():
     assert limit_markets(_full_prediction(), "free").factors is None
     assert limit_prediction(_full_prediction(), "free").factors is None
@@ -143,12 +178,25 @@ def test_free_caller_gets_one_ticket_capped_at_three_legs():
 
 def test_capped_ticket_reports_the_odds_of_the_legs_it_shows():
     """A 3-leg ticket must not advertise the combined odds of a 9-leg parlay."""
-    limited = limit_tickets([_ticket("risky", 9)], "free")[0]
+    limited = limit_tickets([_ticket("ultra_safe", 9)], "free")[0]
 
     expected_odds = round(1.25 ** len(limited.legs), 2)
     assert limited.combined_odds == expected_odds
     assert limited.potential_return_per_unit == expected_odds
     assert limited.combined_probability == round(0.8 ** len(limited.legs), 4)
+
+
+def test_free_caller_never_gets_another_tier_in_place_of_steady():
+    """No Steady ticket today means no free ticket — not a Balanced one."""
+    tickets = [_ticket("safe", 5), _ticket("risky", 9)]
+    assert limit_tickets(tickets, "free") == []
+    assert locked_ticket_tiers(tickets, "free") == ["risky", "safe"]
+
+
+def test_locked_tiers_name_what_free_is_missing():
+    tickets = [_ticket("ultra_safe", 3), _ticket("safe", 5), _ticket("moderate", 6)]
+    assert locked_ticket_tiers(tickets, "free") == ["moderate", "safe"]
+    assert locked_ticket_tiers(tickets, "vip") == []
 
 
 def test_vip_tickets_are_untouched():

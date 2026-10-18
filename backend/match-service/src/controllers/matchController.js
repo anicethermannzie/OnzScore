@@ -162,6 +162,21 @@ const matchController = {
   },
 
   /**
+   * GET /matches/:id/lineups
+   * Official line-ups. An empty `response` means "not published yet".
+   */
+  getMatchLineups: async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = await apiFootballService.getMatchLineups(id);
+      return res.status(200).json({ success: true, ...data });
+    } catch (err) {
+      logger.error('Upstream request failed', { handler: 'getMatchLineups', error: err.message });
+      return res.status(err.status || 502).json({ error: 'Failed to fetch match lineups' });
+    }
+  },
+
+  /**
    * GET /matches/:id/momentum
    * Minute-by-minute momentum built from real goal/card timestamps — see
    * services/momentumCalculator.js for why shots/corners are not included.

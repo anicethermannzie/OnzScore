@@ -8,6 +8,7 @@ Routes:
   GET /predictions/track-record               — measured accuracy of past predictions (public)
   GET /predictions/free-pick/today            — today's free pick: one match fully unlocked for everyone
   GET/PUT/DELETE /predictions/my-picks[/{id}] — a signed-in user's own picks, graded (auth required)
+  GET/POST/DELETE /predictions/my-coupons[/{id}] — a signed-in user's own coupons, graded (auth required)
   POST /predictions/{fixture_id}/chat          — Ask MatchWise AI about one match (auth required)
   GET /predictions/league/{league_id}         — predictions for a league's upcoming fixtures
   GET /predictions/smart-picks/today          — auto-selected best matches of the day
@@ -58,6 +59,7 @@ from src.services.entitlements import (
     limit_markets,
     limit_prediction,
     limit_tickets,
+    locked_ticket_tiers,
     limit_smart_picks,
     limit_top_vs_bottom,
     limit_odds_anomaly,
@@ -76,6 +78,8 @@ from src.services.track_record import TrackRecordUnavailable, get_track_record
 from src.services.free_pick import FreePick, FreePickResult, choose_free_pick, recent_results, viewer_for_fixture
 from src.models.my_picks import MyPick, MyPickRequest, MyPicksResponse
 from src.services import my_picks
+from src.models.user_coupons import CouponCreate, UserCoupon, UserCouponsResponse
+from src.services import user_coupons
 from src.services import match_chat
 from src.services import ticket_record
 from typing import Literal
@@ -96,7 +100,8 @@ router = APIRouter(prefix="/predictions", tags=["Predictions"])
         "Risk-tiered accumulators from today's matches that have not started. Each "
         "tier's coupon is locked once its first match kicks off, then graded (see "
         "/tickets/results). A tier with too few qualifying legs is omitted rather "
-        "than padded. Free callers receive 1 ticket capped at 3 legs."
+        "than padded. Free callers receive the Steady ticket only, capped at 3 legs, "
+        "and `locked_tiers` names the VIP tiers available today."
     ),
 )
 async def get_today_tickets(viewer: Viewer = Depends(get_viewer)):
@@ -112,6 +117,7 @@ async def get_today_tickets(viewer: Viewer = Depends(get_viewer)):
         data=limited,
         plan=viewer.plan,
         limited=len(limited) < len(tickets),
+        locked_tiers=locked_ticket_tiers(tickets, viewer.plan),
     )
 
 
@@ -232,6 +238,48 @@ async def delete_my_pick(fixture_id: int = Path(..., gt=0), viewer: Viewer = Dep
         raise _PICK_REJECTED[exc.reason]
 
 
+# ── /predictions/my-coupons ("Mes coupons") ──────────────────────────────────
+
+_COUPONS_UNAVAILABLE = HTTPException(status_code=503, detail="My coupons are temporarily unavailable.")
+_COUPON_REJECTED = {
+    "unknown_fixture": HTTPException(status_code=404, detail="Open each match before kick-off to add it to a coupon."),
+    "started": HTTPException(status_code=409, detail="A match in this coupon has started: it is locked."),
+    "daily_limit": HTTPException(status_code=429, detail="You have saved the maximum number of coupons for today."),
+    "not_found": HTTPException(status_code=404, detail="Coupon not found."),
+}
+
+
+@router.get("/my-coupons", response_model=UserCouponsResponse, summary="Your coupons and how they did")
+async def list_my_coupons(viewer: Viewer = Depends(get_viewer)):
+    user_id = _require_user(viewer)
+    try:
+        return await user_coupons.list_coupons(user_id)
+    except user_coupons.CouponsUnavailable:
+        raise _COUPONS_UNAVAILABLE
+
+
+@router.post("/my-coupons", response_model=UserCoupon, status_code=201, summary="Save a coupon (before kick-off)")
+async def create_my_coupon(body: CouponCreate, viewer: Viewer = Depends(get_viewer)):
+    user_id = _require_user(viewer)
+    try:
+        return await user_coupons.create_coupon(user_id, body)
+    except user_coupons.CouponsUnavailable:
+        raise _COUPONS_UNAVAILABLE
+    except user_coupons.CouponRejected as exc:
+        raise _COUPON_REJECTED[exc.reason]
+
+
+@router.delete("/my-coupons/{coupon_id}", status_code=204, summary="Delete a coupon (before its first kick-off)")
+async def delete_my_coupon(coupon_id: int = Path(..., gt=0), viewer: Viewer = Depends(get_viewer)):
+    user_id = _require_user(viewer)
+    try:
+        await user_coupons.delete_coupon(user_id, coupon_id)
+    except user_coupons.CouponsUnavailable:
+        raise _COUPONS_UNAVAILABLE
+    except user_coupons.CouponRejected as exc:
+        raise _COUPON_REJECTED[exc.reason]
+
+
 class ChatMessage(BaseModel):
     role: Literal["user", "assistant"]
     content: str
@@ -273,7 +321,7 @@ async def chat_about_match(
     try:
         remaining = await match_chat.take_quota(int(viewer.user_id), viewer.plan)
         # The assistant sees exactly what this viewer may see on this match.
-        entitled = limit_markets(prediction, viewer.plan)
+        entitled = limit_markets(prediction, viewer.plan, viewer.free_pick)
         reply = await match_chat.complete(
             [{"role": "system", "content": match_chat.system_prompt(entitled, body.locale)}, *history]
         )
@@ -434,7 +482,7 @@ async def get_fixture_markets(
     full_market_count = sum(
         1 for field in result.markets.model_fields if getattr(result.markets, field) is not None
     )
-    result = limit_markets(result, viewer.plan)
+    result = limit_markets(result, viewer.plan, viewer.free_pick)
 
     if category_lower != "all":
         allowed_fields = set()
@@ -695,7 +743,7 @@ async def get_fixture_prediction(
         raise HTTPException(status_code=500, detail="Prediction failed")
 
     return PredictionResponse(
-        data=limit_prediction(result, viewer.plan),
+        data=limit_prediction(result, viewer.plan, viewer.free_pick),
         plan=viewer.plan,
-        limited=viewer.plan != "vip",
+        limited=viewer.plan != "vip" and not viewer.free_pick,
     )

@@ -39,6 +39,9 @@ class Viewer:
     user_id: Optional[int]
     plan: str
     authenticated: bool
+    # True on today's free pick fixture for a non-VIP viewer: a few extra
+    # markets are shown there (entitlements.FREE_PICK_MARKET_FIELDS), never all.
+    free_pick: bool = False
 
     @property
     def is_vip(self) -> bool:

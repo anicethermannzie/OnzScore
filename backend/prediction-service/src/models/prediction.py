@@ -335,3 +335,5 @@ class TicketResponse(EntitlementMixin):
     success: bool = True
     count: int
     data: list[Ticket]
+    # Tiers generated today but withheld from this plan (names only).
+    locked_tiers: list[str] = []
