@@ -214,6 +214,7 @@ services:
       - match-service
       - prediction-service
       - notification-service
+      - frontend
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost/health"]
       interval: 30s

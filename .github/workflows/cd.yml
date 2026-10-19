@@ -1,0 +1,178 @@
+# CD OnzScore : build des images -> GHCR -> déploiement SSH sur le VPS -> rollback auto côté serveur.
+#
+# Déclenchement :
+#  - automatiquement quand la CI est VERTE sur develop  -> staging
+#  - automatiquement quand la CI est VERTE sur main     -> production
+#  - à la main (Actions > cd > Run workflow) pour redéployer / revenir à un SHA précis
+#
+# ⚠️ GitHub n'exécute un workflow `workflow_run` que depuis la version présente sur la
+#    branche PAR DÉFAUT du dépôt (main). Tant que ce fichier n'est pas sur main, le CD
+#    automatique ne se déclenche pas ; le lancement manuel (workflow_dispatch) n'est
+#    disponible qu'une fois le fichier sur la branche par défaut également.
+#
+# Conçu pour un dépôt PRIVÉ sur GitHub Free : pas besoin des "environments" GitHub
+# (indisponibles sur ce plan) ; les secrets sont des secrets de dépôt.
+#
+# Secrets à créer (Settings > Secrets and variables > Actions) :
+#   DEPLOY_HOST          IP du serveur
+#   DEPLOY_SSH_KEY       clé privée ed25519 DÉDIÉE au CD (commande forcée côté serveur)
+#   DEPLOY_KNOWN_HOSTS   sortie de : ssh-keyscan -t ed25519 <IP>
+name: cd
+
+on:
+  workflow_run:
+    workflows: ["BetAction CI"]   # = le champ "name:" de .github/workflows/ci.yml, à l'identique
+    types: [completed]
+    branches: [develop, main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environnement cible"
+        type: choice
+        options: [staging, production]
+        required: true
+      sha:
+        description: "SHA complet (40 caractères) à déployer"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  plan:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      env: ${{ steps.p.outputs.env }}
+      sha: ${{ steps.p.outputs.sha }}
+      owner: ${{ steps.p.outputs.owner }}
+    steps:
+      - id: p
+        env:
+          EVENT: ${{ github.event_name }}
+          IN_ENV: ${{ inputs.environment }}
+          IN_SHA: ${{ inputs.sha }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [[ "$EVENT" == "workflow_dispatch" ]]; then
+            env_name="$IN_ENV"; sha="$IN_SHA"
+          else
+            sha="$RUN_SHA"
+            case "$RUN_BRANCH" in
+              develop) env_name=staging ;;
+              main)    env_name=production ;;
+              *) echo "branche non déployable: $RUN_BRANCH"; exit 1 ;;
+            esac
+          fi
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "SHA invalide: $sha"; exit 1; }
+          {
+            echo "env=$env_name"
+            echo "sha=$sha"
+            echo "owner=${GITHUB_REPOSITORY_OWNER,,}"
+          } >> "$GITHUB_OUTPUT"
+          echo "### Déploiement **$env_name** de \`${sha:0:7}\`" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        # Mêmes contextes que la matrice "build-images" de ci.yml.
+        # "image" doit correspondre à deploy/docker-compose.images.yml.
+        include:
+          - image: frontend
+            context: ./frontend
+            dockerfile: ./frontend/Dockerfile
+            # NEXT_PUBLIC_* est figé au build et frontend/.env n'est pas dans l'image :
+            # URLs relatives, donc la MÊME image sert staging et production.
+            build_args: |
+              NEXT_PUBLIC_API_URL=/api
+              NEXT_PUBLIC_SOCKET_URL=/
+          - image: auth-service
+            context: ./backend/auth-service
+            dockerfile: ./backend/auth-service/Dockerfile
+          - image: match-service
+            context: ./backend/match-service
+            dockerfile: ./backend/match-service/Dockerfile
+          - image: prediction-service
+            context: ./backend/prediction-service
+            dockerfile: ./backend/prediction-service/Dockerfile
+          - image: notification-service
+            context: ./backend/notification-service
+            dockerfile: ./backend/notification-service/Dockerfile
+          - image: api-gateway
+            context: ./backend/api-gateway
+            dockerfile: ./backend/api-gateway/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          build-args: ${{ matrix.build_args }}
+          push: true
+          tags: |
+            ghcr.io/${{ needs.plan.outputs.owner }}/onzscore-${{ matrix.image }}:${{ needs.plan.outputs.sha }}
+            ghcr.io/${{ needs.plan.outputs.owner }}/onzscore-${{ matrix.image }}:${{ needs.plan.outputs.env }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ needs.plan.outputs.sha }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+
+  deploy:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    # Un seul déploiement à la fois par environnement ; on n'annule jamais un déploiement en cours.
+    concurrency:
+      group: deploy-${{ needs.plan.outputs.env }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+
+      - name: Construire le bundle de déploiement (aucun secret dedans)
+        env:
+          # La conf nginx est copiée DANS l'image api-gateway (COPY dans son Dockerfile) et aucun
+          # autre dossier de config n'est monté par docker-compose.yml : le bundle n'a besoin que
+          # du compose et de deploy/. Ajoute ici tout dossier que le compose monterait un jour.
+          BUNDLE_PATHS: "docker-compose.yml deploy"
+        run: |
+          # shellcheck disable=SC2086
+          tar --exclude='.env' --exclude='*.env' --exclude='deploy/env' -czf bundle.tgz $BUNDLE_PATHS
+          tar -tzf bundle.tgz | head -50
+          ls -lh bundle.tgz
+
+      - name: Préparer SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
+
+      - name: Déployer (le serveur fait le rollback lui-même si les healthchecks échouent)
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          ENV_NAME: ${{ needs.plan.outputs.env }}
+          SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o ServerAliveInterval=15 \
+            "deploy@${HOST}" "deploy ${ENV_NAME} ${SHA}" < bundle.tgz

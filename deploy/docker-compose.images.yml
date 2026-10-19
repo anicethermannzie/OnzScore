@@ -1,0 +1,16 @@
+# Images construites par le CD et publiées sur GHCR.
+# Le serveur ne construit JAMAIS rien : il tire l'image exacte du commit (IMAGE_TAG = SHA complet).
+# Les noms d'images doivent correspondre à la matrice "build" de .github/workflows/cd.yml.
+services:
+  nginx:
+    image: "ghcr.io/${GHCR_OWNER:?}/onzscore-api-gateway:${IMAGE_TAG:?}"
+  frontend:
+    image: "ghcr.io/${GHCR_OWNER:?}/onzscore-frontend:${IMAGE_TAG:?}"
+  auth-service:
+    image: "ghcr.io/${GHCR_OWNER:?}/onzscore-auth-service:${IMAGE_TAG:?}"
+  match-service:
+    image: "ghcr.io/${GHCR_OWNER:?}/onzscore-match-service:${IMAGE_TAG:?}"
+  prediction-service:
+    image: "ghcr.io/${GHCR_OWNER:?}/onzscore-prediction-service:${IMAGE_TAG:?}"
+  notification-service:
+    image: "ghcr.io/${GHCR_OWNER:?}/onzscore-notification-service:${IMAGE_TAG:?}"

@@ -1,0 +1,23 @@
+# Tunnel Cloudflare : la SEULE porte d'entrée web du serveur.
+# Le serveur n'ouvre aucun port 80/443 sur Internet : cloudflared sort vers Cloudflare,
+# et Cloudflare renvoie le trafic de chaque sous-domaine vers le bon nginx local :
+#   onzscore.com, www.onzscore.com -> http://localhost:8080  (production)
+#   staging.onzscore.com           -> http://localhost:8081  (staging)
+# Les routes se configurent dans Cloudflare : Zero Trust > Networks > Tunnels > ton tunnel > Public Hostnames.
+#
+# Sur le serveur :  /opt/onzscore/edge/docker-compose.yml  + /opt/onzscore/edge/.env (CLOUDFLARE_TUNNEL_TOKEN=...)
+#   cd /opt/onzscore/edge && docker compose up -d
+services:
+  cloudflared:
+    # Épingle une version précise après la première installation (docker image inspect / page des releases).
+    image: cloudflare/cloudflared:latest
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: "${CLOUDFLARE_TUNNEL_TOKEN:?CLOUDFLARE_TUNNEL_TOKEN manquant dans .env}"
+    network_mode: host
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
