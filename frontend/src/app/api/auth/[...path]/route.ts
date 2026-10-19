@@ -8,7 +8,10 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
   }
   try {
     const headers = new Headers();
-    for (const name of ['content-type', 'cookie', 'origin', 'x-requested-with', 'authorization']) {
+    // x-forwarded-for carries the visitor's address (set by the gateway). Without it
+    // auth-service sees this container as the client of every request, and its
+    // per-IP rate limiters become one global bucket shared by all users.
+    for (const name of ['content-type', 'cookie', 'origin', 'x-requested-with', 'authorization', 'x-forwarded-for']) {
       const value = request.headers.get(name);
       if (value) headers.set(name, value);
     }
