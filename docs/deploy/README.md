@@ -15,7 +15,7 @@ git push main    ──► CI verte ──► cd.yml : build 6 images ──► 
 
 Utilisateurs ──► Cloudflare (DNS, HTTPS, Access) ──► tunnel cloudflared (sortant) ──► nginx local
                  onzscore.com → 127.0.0.1:8080 (prod)   ·   staging.onzscore.com → 127.0.0.1:8081
-                                                          nginx : /api, /socket.io → services · le reste → frontend
+                                                          nginx : /api/* et /socket.io → services · login/session… et le reste → frontend
 ```
 
 Le serveur **n'ouvre aucun port web** : seul SSH (clé uniquement + fail2ban) est ouvert.
@@ -53,6 +53,17 @@ Ces points sont **déjà faits** dans le dépôt ; ils sont listés pour que tu 
 - **Redis** : chaque service lit `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` (variables séparées, pas une URL
   `redis://`). L'override passe `REDIS_PASSWORD` depuis `compose.env` à match, notification et prediction.
   auth-service n'utilise pas Redis.
+- **Le handler Next `/api/auth/*` reste dans le chemin.** `frontend/src/app/api/auth/[...path]/route.ts` n'est pas
+  un simple relais : il n'accepte que `login`, `register`, `refresh-token`, `logout`, `session`, `profile` (404 pour
+  le reste), ne transmet qu'une liste fixe d'en-têtes, ne renvoie que `content-type` et `set-cookie`, et force
+  `Cache-Control: no-store`. nginx envoie donc ces 6 chemins au frontend ; le reste de `/api/auth/*` (billing, webhook
+  Stripe) va directement à auth-service. Le handler transmet aussi `x-forwarded-for`, sinon auth-service verrait le
+  conteneur frontend comme client de tous les visiteurs et son limiteur « 10 échecs de connexion / 15 min / IP »
+  deviendrait un verrou global (mesuré : un visiteur bloqué après 10 échecs de quelqu'un d'autre).
+- **IP et protocole du visiteur derrière Cloudflare.** nginx lit `CF-Connecting-IP` (uniquement si son pair direct
+  est une adresse privée ; le port n'est publié que sur 127.0.0.1) et transmet `X-Forwarded-Proto` tel que reçu de
+  Cloudflare. Sans cela, toutes les zones de limitation et `trust proxy` verraient une seule adresse. Le cookie de
+  session est `HttpOnly; Secure; SameSite=Strict` dès que `NODE_ENV` n'est pas `development` (vérifié).
 - `/health` et `/ready` : montés **avant** le rate limiting. `/ready` vérifie Postgres (auth) ou Redis (les autres).
   Pour match-service, le wrapper de cache répond toujours `PONG` (il retombe sur un cache mémoire si Redis est
   tombé) : `/ready` ne l'enlève donc pas du service quand Redis est indisponible — c'est voulu.
@@ -166,8 +177,12 @@ crontab /opt/onzscore/ops/cron/onzscore.cron
    ```
 3. Dans le tunnel → **Public Hostnames** :
    - `onzscore.com` → `http://localhost:8080`
-   - `www.onzscore.com` → `http://localhost:8080`
    - `staging.onzscore.com` → `http://localhost:8081`
+
+   **Ne mets pas `www.onzscore.com` dans le tunnel.** Le contrôle anti-CSRF d'auth-service
+   (`utils/sessionCookie.js`) compare l'en-tête `Origin` à **une seule** valeur (`CORS_ORIGIN`) : une connexion depuis
+   `https://www.onzscore.com` reçoit `403 Invalid request origin` (vérifié). Crée plutôt une règle de redirection
+   Cloudflare (Rules → Redirect Rules) de `www.onzscore.com` vers `https://onzscore.com`.
 4. **Zero Trust → Access → Applications** : protège `staging.onzscore.com` (et `onzscore.com` pendant la bêta fermée) avec une politique « e-mails autorisés ».
 
 ## F. Secrets GitHub et premier déploiement
@@ -201,10 +216,11 @@ Puis : merge une PR dans `develop` → la CI passe → `cd` se lance → message
 
 ## Limites connues
 
-- **Pas de CSP sur le site.** La passerelle envoyait `Content-Security-Policy: default-src 'none'` sur toutes
-  les réponses (correct pour une API, mais cela aurait vidé chaque page). La route du frontend n'envoie donc pas
-  de CSP ; les autres en-têtes de sécurité (`X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`)
-  sont conservés. Ajouter une CSP compatible Next.js (nonces) est un chantier à part.
+- **Pas de CSP complète sur le site.** La passerelle envoyait `Content-Security-Policy: default-src 'none'` sur toutes
+  les réponses (correct pour une API, mais cela aurait vidé chaque page). La route du frontend envoie seulement
+  `frame-ancestors 'none'` + `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. La CSP complète
+  (Next.js demande un nonce pour ses scripts inline) est décrite dans [csp-todo.md](../security/csp-todo.md) et
+  doit être faite avant le lancement public.
 - **Pas de rate limit nginx sur les pages** (un chargement de page déclenche beaucoup de requêtes statiques) ;
   Cloudflare est en frontal. Les routes `/api/*` gardent leurs limites.
 - **Un seul serveur** : staging et production partagent la machine (limites mémoire par service posées).
