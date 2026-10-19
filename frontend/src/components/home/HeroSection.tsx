@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import Image from 'next/image';
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ConfidenceMeter } from '@/components/predictions/ConfidenceMeter';
 import { formatProbability, getPredictionColors } from '@/lib/utils';
 import type { Prediction } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
 
 interface HeroSectionProps {
   prediction: Prediction;
@@ -14,11 +15,6 @@ interface HeroSectionProps {
   awayLogo?:  string;
 }
 
-const OUTCOME_LABEL: Record<Prediction['prediction'], string> = {
-  HOME_WIN: 'Win',
-  DRAW:     'Draw',
-  AWAY_WIN: 'Win',
-};
 
 function TeamColumn({
   name,
@@ -71,6 +67,7 @@ function TeamColumn({
 }
 
 export function HeroSection({ prediction, homeLogo, awayLogo }: HeroSectionProps) {
+  const t = useT();
   const colors = getPredictionColors(prediction.prediction);
 
   const predictedName =
@@ -80,7 +77,6 @@ export function HeroSection({ prediction, homeLogo, awayLogo }: HeroSectionProps
       ? prediction.away_team
       : null;
 
-  const outcomeLabel = OUTCOME_LABEL[prediction.prediction];
 
   return (
     <div className="relative overflow-hidden rounded-lg border border-border/50">
@@ -97,7 +93,7 @@ export function HeroSection({ prediction, homeLogo, awayLogo }: HeroSectionProps
         <div className="flex items-center gap-2 mb-6">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
           <span className="text-xs font-bold uppercase tracking-widest text-primary">
-            Featured Prediction
+            {t('Featured Prediction')}
           </span>
         </div>
 
@@ -113,15 +109,15 @@ export function HeroSection({ prediction, homeLogo, awayLogo }: HeroSectionProps
 
           {/* Centre divider */}
           <div className="flex flex-col items-center gap-3 shrink-0 px-2">
-            <span className="text-2xl font-bold text-muted-foreground/30">vs</span>
+            <span className="text-2xl font-bold text-muted-foreground/30">{t('vs')}</span>
 
             {/* Outcome badge */}
             <div
               className={`px-3 py-1.5 rounded-full border text-xs font-bold uppercase tracking-wider ${colors.text} ${colors.bg} ${colors.border}`}
             >
               {prediction.prediction === 'DRAW'
-                ? `Draw · ${formatProbability(prediction.draw)}`
-                : `${predictedName} ${outcomeLabel}`}
+                ? `${t('Draw')} · ${formatProbability(prediction.draw)}`
+                : t('{team} win', { team: predictedName ?? '' })}
             </div>
           </div>
 
@@ -153,7 +149,7 @@ export function HeroSection({ prediction, homeLogo, awayLogo }: HeroSectionProps
           {/* Labels under bar */}
           <div className="flex justify-between mt-1.5 text-[11px] text-muted-foreground/70">
             <span>{prediction.home_team}</span>
-            <span>Draw</span>
+            <span>{t('Draw')}</span>
             <span>{prediction.away_team}</span>
           </div>
         </div>
@@ -165,7 +161,7 @@ export function HeroSection({ prediction, homeLogo, awayLogo }: HeroSectionProps
           </div>
           <Button asChild size="sm" className="shrink-0 gap-1.5">
             <Link href={`/predictions/${prediction.fixture_id}`}>
-              View Full Prediction
+              {t('View Full Prediction')}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>
@@ -174,3 +170,4 @@ export function HeroSection({ prediction, homeLogo, awayLogo }: HeroSectionProps
     </div>
   );
 }
+

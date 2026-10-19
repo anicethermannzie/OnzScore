@@ -1,11 +1,16 @@
+﻿'use client';
+
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { POPULAR_LEAGUES } from '@/types';
+import { LeagueLogo } from '@/components/leagues/LeagueLogo';
+import { useT } from '@/i18n/LocaleProvider';
 
 export function PopularLeaguesGrid() {
+  const t = useT();
   return (
     <section>
-      <h2 className="section-title mb-4">Popular Leagues</h2>
+      <h2 className="section-title mb-4">{t('Popular Leagues')}</h2>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
         {POPULAR_LEAGUES.map((league) => (
@@ -14,14 +19,7 @@ export function PopularLeaguesGrid() {
             href={`/leagues/${league.id}`}
             className="group flex items-center gap-3 rounded-lg border border-border bg-card p-4 hover:border-primary/50 hover:bg-primary/5 hover-glow transition-colors duration-200"
           >
-            {/* Flag */}
-            <span
-              className="text-3xl leading-none shrink-0"
-              role="img"
-              aria-label={league.country}
-            >
-              {league.flag}
-            </span>
+            <LeagueLogo src={league.logo} fallback={league.flag} country={league.country} />
 
             {/* Text */}
             <div className="min-w-0 flex-1">
@@ -39,3 +37,4 @@ export function PopularLeaguesGrid() {
     </section>
   );
 }
+

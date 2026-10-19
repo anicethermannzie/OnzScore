@@ -28,19 +28,23 @@ MOCK_ODDS_RESPONSE = [
 
 
 def test_parse_odds_valid():
-    home_p, draw_p, away_p = _parse_odds(MOCK_ODDS_RESPONSE)
+    home_p, draw_p, away_p, home_odd, draw_odd, away_odd = _parse_odds(MOCK_ODDS_RESPONSE)
     assert 0.0 <= home_p <= 1.0
     assert 0.0 <= draw_p <= 1.0
     assert 0.0 <= away_p <= 1.0
     assert pytest.approx(home_p + draw_p + away_p) == 1.0
+    # The raw prices are the bookmaker's own quotes, not derived from the probabilities
+    assert (home_odd, draw_odd, away_odd) == (2.0, 3.2, 4.0)
 
 
 def test_parse_odds_empty_or_invalid():
     # Empty odds should fall back to neutral
-    home_p, draw_p, away_p = _parse_odds([])
+    home_p, draw_p, away_p, home_odd, draw_odd, away_odd = _parse_odds([])
     assert pytest.approx(home_p, abs=1e-4) == 1/3
     assert pytest.approx(draw_p, abs=1e-4) == 1/3
     assert pytest.approx(away_p, abs=1e-4) == 1/3
+    # No odds means no price: a ticket must never display a placeholder as if it were quoted
+    assert (home_odd, draw_odd, away_odd) == (None, None, None)
 
 
 def test_predict_engine():

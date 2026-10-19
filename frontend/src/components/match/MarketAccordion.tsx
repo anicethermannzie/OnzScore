@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface MarketAccordionProps {
   title: string;
   sgpBadge?: boolean;
+  /** One line under the title, e.g. the model's view on this market. */
+  summary?: string;
   children: React.ReactNode;
   initiallyExpanded?: boolean;
 }
@@ -19,6 +21,7 @@ function isEmpty(children: React.ReactNode): boolean {
 export function MarketAccordion({
   title,
   sgpBadge = false,
+  summary,
   children,
   initiallyExpanded = false,
 }: MarketAccordionProps) {
@@ -37,13 +40,16 @@ export function MarketAccordion({
         onClick={() => setIsExpanded(!isExpanded)}
         className="w-full flex items-center justify-between p-4 bg-card hover:bg-card transition-colors text-left"
       >
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="font-bold text-sm tracking-wide text-foreground truncate">{title}</span>
-          {sgpBadge && (
-            <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded border border-hold/80 bg-hold/10 text-hold uppercase tracking-wider select-none leading-none">
-              SGP
-            </span>
-          )}
+        <div className="min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="font-bold text-sm tracking-wide text-foreground truncate">{title}</span>
+            {sgpBadge && (
+              <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded border border-hold/80 bg-hold/10 text-hold uppercase tracking-wider select-none leading-none">
+                Combo
+              </span>
+            )}
+          </div>
+          {summary && <p className="mt-1 truncate text-xs font-medium text-primary">{summary}</p>}
         </div>
         <ChevronDown
           className={cn(
@@ -65,3 +71,4 @@ export function MarketAccordion({
     </div>
   );
 }
+

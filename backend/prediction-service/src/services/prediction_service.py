@@ -18,14 +18,16 @@ generate_today_tickets) bound their own concurrency — see _gather_predictions.
 import asyncio
 import json
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from src.algorithm.predictor import predict, predict_with_markets
-from src.config.redis_client import get_redis
+from src.config.redis_client import get_redis, note_redis_failure
 from src.config.settings import settings
-from src.models.prediction import FullPredictionResult, PredictionResult, Ticket
+from src.models.prediction import FullPredictionResult, MatchWinnerPrediction, PredictionResult, Ticket
 from src.services.match_data_service import MatchDataService, MatchServiceError, match_data_service
 from src.services.ticket_generator import ticket_generator
+from src.services.track_record import read_frozen, record_prediction
+from src.services import ticket_record
 
 logger = logging.getLogger(__name__)
 
@@ -51,8 +53,8 @@ async def _read_cache(fixture_id: int) -> PredictionResult | None:
             result = PredictionResult.model_validate_json(raw)
             result.cached = True
             return result
-    except Exception:
-        pass
+    except Exception as exc:
+        note_redis_failure(exc, "prediction cache read")
     return None
 
 
@@ -74,8 +76,8 @@ async def _read_markets_cache(fixture_id: int) -> FullPredictionResult | None:
             result = FullPredictionResult.model_validate_json(raw)
             result.cached = True
             return result
-    except Exception:
-        pass
+    except Exception as exc:
+        note_redis_failure(exc, "markets cache read")
     return None
 
 
@@ -96,8 +98,8 @@ async def _read_tickets_cache(date: str) -> list[Ticket] | None:
         if raw:
             data = json.loads(raw)
             return [Ticket.model_validate(t) for t in data]
-    except Exception:
-        pass
+    except Exception as exc:
+        note_redis_failure(exc, "tickets cache read")
     return None
 
 
@@ -134,7 +136,27 @@ def _extract_fixture_meta(fx: dict) -> dict:
         "league_name": fx["league"].get("name", ""),
         "season": fx["league"]["season"],
         "kickoff": kickoff,
+        "status": (fx.get("fixture", {}).get("status") or {}).get("short", ""),
     }
+
+
+# Statuses where the match has kicked off (in play, interrupted or over).
+# Postponed/cancelled matches are not here: they have not been played.
+STARTED = {"1H", "HT", "2H", "ET", "BT", "P", "SUSP", "INT", "LIVE", "FT", "AET", "PEN"}
+
+
+def _started(meta: dict) -> bool:
+    return meta.get("status") in STARTED
+
+
+async def _record(result: PredictionResult, meta: dict) -> None:
+    """Lock a pre-kick-off prediction into the track-record ledger (never raises)."""
+    await record_prediction(
+        result,
+        kickoff=meta["kickoff"],
+        status=meta["status"],
+        league_name=meta["league_name"],
+    )
 
 
 async def _fetch_supporting_data(
@@ -211,11 +233,18 @@ async def _build_prediction(
         raise ValueError(f"Fixture {fixture_id} not found in match-service response")
 
     meta = _extract_fixture_meta(fixtures_list[0])
+    # After kick-off, serve exactly what was published before it: a
+    # recomputation would use live odds and stats that already contain this
+    # match, and the call would drift toward the result.
+    frozen_base = await read_frozen(fixture_id, full=False) if _started(meta) else None
+    if frozen_base is not None:
+        return frozen_base.model_copy(update={"locked": True, "cached": False})
+
     home_stats, away_stats, h2h_fixtures, odds_response = await _fetch_supporting_data(
         meta, fixture_id, svc
     )
 
-    return predict(
+    result = predict(
         fixture_id=fixture_id,
         home_team_id=meta["home_team_id"],
         away_team_id=meta["away_team_id"],
@@ -228,6 +257,10 @@ async def _build_prediction(
         h2h_fixtures=h2h_fixtures,
         odds_response=odds_response,
     )
+    if _started(meta):
+        result = result.model_copy(update={"after_kickoff": True})
+    await _record(result, meta)
+    return result
 
 
 async def _build_full_prediction(
@@ -245,11 +278,17 @@ async def _build_full_prediction(
         raise ValueError(f"Fixture {fixture_id} not found in match-service response")
 
     meta = _extract_fixture_meta(fixtures_list[0])
+    started = _started(meta)
+    if started:
+        frozen = await read_frozen(fixture_id, full=True)
+        if frozen is not None:
+            return frozen.model_copy(update={"locked": True, "cached": False})
+
     home_stats, away_stats, h2h_fixtures, odds_response = await _fetch_supporting_data(
         meta, fixture_id, svc
     )
 
-    return predict_with_markets(
+    result = predict_with_markets(
         fixture_id=fixture_id,
         home_team_id=meta["home_team_id"],
         away_team_id=meta["away_team_id"],
@@ -264,6 +303,20 @@ async def _build_full_prediction(
         odds_response=odds_response,
         kickoff=meta["kickoff"],
     )
+    if started:
+        # Only the 1X2 call was published before kick-off: keep it, and say
+        # the other markets were computed afterwards.
+        base = await read_frozen(fixture_id, full=False)
+        keep = {"home_win", "draw", "away_win", "prediction", "confidence", "factors",
+                "home_market_odds", "draw_market_odds", "away_market_odds"}
+        update: dict = {"after_kickoff": True}
+        if base is not None:
+            update.update({k: getattr(base, k) for k in keep if k in type(base).model_fields})
+            update["markets"] = result.markets.model_copy(update={"one_x_two": MatchWinnerPrediction(
+                home_win=base.home_win, draw=base.draw, away_win=base.away_win)})
+        result = result.model_copy(update=update)
+    await _record(result, meta)
+    return result
 
 
 # ── Public service functions ──────────────────────────────────────────────────
@@ -311,13 +364,26 @@ async def predict_fixture_with_markets(fixture_id: int) -> FullPredictionResult:
         raise
 
 
+def _extract_date_fixtures(envelope: dict) -> list[dict]:
+    """
+    match-service's GET /matches/date/:date groups fixtures as
+    {success, club: [...], international: [...]} (see matchController
+    .getMatchesByDate) — a different shape from the raw API-Football
+    envelope ({response: [...]}) that single-fixture lookups return.
+    Reading "response" here always silently returned [], which is why
+    predict_fixtures_by_date/predict_league_fixtures/generate_today_tickets
+    produced zero results regardless of how many real fixtures existed.
+    """
+    return [*envelope.get("club", []), *envelope.get("international", [])]
+
+
 async def predict_fixtures_by_date(date: str) -> list[PredictionResult]:
     """
     Return predictions for all fixtures on a given date (YYYY-MM-DD).
     Fixtures that fail individually are skipped (logged, not raised).
     """
     envelope = await match_data_service.get_fixtures_by_date(date)
-    fixtures: list[dict] = envelope.get("response", [])
+    fixtures = _extract_date_fixtures(envelope)
 
     return await _gather_predictions(fixtures, predict_fixture)
 
@@ -331,42 +397,62 @@ async def predict_league_fixtures(league_id: int) -> list[PredictionResult]:
     envelope = await match_data_service.get_fixtures_by_date(today)
 
     fixtures: list[dict] = [
-        fx for fx in envelope.get("response", [])
+        fx for fx in _extract_date_fixtures(envelope)
         if fx.get("league", {}).get("id") == league_id
     ]
 
     return await _gather_predictions(fixtures, predict_fixture)
 
 
+# Matches starting sooner than this are not put in a new coupon: nobody could
+# act on it, and the coupon must be complete before its first kick-off.
+TICKET_MIN_LEAD = timedelta(minutes=15)
+
+
+def _upcoming(fixtures: list[dict], now: datetime) -> list[dict]:
+    out = []
+    for fx in fixtures:
+        meta = _extract_fixture_meta(fx)
+        if meta["status"] in ("NS", "TBD") and meta["kickoff"] is not None and meta["kickoff"] - now >= TICKET_MIN_LEAD:
+            out.append(fx)
+    return out
+
+
 async def generate_today_tickets() -> list[Ticket]:
     """
-    Generate risk-tiered betting tickets for today's matches.
+    Today's risk-tiered coupons.
 
-    Checks Redis first (30-min TTL). If match-service is unavailable the result
-    is an empty list — a ticket built without real fixtures is not a product,
-    it is a fabrication, so nothing is returned and nothing is cached.
+      * Built only from matches that have not started (at least 15 minutes
+        ahead) — a coupon with a match already under way is not a pick.
+      * Each tier's coupon is stored; once its first match kicks off it is
+        locked and served as is for the rest of the day (ticket_record).
+      * Redis caches the answer for 30 minutes. If match-service is down the
+        locked coupons are still served; nothing is ever invented.
     """
-    today = datetime.utcnow().strftime("%Y-%m-%d")
+    now = datetime.now(timezone.utc)
+    today = now.strftime("%Y-%m-%d")
 
     cached = await _read_tickets_cache(today)
     if cached is not None:
         return cached
 
+    locked = await ticket_record.locked_tickets(now.date()) or {}
+
     try:
         envelope = await match_data_service.get_fixtures_by_date(today)
     except MatchServiceError:
-        logger.warning("match-service unavailable — no tickets can be generated")
-        return []
+        logger.warning("match-service unavailable — serving locked coupons only")
+        return ticket_record.order_tickets(list(locked.values()))
 
-    fixtures: list[dict] = envelope.get("response", [])
+    fixtures = _upcoming(_extract_date_fixtures(envelope), now)
     full_predictions = await _gather_predictions(fixtures, predict_fixture_with_markets)
+    fresh = [t for t in ticket_generator.generate_daily_tickets(full_predictions) if t.tier not in locked]
+    await ticket_record.store_tickets(now.date(), fresh)
 
-    tickets = ticket_generator.generate_daily_tickets(full_predictions)
-
+    tickets = ticket_record.order_tickets([*locked.values(), *fresh])
     # Only cache a real result. Caching an empty list would hide a recovered
     # upstream for the next 30 minutes.
     if tickets:
         await _write_tickets_cache(today, tickets)
-
     return tickets
 

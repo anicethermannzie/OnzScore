@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { billingApi } from '@/lib/api';
 import { logger, userMessage } from '@/lib/logger';
 import type { BillingStatus, SubscriptionDetail } from '@/types';
+import { tk } from '@/i18n/translate';
 
 /**
  * Billing/plan state for the current user.
@@ -24,6 +25,8 @@ import type { BillingStatus, SubscriptionDetail } from '@/types';
 interface SubscriptionState {
   plan: 'free' | 'vip';
   trialEndsAt: string | null;
+  /** End of a Mobile Money VIP pass, when one is active. */
+  vipPassUntil: string | null;
   subscription: SubscriptionDetail | null;
   isLoading: boolean;
   /** True once fetchStatus has resolved at least once — lets the UI tell
@@ -46,6 +49,7 @@ interface SubscriptionState {
 const INITIAL_STATE = {
   plan: 'free' as const,
   trialEndsAt: null as string | null,
+  vipPassUntil: null as string | null,
   subscription: null as SubscriptionDetail | null,
   isLoading: false,
   loaded: false,
@@ -60,11 +64,11 @@ export const useSubscriptionStore = create<SubscriptionState>((set) => ({
     set({ isLoading: true, error: null });
     try {
       const { data } = await billingApi.status();
-      set({ plan: data.plan, trialEndsAt: data.trialEndsAt, subscription: data.subscription, loaded: true });
+      set({ plan: data.plan, trialEndsAt: data.trialEndsAt, vipPassUntil: data.vipPassUntil ?? null, subscription: data.subscription, loaded: true });
       return data;
     } catch (err) {
       logger.error('Failed to load billing status', err);
-      set({ error: userMessage(err, "Couldn't load your subscription status.") });
+      set({ error: userMessage(err, tk("Couldn't load your subscription status.")) });
       return null;
     } finally {
       set({ isLoading: false });
@@ -83,7 +87,7 @@ export const useSubscriptionStore = create<SubscriptionState>((set) => ({
       logger.error('Failed to start checkout', err);
       set({
         isRedirecting: false,
-        error: userMessage(err, "Couldn't start checkout. Please try again."),
+        error: userMessage(err, tk("Couldn't start checkout. Please try again.")),
       });
     }
   },
@@ -97,7 +101,7 @@ export const useSubscriptionStore = create<SubscriptionState>((set) => ({
       logger.error('Failed to open billing portal', err);
       set({
         isRedirecting: false,
-        error: userMessage(err, "Couldn't open subscription management. Please try again."),
+        error: userMessage(err, tk("Couldn't open subscription management. Please try again.")),
       });
     }
   },

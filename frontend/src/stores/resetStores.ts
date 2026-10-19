@@ -4,6 +4,7 @@ import { usePredictionStore } from '@/stores/predictionStore';
 import { useProfileStore } from '@/stores/profileStore';
 import { useSubscriptionStore } from '@/stores/subscriptionStore';
 import { useTicketStore } from '@/stores/ticketStore';
+import { useWellbeingStore } from '@/stores/wellbeingStore';
 import { logger } from '@/lib/logger';
 
 /**
@@ -25,6 +26,7 @@ export function resetUserState(): void {
     usePredictionStore.getState().reset();
     useMatchStore.getState().reset();
     useSubscriptionStore.getState().reset();
+    useWellbeingStore.getState().reset();
   } catch (err) {
     // Logout must complete even if one store throws; leaving the user signed in
     // would be the worse failure.

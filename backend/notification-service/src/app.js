@@ -26,7 +26,8 @@ app.use(cors({
   credentials: true,
 }));
 
-app.use(express.json());
+// Small bodies only: the largest public payload is a push subscription (~1 KB).
+app.use(express.json({ limit: '16kb' }));
 
 // ── HTTP server (shared by Express + Socket.io) ───────────────────────────────
 
@@ -49,7 +50,7 @@ const io = new Server(httpServer, {
   // Maximum number of reconnection retries on the client side (advisory)
   connectionStateRecovery: {
     maxDisconnectionDuration: 2 * 60 * 1000, // 2 minutes
-    skipMiddlewares: true,
+    skipMiddlewares: false,
   },
 });
 

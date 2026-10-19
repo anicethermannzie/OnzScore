@@ -1,4 +1,4 @@
-name: BetAction CI
+name: Matchwise CI
 
 on:
   push:
@@ -62,6 +62,14 @@ jobs:
       # frontend/src/lib/markets.test.ts.
       - name: Test frontend
         run: cd frontend && npm test
+
+      # All service dependencies are present in this job. The isolated H1 suite
+      # starts local auth + Socket.IO servers with synthetic database state.
+      - name: Test cross-service session revocation
+        run: |
+          node --test backend/auth-service/tests/session.test.cjs
+          cd backend/notification-service
+          npm run test:h1
 
       - name: Setup Python 3.11
         uses: actions/setup-python@v5

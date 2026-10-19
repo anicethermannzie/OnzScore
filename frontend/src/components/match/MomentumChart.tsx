@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -17,6 +17,7 @@ import { logger } from '@/lib/logger';
 import { EmptyState, ErrorState } from '@/components/common/StateMessage';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { MatchMomentum, MomentumMarker } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
 
 /**
  * Match Momentum chart.
@@ -52,6 +53,7 @@ function buildRows(windows: MatchMomentum['windows']): ChartRow[] {
 }
 
 function CustomTooltip({ active, payload, label }: TooltipProps<number, string>) {
+  const t = useT();
   if (!active || !payload?.length) return null;
   const net = payload[0].value as number;
   if (net === 0) return null;
@@ -59,7 +61,7 @@ function CustomTooltip({ active, payload, label }: TooltipProps<number, string>)
     <div className="panel-raised px-3 py-2">
       <p className="label mb-0.5">Minute {label}</p>
       <p className={`num text-sm font-semibold ${net > 0 ? 'text-primary' : ''}`} style={net < 0 ? { color: AWAY_COLOR } : undefined}>
-        {net > 0 ? 'Home' : 'Away'} pressure
+        {t(net > 0 ? 'Home pressure' : 'Away pressure')}
       </p>
     </div>
   );
@@ -89,6 +91,7 @@ interface MomentumChartProps {
 }
 
 export function MomentumChart({ fixtureId, isLive, currentMinute, homeTeam, awayTeam }: MomentumChartProps) {
+  const t = useT();
   const [data, setData] = useState<MatchMomentum | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -143,7 +146,7 @@ export function MomentumChart({ fixtureId, isLive, currentMinute, homeTeam, away
   if (failed) {
     return (
       <div className="rounded-lg border border-border bg-card">
-        <ErrorState title="Momentum unavailable" detail="We couldn't load the event timeline for this match." />
+        <ErrorState title={t('Momentum unavailable')} detail={t("We couldn't load the event timeline for this match.")} />
       </div>
     );
   }
@@ -151,7 +154,7 @@ export function MomentumChart({ fixtureId, isLive, currentMinute, homeTeam, away
   if (!data || data.windows.length === 0) {
     return (
       <div className="rounded-lg border border-border bg-card">
-        <EmptyState title="No momentum yet" description="Momentum builds from goals and cards as the match is played." />
+        <EmptyState title={t('No momentum yet')} description={t('Momentum builds from goals and cards as the match is played.')} />
       </div>
     );
   }
@@ -163,7 +166,7 @@ export function MomentumChart({ fixtureId, isLive, currentMinute, homeTeam, away
   return (
     <div className="rounded-lg border border-border bg-card p-4 space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-bold text-foreground">Match Momentum</h3>
+        <h3 className="text-sm font-bold text-foreground">{t('Match Momentum')}</h3>
         <div className="flex items-center gap-4 text-[11px]">
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: HOME_COLOR }} />
@@ -198,7 +201,7 @@ export function MomentumChart({ fixtureId, isLive, currentMinute, homeTeam, away
                   x={44}
                   stroke={AXIS}
                   strokeDasharray="3 3"
-                  label={{ value: '⏸ HT', position: 'top', fontSize: 9, fill: AXIS }}
+                  label={{ value: `⏸ ${t('HT')}`, position: 'top', fontSize: 9, fill: AXIS }}
                 />
               )}
 
@@ -207,7 +210,7 @@ export function MomentumChart({ fixtureId, isLive, currentMinute, homeTeam, away
                   x={currentMinute}
                   stroke="hsl(var(--down))"
                   strokeWidth={1.5}
-                  label={{ value: 'NOW', position: 'top', fontSize: 9, fill: 'hsl(var(--down))' }}
+                  label={{ value: t('NOW'), position: 'top', fontSize: 9, fill: 'hsl(var(--down))' }}
                 />
               )}
 
@@ -235,3 +238,4 @@ export function MomentumChart({ fixtureId, isLive, currentMinute, homeTeam, away
     </div>
   );
 }
+

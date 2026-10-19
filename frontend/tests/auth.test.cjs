@@ -13,7 +13,14 @@ function load(file, dependencies, globals = {}) {
 }
 function store(api) {
   let state;
-  const tokens = { setAccess() {}, clear() {} };
+  let access = null;
+  const tokens = { getAccess: () => access, setAccess(token) { access = token; }, clear() { access = null; } };
+  const refreshToken = api.refreshToken;
+  if (refreshToken) api = { ...api, refreshToken: async () => {
+    const response = await refreshToken();
+    tokens.setAccess(response.data.accessToken); // Mirror the real HTTP module.
+    return response;
+  } };
   load('src/stores/authStore.ts', {
     zustand: { create: initialize => {
       state = initialize(update => Object.assign(state, update), () => state);

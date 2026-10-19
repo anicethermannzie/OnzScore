@@ -1,9 +1,10 @@
-'use client';
+﻿'use client';
 
 import type { LucideIcon } from 'lucide-react';
 import { AlertTriangle, CalendarDays, RefreshCw, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useT } from '@/i18n/LocaleProvider';
 
 /**
  * Shared empty and error states.
@@ -71,17 +72,18 @@ interface ErrorStateProps {
 }
 
 export function ErrorState({
-  title = "We couldn't load this right now",
+  title,
   detail,
   onRetry,
   className,
 }: ErrorStateProps) {
+  const t = useT();
   return (
     <Shell
-      title={title}
+      title={title ?? t("We couldn't load this right now")}
       description={
         detail ??
-        'This is a problem on our side, not with your account. Please try again in a moment.'
+        t('This is a problem on our side, not with your account. Please try again in a moment.')
       }
       icon={WifiOff}
       className={className}
@@ -89,7 +91,7 @@ export function ErrorState({
       {onRetry && (
         <Button variant="outline" size="sm" onClick={onRetry}>
           <RefreshCw className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
-          Try again
+          {t('Try again')}
         </Button>
       )}
     </Shell>
@@ -109,6 +111,7 @@ export function ErrorBanner({
   onRetry?: () => void;
   className?: string;
 }) {
+  const t = useT();
   return (
     <div
       role="alert"
@@ -125,9 +128,10 @@ export function ErrorBanner({
           onClick={onRetry}
           className="shrink-0 text-xs font-semibold underline underline-offset-2 hover:opacity-80"
         >
-          Retry
+          {t('Retry')}
         </button>
       )}
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import Image from 'next/image';
@@ -13,6 +13,7 @@ import {
 import { LiveBadge } from './LiveBadge';
 import { Card } from '@/components/ui/card';
 import type { ApiFixture, Prediction } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
 
 const COUNTRY_FLAGS: Record<string, string> = {
   'Panama': '🇵🇦',
@@ -38,6 +39,7 @@ interface MatchCardProps {
 }
 
 export function MatchCard({ fixture, prediction, className }: MatchCardProps) {
+  const t = useT();
   const { fixture: f, league, teams, goals } = fixture;
   const live     = isMatchLive(f.status.short);
   const finished = isMatchFinished(f.status.short);
@@ -78,7 +80,7 @@ export function MatchCard({ fixture, prediction, className }: MatchCardProps) {
                   finished ? 'text-muted-foreground' : 'text-foreground'
                 )}
               >
-                {finished ? 'FT' : formatTime(f.date)}
+                {finished ? t('FT') : formatTime(f.date)}
               </span>
             )}
           </div>
@@ -152,7 +154,7 @@ export function MatchCard({ fixture, prediction, className }: MatchCardProps) {
           {live && (
             <div className="mt-1.5 flex justify-center">
               <span className="num text-[10px] text-down">
-                {getMatchStatusLabel(f.status.short, f.status.elapsed)}
+                {t(getMatchStatusLabel(f.status.short, f.status.elapsed))}
               </span>
             </div>
           )}
@@ -181,3 +183,4 @@ export function MatchCard({ fixture, prediction, className }: MatchCardProps) {
     </Link>
   );
 }
+

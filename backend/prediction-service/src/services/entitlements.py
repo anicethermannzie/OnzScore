@@ -8,56 +8,96 @@ the network tab. Everything gated here maps to a row on the pricing page
 pricing page is the specification and this file is the bug.
 
 Limits (free tier):
-  - 6 of the 18 markets per fixture
+  - 2 of the 18 markets per fixture (match result and double chance); on the
+    free pick of the day, also both teams to score and total goals plus the
+    factor breakdown (FREE_PICK_MARKET_FIELDS) — a taste, never all 18
   - no algorithm factor breakdown ("Match analysis breakdown")
-  - 1 ticket per day, 3 legs per ticket
+  - the Steady ("Prudent") ticket only, capped at 3 legs; the other tiers
+    are VIP even when Steady is missing that day
   - deep-analysis: the top-level recommendation only, no reasoning, no market
     table, no factor breakdown (see limit_deep_analysis)
 """
 
 from src.models.prediction import FullPredictionResult, MarketsResult, PredictionResult, Ticket
+from src.models.deep_analysis import (
+    OddsAnomalyPayload, OddsAnomalyPreview, SmartPickPreview, SmartPickResponse,
+    TopVsBottomPayload, TopVsBottomPreview,
+)
 
-# The six markets a free caller can see. These are the mainstream ones — the
-# value of VIP is the long tail (handicaps, halftime combos, SGP-style combos).
+
+def limit_smart_picks(picks: list[dict], plan: str) -> tuple[list[SmartPickPreview | SmartPickResponse], bool]:
+    """Keep VIP's dynamic payload; publish only typed identities/flags to free."""
+    if plan == "vip":
+        return [SmartPickResponse.model_validate(pick) for pick in picks], False
+    return [SmartPickPreview.model_validate({
+        "fixture_id": pick.get("fixture_id"),
+        "home_team": pick.get("home_team"),
+        "away_team": pick.get("away_team"),
+        "league": pick.get("league"),
+        "smart_analysis": {"is_interesting": pick["smart_analysis"]["is_interesting"]},
+    }) for pick in picks], True
+
+
+def limit_top_vs_bottom(analysis: dict, plan: str) -> tuple[TopVsBottomPreview | TopVsBottomPayload, bool]:
+    if plan == "vip":
+        return TopVsBottomPayload.model_validate(analysis), False
+    return TopVsBottomPreview.model_validate(analysis), True
+
+
+def limit_odds_anomaly(analysis: dict, plan: str) -> tuple[OddsAnomalyPreview | OddsAnomalyPayload, bool]:
+    if plan == "vip":
+        return OddsAnomalyPayload.model_validate(analysis), False
+    return OddsAnomalyPreview.model_validate({
+        "anomaly_detected": analysis.get("anomaly_detected", False),
+        "insufficient_data": analysis.get("insufficient_data", False),
+    }), True
+
+# The two markets a free caller can see on any fixture. Both teams to score,
+# total goals, clean sheet, corners and the long tail are VIP: they are what
+# people come for.
 FREE_MARKET_FIELDS: frozenset[str] = frozenset(
     {
         "one_x_two",
-        "over_under",
-        "btts",
         "double_chance",
-        "clean_sheet",
-        "corners",
     }
 )
+
+# On the free pick of the day a free caller also sees the two most searched
+# markets, so they can check the model on them the next day. Only these two:
+# showing every market would hand them a whole coupon for free.
+FREE_PICK_MARKET_FIELDS: frozenset[str] = FREE_MARKET_FIELDS | {"btts", "over_under"}
 
 FREE_TICKETS_PER_DAY = 1
 FREE_LEGS_PER_TICKET = 3
 
-# Which single ticket a free caller gets: the safest one, so the free experience
-# showcases the product at its most accurate.
-FREE_TIER_ORDER = ["ultra_safe", "safe", "moderate", "risky"]
+# The only tier a free caller gets: the safest one, so the free experience
+# showcases the product at its most accurate. It is never swapped for another
+# tier on a day without a Steady ticket: Balanced/Bold/Long Shot are VIP.
+FREE_TIERS: frozenset[str] = frozenset({"ultra_safe"})
 
 
-def limit_markets(result: FullPredictionResult, plan: str) -> FullPredictionResult:
+def limit_markets(result: FullPredictionResult, plan: str, free_pick: bool = False) -> FullPredictionResult:
     """Return a copy carrying only the markets `plan` is entitled to."""
     if plan == "vip":
         return result
 
+    allowed = FREE_PICK_MARKET_FIELDS if free_pick else FREE_MARKET_FIELDS
     kept = {
         field: getattr(result.markets, field)
         for field in result.markets.model_fields
-        if field in FREE_MARKET_FIELDS
+        if field in allowed
     }
 
     limited = result.model_copy(deep=True)
     limited.markets = MarketsResult(**kept)
-    limited.factors = None  # analysis breakdown is a VIP row on the pricing page
+    if not free_pick:
+        limited.factors = None  # analysis breakdown is a VIP row on the pricing page
     return limited
 
 
-def limit_prediction(result: PredictionResult, plan: str) -> PredictionResult:
+def limit_prediction(result: PredictionResult, plan: str, free_pick: bool = False) -> PredictionResult:
     """Strip the factor breakdown from a 1x2 prediction for free callers."""
-    if plan == "vip":
+    if plan == "vip" or free_pick:
         return result
 
     limited = result.model_copy(deep=True)
@@ -84,18 +124,30 @@ def _recombine(ticket: Ticket) -> Ticket:
     return ticket
 
 
+def _tier_key(ticket: Ticket) -> str:
+    tier = ticket.tier
+    return getattr(tier, "value", tier)
+
+
+def locked_ticket_tiers(tickets: list[Ticket], plan: str) -> list[str]:
+    """
+    Tiers that exist today but were withheld from `plan`.
+
+    Only the tier NAMES are disclosed, never their legs, so the coupon page can
+    say "a Balanced coupon is ready — VIP" instead of the false "not enough
+    reliable matches".
+    """
+    if plan == "vip":
+        return []
+    return sorted({_tier_key(t) for t in tickets} - FREE_TIERS)
+
+
 def limit_tickets(tickets: list[Ticket], plan: str) -> list[Ticket]:
     """Return the tickets `plan` is entitled to, with legs capped."""
     if plan == "vip":
         return tickets
 
-    by_tier = {ticket.tier: ticket for ticket in tickets}
-    selected: list[Ticket] = []
-    for tier in FREE_TIER_ORDER:
-        if tier in by_tier:
-            selected.append(by_tier[tier])
-        if len(selected) >= FREE_TICKETS_PER_DAY:
-            break
+    selected = [ticket for ticket in tickets if _tier_key(ticket) in FREE_TIERS][:FREE_TICKETS_PER_DAY]
 
     limited: list[Ticket] = []
     for ticket in selected:

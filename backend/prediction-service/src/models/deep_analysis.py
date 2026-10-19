@@ -1,9 +1,8 @@
 """
 Pydantic response models for the deep-analysis / smart-picks endpoints.
 
-The analyzer outputs are intentionally dynamic (their keys depend on which
-branches of the decision tree fire), so the payload models declare the
-documented fields and allow extras rather than over-constraining.
+VIP analyzer outputs are dynamic and retain additional fields. Public previews
+use separate allowlisted models; they never inherit the permissive VIP schema.
 """
 
 from __future__ import annotations
@@ -19,6 +18,33 @@ class _Loose(BaseModel):
     """Base that keeps any additional analyzer keys instead of dropping them."""
 
     model_config = ConfigDict(extra="allow")
+
+
+class _Preview(BaseModel):
+    """Public allowlist: additional analyzer fields never become preview data."""
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class OddsAnomalyPreview(_Preview):
+    anomaly_detected: bool
+    insufficient_data: bool
+
+
+class TopVsBottomPreview(_Preview):
+    is_top_vs_bottom: bool
+
+
+class SmartAnalysisPreview(_Preview):
+    is_interesting: bool
+
+
+class SmartPickPreview(_Preview):
+    fixture_id: Optional[int] = None
+    home_team: Optional[str] = None
+    away_team: Optional[str] = None
+    league: Optional[str] = None
+    smart_analysis: SmartAnalysisPreview
 
 
 # ── Odds anomaly ────────────────────────────────────────────────────────────
@@ -40,7 +66,7 @@ class OddsAnomalyPayload(_Loose):
 class OddsAnomalyResponse(EntitlementMixin):
     success: bool = True
     fixture_id: int
-    data: OddsAnomalyPayload
+    data: OddsAnomalyPreview | OddsAnomalyPayload
     disclaimer: str
 
 
@@ -63,7 +89,7 @@ class TopVsBottomPayload(_Loose):
 class TopVsBottomResponse(EntitlementMixin):
     success: bool = True
     fixture_id: int
-    data: TopVsBottomPayload
+    data: TopVsBottomPreview | TopVsBottomPayload
     disclaimer: str
 
 
@@ -124,5 +150,5 @@ class SmartPicksListResponse(EntitlementMixin):
     count: int
     date: str
     filters: dict[str, Any]
-    data: list[SmartPickResponse]
+    data: list[SmartPickPreview | SmartPickResponse]
     disclaimer: str

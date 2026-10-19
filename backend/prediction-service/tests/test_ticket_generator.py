@@ -29,17 +29,27 @@ def test_select_legs():
         _BetOption(4, "Team G vs Team H", "League A", None, "home_win", "Team G to Win", 0.70, 1.43),
     ]
 
-    # Select legs with min_prob = 0.75, min_legs = 2, max_legs = 3
-    selected = _select_legs(options, min_prob=0.75, min_legs=2, max_legs=3)
+    # Target combined odds 1.5 with 2-3 legs: the per-leg price the tier needs is
+    # 1.5 ** (1 / 2.5) ~= 1.176, and candidates are tried in order of how close their
+    # own odds are to it (not safest first). That puts fixture 1's 1.22 leg first.
+    selected = _select_legs(options, min_prob=0.75, target_min_odds=1.5, min_legs=2, max_legs=3)
 
-    # Output should respect max 1 leg per fixture.
-    # fixture 1 has home_win (0.90) and over_2_5 (0.85). Only home_win should be chosen.
-    assert len(selected) <= 3
+    # Max 1 leg per fixture: fixture 1 offers home_win (1.11) and over_2_5 (1.22), only the
+    # one closest to the needed price is taken.
     fixtures = [o.fixture_id for o in selected]
-    assert len(fixtures) == len(set(fixtures))  # unique fixtures
-    assert selected[0].fixture_id == 1
-    assert selected[0].market == "home_win"
+    assert len(fixtures) == len(set(fixtures))
+    assert len(selected) <= 3
+    assert all(o.probability >= 0.75 for o in selected)  # the 0.70 option is never eligible
+    assert (selected[0].fixture_id, selected[0].market) == (1, "over_2_5")
     assert selected[1].fixture_id == 2
+
+    # Selection stops as soon as the combined odds cross the target and min_legs is met:
+    # 1.22 * 1.25 = 1.525 >= 1.5 after two legs, so the third leg is not added.
+    assert len(selected) == 2
+    combined = 1.0
+    for o in selected:
+        combined *= o.odds
+    assert combined >= 1.5
 
 
 def _prediction(fixture_id: int, home: str, away: str):

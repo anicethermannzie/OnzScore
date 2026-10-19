@@ -114,6 +114,15 @@ router.get(
   matchController.getMatchEvents
 );
 
+// GET /matches/:id/lineups  — cache 5 minutes
+// Short on purpose: line-ups appear ~20-40 min before kick-off, and an empty
+// "not published yet" answer must not be held for an hour.
+router.get(
+  '/matches/:id/lineups',
+  cache(cache.TTL.FIVE_MINUTES, (req) => cacheKeys.matchLineups(req.params.id)),
+  matchController.getMatchLineups
+);
+
 // GET /matches/:id/momentum  — cache 30s live / 1h otherwise
 router.get(
   '/matches/:id/momentum',
@@ -141,6 +150,16 @@ router.get('/leagues/international', cache(cache.TTL.ONE_HOUR), matchController.
 
 // GET /leagues/clubs  — cache 1 hour
 router.get('/leagues/clubs', cache(cache.TTL.ONE_HOUR), matchController.getClubLeagues);
+
+// GET /leagues/:leagueId/competition?season=YYYY  — cache 10 minutes
+// Tables + knockout bracket; short TTL so results show on match nights.
+router.get(
+  '/leagues/:leagueId/competition',
+  cache(10 * 60, (req) =>
+    cacheKeys.competition(req.params.leagueId, req.query.season || 'current')
+  ),
+  matchController.getCompetition
+);
 
 // GET /leagues/:leagueId/standings?season=YYYY  — cache 1 hour
 // Season is part of the key so tables do not collide year-on-year.

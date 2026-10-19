@@ -5,6 +5,7 @@ const rateLimit = require('express-rate-limit');
 const authRoutes = require('./routes/authRoutes');
 const billingRoutes = require('./routes/billingRoutes');
 const billingController = require('./controllers/billingController');
+const mobileMoneyController = require('./controllers/mobileMoneyController');
 const logger = require('./utils/logger');
 const { healthRouter } = require('./health');
 const { pool } = require('./config/database');
@@ -32,6 +33,11 @@ app.use(cors({
 // ── Health / readiness ───────────────────────────────────────────────────────
 // Mounted before the rate limiter: Docker's probes must never be throttled.
 app.use(healthRouter({ service: 'auth-service', pgPool: pool }));
+
+// Service-authenticated introspection has separate admission and database
+// limits. Do not put server-to-server checks in the client-IP limiter:
+// every connected socket would otherwise share and exhaust the same bucket.
+app.use('/internal', require('./routes/sessionStatusRoutes'));
 
 // ── Rate limiting ────────────────────────────────────────────────────────────
 // Baseline for the whole service, per client IP.
@@ -74,8 +80,21 @@ app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
 // ── Routes ───────────────────────────────────────────────────────────────────
+// ── Mobile Money (CinetPay), unauthenticated parts ───────────────────────────
+// The offer is shown on the public pricing page. CinetPay calls notify (GET to
+// test the URL, POST form-encoded per payment event); it carries no token and
+// is never trusted — the controller re-checks every transaction with CinetPay.
+const notifyLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false });
+app.get('/api/auth/billing/mobile-money/offer', mobileMoneyController.getOffer);
+app.get('/api/auth/billing/mobile-money/notify', notifyLimiter, mobileMoneyController.notify);
+app.post('/api/auth/billing/mobile-money/notify', notifyLimiter, mobileMoneyController.notify);
+
 app.use('/api/auth/login', credentialLimiter);
 app.use('/api/auth/register', credentialLimiter);
+// forgot-password sends an email per request — the same tight budget as
+// login/register keeps it from being used to spam a victim's inbox.
+app.use('/api/auth/forgot-password', credentialLimiter);
+app.use('/api/auth/reset-password', credentialLimiter);
 app.use('/api/auth', authRoutes);
 // Bearer-token-authenticated billing endpoints (create-checkout-session,
 // create-portal-session, status). Deliberately NOT nested under authRoutes:
@@ -85,6 +104,8 @@ app.use('/api/auth', authRoutes);
 // way a cookie is, so the cross-site-request-forgery it guards against does
 // not apply here. authenticate() (in billingRoutes.js) is the real guard.
 app.use('/api/auth/billing', billingRoutes);
+// Monthly budget reminder and self-chosen pause ("mode calme").
+app.use('/api/auth/wellbeing', require('./routes/wellbeingRoutes'));
 
 // ── 404 handler ──────────────────────────────────────────────────────────────
 app.use((req, res) => {

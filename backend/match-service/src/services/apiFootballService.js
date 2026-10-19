@@ -106,6 +106,24 @@ const apiFootballService = {
    * @param {string|number} leagueId
    * @param {string|number} season - 4-digit year, e.g. 2024
    */
+  /**
+   * GET /leagues?id={leagueId}
+   * League metadata with every season (one flagged current: true).
+   */
+  getLeagueInfo: async (leagueId) => {
+    const { data } = await apiFootball.get('/leagues', { params: { id: leagueId } });
+    return data;
+  },
+
+  /**
+   * GET /fixtures?league={leagueId}&season={season}
+   * Every fixture of a league season (used for knockout brackets).
+   */
+  getLeagueFixtures: async (leagueId, season) => {
+    const { data } = await apiFootball.get('/fixtures', { params: { league: leagueId, season } });
+    return data;
+  },
+
   getStandings: async (leagueId, season) => {
     const { data } = await apiFootball.get('/standings', {
       params: { league: leagueId, season },
@@ -173,6 +191,20 @@ const apiFootballService = {
    */
   getMatchEvents: async (fixtureId) => {
     const { data } = await apiFootball.get('/fixtures/events', {
+      params: { fixture: fixtureId },
+    });
+    return data;
+  },
+
+  /**
+   * GET /fixtures/lineups?fixture={fixtureId}
+   * Starting XI, substitutes, formation and coach for each team. The provider
+   * publishes them roughly 20-40 minutes before kick-off; before that the
+   * `response` array is empty, which is a normal state, not an error.
+   * @param {string|number} fixtureId
+   */
+  getMatchLineups: async (fixtureId) => {
+    const { data } = await apiFootball.get('/fixtures/lineups', {
       params: { fixture: fixtureId },
     });
     return data;

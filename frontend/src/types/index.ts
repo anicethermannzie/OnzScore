@@ -166,11 +166,21 @@ export interface Prediction {
   home_win: number;
   draw: number;
   away_win: number;
+  /** Real bookmaker decimal odds for Match Winner, when the fixture's odds
+   *  response quoted all three outcomes. null means no real price exists —
+   *  never a stand-in for 0 or an even price. */
+  home_market_odds?: number | null;
+  draw_market_odds?: number | null;
+  away_market_odds?: number | null;
   prediction: 'HOME_WIN' | 'DRAW' | 'AWAY_WIN';
   confidence: 'high' | 'medium' | 'low';
   /** Withheld from free callers — the breakdown is a VIP entitlement. */
   factors?: PredictionFactors | null;
   cached: boolean;
+  /** The prediction published before kick-off, unchanged since. */
+  locked?: boolean;
+  /** Computed after kick-off (nobody opened the match before): not in the track record. */
+  after_kickoff?: boolean;
   generated_at: string;
   markets?: PredictionMarkets;
 }
@@ -305,6 +315,8 @@ export interface SubscriptionDetail {
  */
 export interface BillingStatus {
   plan: 'free' | 'vip';
+  /** End of a Mobile Money VIP pass, when one is active. */
+  vipPassUntil?: string | null;
   trialEndsAt: string | null;
   subscription: SubscriptionDetail | null;
 }
@@ -332,6 +344,40 @@ export interface Standing {
   away: { played: number; win: number; draw: number; lose: number; goals: { for: number; against: number } };
 }
 
+// ── Competition view (GET /leagues/:id/competition) ──────────────────────────
+
+export interface TieTeam { id: number; name: string; logo: string }
+
+export interface TieLeg {
+  id: number;
+  date: string;
+  status: string;
+  home: TieTeam;
+  away: TieTeam;
+  goals: { home: number | null; away: number | null };
+  penalty: { home: number | null; away: number | null };
+}
+
+export interface KnockoutTie {
+  teamA: TieTeam;
+  teamB: TieTeam;
+  /** Goals over finished legs; null before the first leg is played. */
+  aggregate: { a: number; b: number } | null;
+  winnerId: number | null;
+  legs: TieLeg[];
+}
+
+export interface KnockoutRound { name: string; ties: KnockoutTie[] }
+
+export interface Competition {
+  league: { id: number; name: string; type: 'League' | 'Cup' | string; logo?: string; country: string | null };
+  season: number;
+  /** One table per group; null when the tables could not be loaded. */
+  standings: Standing[][] | null;
+  /** Knockout rounds in order; null when they could not be loaded. */
+  knockout: KnockoutRound[] | null;
+}
+
 // ── Sidebar / navigation data ─────────────────────────────────────────────────
 
 export interface PopularLeague {
@@ -339,16 +385,17 @@ export interface PopularLeague {
   name: string;
   country: string;
   flag: string;
+  logo: string;
 }
 
 export const POPULAR_LEAGUES: PopularLeague[] = [
-  { id: 39,  name: 'Premier League',    country: 'England', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿' },
-  { id: 140, name: 'La Liga',           country: 'Spain',   flag: '🇪🇸' },
-  { id: 135, name: 'Serie A',           country: 'Italy',   flag: '🇮🇹' },
-  { id: 78,  name: 'Bundesliga',        country: 'Germany', flag: '🇩🇪' },
-  { id: 61,  name: 'Ligue 1',           country: 'France',  flag: '🇫🇷' },
-  { id: 2,   name: 'Champions League',  country: 'Europe',  flag: '🏆' },
-  { id: 253, name: 'MLS',               country: 'USA',     flag: '🇺🇸' },
+  { id: 39,  name: 'Premier League',    country: 'England', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', logo: 'https://media.api-sports.io/football/leagues/39.png' },
+  { id: 140, name: 'La Liga',           country: 'Spain',   flag: '🇪🇸', logo: 'https://media.api-sports.io/football/leagues/140.png' },
+  { id: 135, name: 'Serie A',           country: 'Italy',   flag: '🇮🇹', logo: 'https://media.api-sports.io/football/leagues/135.png' },
+  { id: 78,  name: 'Bundesliga',        country: 'Germany', flag: '🇩🇪', logo: 'https://media.api-sports.io/football/leagues/78.png' },
+  { id: 61,  name: 'Ligue 1',           country: 'France',  flag: '🇫🇷', logo: 'https://media.api-sports.io/football/leagues/61.png' },
+  { id: 2,   name: 'Champions League',  country: 'Europe',  flag: '🏆', logo: 'https://media.api-sports.io/football/leagues/2.png' },
+  { id: 253, name: 'MLS',               country: 'USA',     flag: '🇺🇸', logo: 'https://media.api-sports.io/football/leagues/253.png' },
 ];
 
 // ── Prediction detail page (form, H2H, stats, odds) ──────────────────────────
@@ -437,6 +484,8 @@ export interface TicketResponse {
   success: boolean;
   count:   number;
   data:    Ticket[];
+  /** Tiers generated today but withheld from a free plan (names only). */
+  locked_tiers?: TicketTierKey[];
 }
 
 export interface MarketPrediction {
@@ -494,4 +543,191 @@ export interface BetSlip {
   selections: BetSelection[];
   betAmount: number;
   isExpanded: boolean;
+}
+
+
+
+
+
+// ── Track record (GET /api/predictions/track-record) ─────────────────────────
+// Measured from predictions recorded before kick-off and graded after the
+// final whistle. accuracy/brier are null until something has been graded.
+
+export type MatchOutcome = 'HOME_WIN' | 'DRAW' | 'AWAY_WIN';
+
+export interface RecordSummary {
+  graded:   number;
+  correct:  number;
+  accuracy: number | null;
+  brier:    number | null;
+}
+
+export interface OverallRecord extends RecordSummary {
+  pending:       number;
+  voided:        number;
+  home_baseline: number | null;
+  since:         string | null;
+}
+
+export interface ConfidenceRecord extends RecordSummary {
+  confidence:         'high' | 'medium' | 'low';
+  avg_predicted_prob: number | null;
+}
+
+export interface LeagueRecord extends RecordSummary {
+  league_id:   number;
+  league_name: string;
+}
+
+export interface SettledPrediction {
+  fixture_id:     number;
+  league_name:    string;
+  home_team:      string;
+  away_team:      string;
+  kickoff:        string;
+  predicted:      MatchOutcome;
+  confidence:     'high' | 'medium' | 'low';
+  predicted_prob: number;
+  actual:         MatchOutcome | null;
+  home_goals:     number | null;
+  away_goals:     number | null;
+  is_correct:     boolean | null;
+  void_reason:    string | null;
+}
+
+export interface CalibrationBucket {
+  low: number;
+  high: number;
+  graded: number;
+  correct: number;
+  hit_rate: number | null;
+  avg_predicted_prob: number | null;
+}
+
+export interface TrackRecord {
+  model_version: string;
+  generated_at:  string;
+  min_sample:    number;
+  overall:       OverallRecord;
+  last_30_days:  RecordSummary;
+  by_confidence: ConfidenceRecord[];
+  /** Hit rate per announced-probability band ("when we say 60-70 %…"). */
+  calibration?:  CalibrationBucket[];
+  by_league:     LeagueRecord[];
+  recent:        SettledPrediction[];
+  methodology:   string;
+}
+
+// ── Free pick of the day (GET /api/predictions/free-pick/today) ─────────────
+
+export interface FreePick {
+  date:        string;
+  fixture_id:  number;
+  home_team:   string;
+  away_team:   string;
+  league_name: string;
+  kickoff:     string | null;
+  chosen_at:   string;
+}
+
+export interface FreePickResult {
+  date:        string;
+  fixture_id:  number;
+  home_team:   string;
+  away_team:   string;
+  league_name: string;
+  predicted:   MatchOutcome | null;
+  outcome:     'won' | 'lost' | 'pending' | 'void';
+  home_goals:  number | null;
+  away_goals:  number | null;
+}
+
+export interface FreePickResponse {
+  pick:       FreePick | null;
+  prediction: Prediction | null;
+  /** Previous days' free picks with their results, newest first. */
+  history?:   FreePickResult[];
+}
+
+// ── My picks (GET/PUT/DELETE /api/predictions/my-picks) ─────────────────────
+
+export interface MyPick {
+  fixture_id:  number;
+  pick:        MatchOutcome;
+  home_team:   string;
+  away_team:   string;
+  league_name: string;
+  kickoff:     string;
+  model_pick:  MatchOutcome;
+  locked:      boolean;
+  status:      'pending' | 'correct' | 'missed' | 'void';
+  actual:      MatchOutcome | null;
+  home_goals:  number | null;
+  away_goals:  number | null;
+}
+
+export interface MyPicksResponse {
+  summary: {
+    graded: number; correct: number; accuracy: number | null; pending: number;
+    model_correct: number; model_accuracy: number | null;
+    /** Training mode: 10 points per correct pick, +5 when the model was wrong. */
+    points?: number; beat_model?: number;
+    last_14_days?: { graded: number; correct: number; model_correct: number; points: number } | null;
+  };
+  picks: MyPick[];
+}
+
+// ── Wellbeing (GET/PUT/POST/DELETE /api/auth/wellbeing) ─────────────────────
+
+export type BudgetCurrency = 'XOF' | 'USD';
+
+export interface BudgetEntry { id: number; amount: number; currency: BudgetCurrency; note: string | null; created_at: string }
+
+export interface WellbeingSummary {
+  /** Amount per month the user allows themselves, in `currency`; null when not set. */
+  monthlyBudget: number | null;
+  /** FCFA (XOF) or US dollars, chosen with the budget. */
+  currency: BudgetCurrency;
+  spentThisMonth: number;
+  /** spent / budget (0.85 = 85 %); null without a budget. */
+  usedRatio: number | null;
+  /** End of the running "mode calme" pause; null when none. */
+  calmUntil: string | null;
+  entries: BudgetEntry[];
+}
+
+// ── My coupons (GET/POST/DELETE /api/predictions/my-coupons) ────────────────
+
+export type CouponLegResult = 'pending' | 'won' | 'lost' | 'void';
+
+export interface UserCouponLegInput {
+  fixture_id: number;
+  match: string;
+  market: string;
+  selection: string;
+  /** Grading key; absent for markets that cannot be checked from the score. */
+  market_key?: string;
+  odds: number;
+}
+
+export interface UserCouponLeg extends UserCouponLegInput {
+  kickoff: string;
+  result: CouponLegResult;
+}
+
+export interface UserCoupon {
+  id: number;
+  created_at: string;
+  first_kickoff: string;
+  locked: boolean;
+  combined_odds: number;
+  combined_probability: number;
+  status: CouponLegResult;
+  legs: UserCouponLeg[];
+  points: number;
+}
+
+export interface UserCouponsResponse {
+  summary: { total: number; won: number; lost: number; pending: number; win_rate: number | null; points: number };
+  coupons: UserCoupon[];
 }

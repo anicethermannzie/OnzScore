@@ -62,23 +62,36 @@ def test_get_today_tickets(mock_gen):
     assert response.status_code == 200
     data = response.json()
     assert data["success"] is True
-    assert data["count"] == 1
-    assert data["data"][0]["id"] == "test-ticket-id"
-    assert data["data"][0]["tier"] == "safe"
+    # Free plan: Steady only. The Balanced ("safe") coupon is VIP; only its
+    # name is disclosed so the page can show a VIP lock.
+    assert data["count"] == 0
+    assert data["limited"] is True
+    assert data["locked_tiers"] == ["safe"]
+
+
+@patch("src.routers.prediction_router.generate_today_tickets", new_callable=AsyncMock)
+def test_get_today_tickets_free_gets_steady(mock_gen):
+    steady = MOCK_TICKET.model_copy(update={"id": "steady-id", "tier": "ultra_safe"})
+    mock_gen.return_value = [steady, MOCK_TICKET]
+
+    data = client.get("/predictions/tickets/today").json()
+    assert [t["tier"] for t in data["data"]] == ["ultra_safe"]
+    assert data["locked_tiers"] == ["safe"]
 
 
 @patch("src.routers.prediction_router.generate_today_tickets", new_callable=AsyncMock)
 def test_get_tier_tickets(mock_gen):
-    # "safe" is the highest-ranked tier on offer today, so it is the one a free
-    # caller is entitled to.
-    mock_gen.return_value = [MOCK_TICKET]
+    # A free caller is entitled to the Steady ("ultra_safe") coupon only.
+    steady = MOCK_TICKET.model_copy(update={"id": "steady-id", "tier": "ultra_safe"})
+    mock_gen.return_value = [steady, MOCK_TICKET]
 
-    response = client.get("/predictions/tickets/safe")
+    response = client.get("/predictions/tickets/ultra_safe")
     assert response.status_code == 200
     data = response.json()
     assert data["success"] is True
-    assert data["data"][0]["tier"] == "safe"
+    assert data["data"][0]["tier"] == "ultra_safe"
     assert data["plan"] == "free"
+    assert client.get("/predictions/tickets/safe").status_code == 403
 
 
 @patch("src.routers.prediction_router.generate_today_tickets", new_callable=AsyncMock)

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useSubscriptionStore } from '@/stores/subscriptionStore';
 import { useAuthStore } from '@/stores/authStore';
 import { logger } from '@/lib/logger';
+import { useT } from '@/i18n/LocaleProvider';
 
 /**
  * Landed on after Stripe Checkout succeeds (see success_url in
@@ -31,6 +32,7 @@ const POLL_INTERVAL_MS = 1500;
 const MAX_ATTEMPTS = 8; // ~12 seconds
 
 export default function BillingSuccessPage() {
+  const t = useT();
   const fetchStatus = useSubscriptionStore((s) => s.fetchStatus);
   const plan = useSubscriptionStore((s) => s.plan);
   const [attempt, setAttempt] = useState(0);
@@ -82,18 +84,17 @@ export default function BillingSuccessPage() {
             <CheckCircle2 className="h-8 w-8 text-primary" aria-hidden="true" />
           </div>
           <div className="space-y-1.5">
-            <h1 className="text-lg font-bold text-foreground">You&apos;re VIP</h1>
+            <h1 className="text-lg font-bold text-foreground">{t("You're VIP")}</h1>
             <p className="mx-auto max-w-[360px] text-sm text-muted-foreground">
-              Payment received — every market, every ticket tier, and the full
-              analysis breakdown are unlocked.
+              {t('Payment received — every market, every confidence level, and the full analysis breakdown are unlocked.')}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Button asChild size="sm">
-              <Link href="/tickets">See today&apos;s tickets</Link>
+              <Link href="/picks">{t("See today's picks")}</Link>
             </Button>
             <Button asChild variant="outline" size="sm">
-              <Link href="/profile">Go to profile</Link>
+              <Link href="/profile">{t('Go to profile')}</Link>
             </Button>
           </div>
         </>
@@ -101,26 +102,25 @@ export default function BillingSuccessPage() {
         <>
           <Loader2 className="h-7 w-7 animate-spin text-muted-foreground" aria-hidden="true" />
           <div className="space-y-1.5">
-            <h1 className="text-lg font-bold text-foreground">Still finishing up</h1>
+            <h1 className="text-lg font-bold text-foreground">{t('Still finishing up')}</h1>
             <p className="mx-auto max-w-[360px] text-sm text-muted-foreground">
-              Your payment went through — activation is just taking a little
-              longer than usual. Your profile will show VIP as soon as it lands,
-              usually within a minute.
+              {t('Your payment went through — activation is just taking a little longer than usual. Your profile will show VIP as soon as it lands, usually within a minute.')}
             </p>
           </div>
           <Button asChild size="sm" variant="outline">
-            <Link href="/profile">Go to profile</Link>
+            <Link href="/profile">{t('Go to profile')}</Link>
           </Button>
         </>
       ) : (
         <>
           <Loader2 className="h-7 w-7 animate-spin text-primary" aria-hidden="true" />
           <div className="space-y-1.5">
-            <h1 className="text-lg font-bold text-foreground">Activating VIP…</h1>
-            <p className="text-sm text-muted-foreground">This only takes a moment.</p>
+            <h1 className="text-lg font-bold text-foreground">{t('Activating VIP…')}</h1>
+            <p className="text-sm text-muted-foreground">{t('This only takes a moment.')}</p>
           </div>
         </>
       )}
     </div>
   );
 }
+

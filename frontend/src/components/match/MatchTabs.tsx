@@ -1,6 +1,6 @@
-import { cn } from '@/lib/utils';
+﻿import { cn } from '@/lib/utils';
 
-export type MatchDetailTab = 'details' | 'commentary' | 'ai-insights' | 'lineups';
+export type MatchDetailTab = 'details' | 'commentary' | 'ai-insights' | 'ai-chat' | 'lineups';
 
 interface MatchTabsProps {
   activeTab: MatchDetailTab;
@@ -59,3 +59,4 @@ export function MatchTabs({ activeTab, onChange }: MatchTabsProps) {
     </div>
   );
 }
+

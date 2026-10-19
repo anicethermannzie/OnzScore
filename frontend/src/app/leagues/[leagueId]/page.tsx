@@ -1,144 +1,90 @@
-'use client';
+﻿'use client';
 
+import Image from 'next/image';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
-import { matchApi } from '@/lib/api';
-import { StandingsTable } from '@/components/leagues/StandingsTable';
-import { MatchList } from '@/components/matches/MatchList';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowUpRight, CalendarDays, RefreshCw, Shield } from 'lucide-react';
+import { matchApi, predictionApi } from '@/lib/api';
+import { getTodayString, formatTime, isMatchLive, isMatchFinished, getMatchStatusLabel } from '@/lib/utils';
+import type { ApiFixture, Competition, Prediction } from '@/types';
+import { ALL_COMPETITIONS, competitionLogo } from '@/lib/competitions';
+import { CompetitionPanel } from '@/components/competition/CompetitionPanel';
+import { LeagueLogo } from '@/components/leagues/LeagueLogo';
 import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { POPULAR_LEAGUES, type Standing, type ApiFixture } from '@/types';
-import { getTodayString } from '@/lib/utils';
+import { ErrorState, EmptyState } from '@/components/common/StateMessage';
 import { logger } from '@/lib/logger';
-import { EmptyState, ErrorState } from '@/components/common/StateMessage';
+import { useT } from '@/i18n/LocaleProvider';
 
-const CURRENT_SEASON = new Date().getFullYear();
+function Crest({ src, name }: { src?: string; name: string }) {
+  return src ? <Image src={src} alt="" width={28} height={28} className="h-7 w-7 object-contain" /> : <span className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-muted text-[10px] font-semibold text-muted-foreground">{name.slice(0, 2).toUpperCase()}</span>;
+}
+
+function FixtureRow({ fixture, prediction }: { fixture: ApiFixture; prediction?: Prediction }) {
+  const t = useT();
+  const live = isMatchLive(fixture.fixture.status.short);
+  const finished = isMatchFinished(fixture.fixture.status.short);
+  const hasScore = fixture.goals.home !== null && fixture.goals.away !== null;
+  return <Link href={`/predictions/${fixture.fixture.id}`} className="group grid gap-3 border-t border-border/70 px-4 py-4 transition-colors hover:bg-muted/20 sm:grid-cols-[96px_1fr_140px_auto] sm:items-center">
+    <div className="flex items-center gap-2 text-xs"><span className={live ? 'h-1.5 w-1.5 rounded-full bg-down' : 'h-1.5 w-1.5 rounded-full bg-border'} /> <span className={live ? 'text-down' : 'num text-muted-foreground'}>{live ? getMatchStatusLabel(fixture.fixture.status.short, fixture.fixture.status.elapsed) : finished ? 'FT' : formatTime(fixture.fixture.date)}</span></div>
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3"><div className="flex min-w-0 items-center gap-2"><Crest src={fixture.teams.home.logo} name={fixture.teams.home.name} /><span className="truncate text-sm font-medium">{fixture.teams.home.name}</span></div><span className="num text-xs text-muted-foreground">{hasScore ? `${fixture.goals.home}–${fixture.goals.away}` : t('vs')}</span><div className="flex min-w-0 items-center justify-end gap-2"><span className="truncate text-right text-sm font-medium">{fixture.teams.away.name}</span><Crest src={fixture.teams.away.logo} name={fixture.teams.away.name} /></div></div>
+    {prediction ? <div className="num text-xs text-primary sm:text-right">{Math.round(Math.max(prediction.home_win, prediction.draw, prediction.away_win) * 100)}% {t('signal')}</div> : <span className="text-xs text-muted-foreground sm:text-right">{t('View fixture')}</span>}
+    <ArrowUpRight className="hidden h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5 sm:block" aria-hidden="true" />
+  </Link>;
+}
 
 export default function LeaguePage() {
-  const { leagueId }    = useParams<{ leagueId: string }>();
-  const id              = parseInt(leagueId, 10);
-  const league          = POPULAR_LEAGUES.find((l) => l.id === id);
+  const t = useT();
+  const { leagueId } = useParams<{ leagueId: string }>();
+  const id = Number(leagueId);
+  const league = ALL_COMPETITIONS.find((item) => item.id === id);
+  const [competition, setCompetition] = useState<Competition | null>(null);
+  const [fixtures, setFixtures] = useState<ApiFixture[]>([]);
+  const [predictions, setPredictions] = useState<Map<number, Prediction>>(new Map());
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<'standings' | 'fixtures' | null>(null);
+  const [retry, setRetry] = useState(0);
+  // Back to "loading, no error" the moment a reload is requested (a retry click, or
+  // another league's id). Doing it here rather than at the top of the effect keeps
+  // the effect free of synchronous setState (react-hooks/set-state-in-effect).
+  const [loadedFor, setLoadedFor] = useState(id);
+  if (loadedFor !== id) { setLoadedFor(id); setLoading(true); setError(null); }
+  const reload = () => { setLoading(true); setError(null); setRetry((value) => value + 1); };
 
-  const [standings, setStandings]   = useState<Standing[]>([]);
-  const [fixtures, setFixtures]     = useState<ApiFixture[]>([]);
-  const [standLoad, setStandLoad]   = useState(true);
-  const [fixLoad, setFixLoad]       = useState(true);
-  const [standError, setStandError] = useState(false);
-  const [fixError, setFixError]     = useState(false);
-  // Retry tokens: effects must not set state synchronously, so each retry
-  // handler owns its loading transition and the effect reacts to the token.
-  const [standToken, setStandToken] = useState(0);
-  const [fixToken, setFixToken]     = useState(0);
-
-  const retryStandings = useCallback(() => {
-    setStandLoad(true);
-    setStandError(false);
-    setStandToken((n) => n + 1);
-  }, []);
-
-  const retryFixtures = useCallback(() => {
-    setFixLoad(true);
-    setFixError(false);
-    setFixToken((n) => n + 1);
-  }, []);
-
-  // Each tab loads independently: standings failing should not blank the match
-  // list, and vice versa. Both used to swallow their error into console.error
-  // and render as an empty table.
+  // The state is written from the promise callback, not from the effect body, so the
+  // effect itself never calls setState synchronously.
   useEffect(() => {
-    let cancelled = false;
+    void Promise.allSettled([
+      matchApi.competition(id), matchApi.byDate(getTodayString()), predictionApi.today(),
+    ]).then(([standingsResult, fixturesResult, predictionResult]) => {
+      if (standingsResult.status === 'fulfilled') {
+        setCompetition(standingsResult.value.data);
+      } else { setCompetition(null); setError('standings'); logger.error('Failed to load league standings', standingsResult.reason, { leagueId: id }); }
+      if (fixturesResult.status === 'fulfilled') {
+        const data = fixturesResult.value.data as { response?: ApiFixture[]; club?: ApiFixture[]; international?: ApiFixture[] };
+        const all = Array.isArray(data.response) ? data.response : [...(data.club ?? []), ...(data.international ?? [])];
+        setFixtures(all.filter((fixture) => fixture.league.id === id));
+      } else { setFixtures([]); setError((current) => current ?? 'fixtures'); logger.error('Failed to load league fixtures', fixturesResult.reason, { leagueId: id }); }
+      if (predictionResult.status === 'fulfilled') {
+        const payload = predictionResult.value.data as { predictions?: Prediction[]; response?: Prediction[] };
+        const values = payload.predictions ?? payload.response ?? [];
+        setPredictions(new Map(values.map((prediction) => [prediction.fixture_id, prediction])));
+      } else setPredictions(new Map());
+      setLoading(false);
+    });
+  }, [id, retry]);
+  const season = competition?.season;
+  const name = competition?.league.name ?? league?.name ?? `${t('League')} ${id}`;
+  const analyzedCount = useMemo(() => fixtures.filter((fixture) => predictions.has(fixture.fixture.id)).length, [fixtures, predictions]);
 
-    void matchApi.standings(id, CURRENT_SEASON)
-      .then(({ data }) => {
-        if (cancelled) return;
-        const res = (data as { response: { league: { standings: Standing[][] } }[] }).response;
-        setStandings(res?.[0]?.league?.standings?.[0] ?? []);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        logger.error('Failed to load standings', err, { leagueId: id });
-        setStandings([]);
-        setStandError(true);
-      })
-      .finally(() => { if (!cancelled) setStandLoad(false); });
-
-    return () => { cancelled = true; };
-  }, [id, standToken]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    void matchApi.byDate(getTodayString())
-      .then(({ data }) => {
-        if (cancelled) return;
-        const d = data as { response?: ApiFixture[]; club?: ApiFixture[]; international?: ApiFixture[] };
-        const all = Array.isArray(d?.response)
-          ? d.response
-          : [...(d?.club ?? []), ...(d?.international ?? [])];
-        setFixtures(all.filter((f) => f.league.id === id));
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        logger.error('Failed to load league fixtures', err, { leagueId: id });
-        setFixtures([]);
-        setFixError(true);
-      })
-      .finally(() => { if (!cancelled) setFixLoad(false); });
-
-    return () => { cancelled = true; };
-  }, [id, fixToken]);
-
-  return (
-    <div className="p-4 md:p-6 max-w-4xl mx-auto space-y-5">
-      <div className="flex items-center gap-3">
-        {league && (
-          <span className="text-3xl" role="img" aria-label={league.country}>
-            {league.flag}
-          </span>
-        )}
-        <div>
-          <h1 className="text-xl font-bold">{league?.name ?? `League ${id}`}</h1>
-          <p className="text-sm text-muted-foreground">{league?.country}</p>
-        </div>
-      </div>
-
-      <Tabs defaultValue="standings">
-        <TabsList>
-          <TabsTrigger value="standings">Standings</TabsTrigger>
-          <TabsTrigger value="matches">Matches</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="standings" className="mt-4">
-          {standLoad ? (
-            <LoadingSkeleton variant="standings" />
-          ) : standError ? (
-            <ErrorState
-              title="Standings are unavailable"
-              detail="We couldn't reach the league data feed. Please try again in a moment."
-              onRetry={retryStandings}
-            />
-          ) : standings.length === 0 ? (
-            <EmptyState
-              title="No standings published for this season yet"
-              description="Tables appear once the competition has started."
-            />
-          ) : (
-            <StandingsTable standings={standings} />
-          )}
-        </TabsContent>
-
-        <TabsContent value="matches" className="mt-4">
-          {fixError ? (
-            <ErrorState
-              title="Match list unavailable"
-              detail="We couldn't reach the match feed. Please try again in a moment."
-              onRetry={retryFixtures}
-            />
-          ) : (
-            <MatchList fixtures={fixtures} isLoading={fixLoad} />
-          )}
-        </TabsContent>
-      </Tabs>
+  return <main className="min-h-screen bg-background"><div className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-8">
+    <header className="rounded-2xl border border-border bg-card p-5 md:p-7"><div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"><div className="flex items-center gap-4"><LeagueLogo src={competition?.league.logo ?? competitionLogo(id)} fallback={league?.flag ?? '?'} country={league?.country ?? t('Competition')} /><div><p className="label text-primary">{t('League intelligence')}</p><h1 className="mt-1 font-display text-2xl font-semibold tracking-tight md:text-3xl">{name}</h1><p className="mt-1 text-sm text-muted-foreground">{league?.country ?? competition?.league.country ?? t('Competition')}{season ? <><span className="mx-1 text-border">·</span> {season}/{String(season + 1).slice(-2)}</> : null}</p></div></div><div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border"><div className="bg-background px-4 py-3"><span className="label">{t("Today's fixtures")}</span><div className="num mt-1 text-lg font-semibold">{loading ? '—' : fixtures.length}</div></div><div className="bg-background px-4 py-3"><span className="label">{t('Analysis ready')}</span><div className="num mt-1 text-lg font-semibold text-primary">{loading ? '—' : analyzedCount}</div></div></div></div></header>
+    <div className="mt-6 grid gap-6">
+      <CompetitionPanel data={competition} loading={loading} failed={error === 'standings'} onRetry={reload} />
+      <section className="overflow-hidden rounded-xl border border-border bg-card"><div className="flex items-center justify-between border-b border-border px-4 py-4"><div className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-primary" /><div><h2 className="font-display text-lg font-semibold">{t("Today's fixtures")}</h2><p className="label mt-0.5">{t('Match context and model availability')}</p></div></div><span className="num text-xs text-muted-foreground">{getTodayString()}</span></div>{loading ? <div className="space-y-3 p-4">{[1,2,3].map((item) => <LoadingSkeleton key={item} variant="match" />)}</div> : error === 'fixtures' ? <div className="p-5"><ErrorState title={t('Fixtures unavailable')} detail={t('The competition feed could not be reached. Try again when the provider is available.')} onRetry={reload} /></div> : fixtures.length === 0 ? <EmptyState title={t('No fixtures today')} description={t('There are no fixtures for this competition on the selected date.')} /> : <div>{fixtures.map((fixture) => <FixtureRow key={fixture.fixture.id} fixture={fixture} prediction={predictions.get(fixture.fixture.id)} />)}</div>}</section>
     </div>
-  );
+    <div className="mt-5 flex items-center gap-2 rounded-lg border border-border/70 bg-card px-4 py-3 text-xs text-muted-foreground"><Shield className="h-4 w-4 text-primary" /> {t('Match intelligence appears only when a fixture has a current model response.')} <button type="button" onClick={reload} className="ml-auto inline-flex items-center gap-1 font-mono uppercase tracking-label text-primary hover:underline"><RefreshCw className="h-3 w-3" /> {t('Refresh')}</button></div>
+  </div></main>;
 }
+
+

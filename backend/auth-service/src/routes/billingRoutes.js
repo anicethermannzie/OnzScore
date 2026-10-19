@@ -2,6 +2,8 @@
 
 const { Router } = require('express');
 const billingController = require('../controllers/billingController');
+const mobileMoneyController = require('../controllers/mobileMoneyController');
+const referralController = require('../controllers/referralController');
 const { authenticate } = require('../middleware/authMiddleware');
 
 const router = Router();
@@ -20,5 +22,12 @@ router.use(authenticate);
 router.post('/create-checkout-session', billingController.createCheckoutSession);
 router.post('/create-portal-session', billingController.createPortalSession);
 router.get('/status', billingController.getStatus);
+// Mobile Money (CinetPay): a one-off payment buys a VIP pass. The public
+// offer and CinetPay's notification URL are mounted in app.js, before this
+// authenticated router.
+router.post('/mobile-money/checkout', mobileMoneyController.createCheckout);
+router.get('/mobile-money/:transactionId', mobileMoneyController.getPayment);
+// Referral (parrainage): code, invite link and results.
+router.get('/referral', referralController.getReferral);
 
 module.exports = router;

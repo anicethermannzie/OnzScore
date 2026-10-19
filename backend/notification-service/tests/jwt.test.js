@@ -1,4 +1,5 @@
-const { randomBytes } = require('crypto');
+const { randomBytes, randomUUID } = require('crypto');
+jest.mock('../src/services/sessionValidation', () => ({ validateSession: jest.fn(async () => true) }));
 const { spawnSync } = require('child_process');
 const path = require('path');
 const { validateJwtSecrets } = require('../src/config/jwt');
@@ -23,7 +24,7 @@ for (const name of names) {
   });
 }
 
-test('auth-issued access tokens authenticate sockets with the shared access secret', () => {
+test('auth-issued access tokens authenticate sockets with the shared access secret', async () => {
   const previous = process.env.JWT_ACCESS_SECRET;
   process.env.JWT_ACCESS_SECRET = valid().JWT_ACCESS_SECRET;
   try {
@@ -35,11 +36,13 @@ test('auth-issued access tokens authenticate sockets with the shared access secr
     const { generateAccessToken } = issuer.exports;
     const { initSocketService } = require('../src/services/socketService');
     let middleware;
-    initSocketService({ use(fn) { middleware = fn; }, on() {} });
-    const socket = { handshake: { auth: { token: generateAccessToken({ id: 'user-123' }) } } };
+    const httpServer = new (require('events').EventEmitter)();
+    initSocketService({ httpServer, sockets: { sockets: new Map() }, use(fn) { middleware = fn; }, on() {} });
+    const socket = { handshake: { auth: { token: generateAccessToken({ id: 7, sid: randomUUID() }) } } };
     const next = jest.fn();
-    middleware(socket, next);
-    expect(socket.user.id).toBe('user-123');
+    await middleware(socket, next);
+    httpServer.emit('close');
+    expect(socket.user.id).toBe(7);
     expect(next).toHaveBeenCalledTimes(1);
   } finally {
     if (previous === undefined) delete process.env.JWT_ACCESS_SECRET;

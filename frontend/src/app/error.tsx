@@ -1,7 +1,8 @@
-'use client';
+﻿'use client';
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useT } from '@/i18n/LocaleProvider';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { logger } from '@/lib/logger';
@@ -25,6 +26,7 @@ export default function Error({
   reset: () => void;
 }) {
   const router = useRouter();
+  const t = useT();
 
   useEffect(() => {
     logger.error('Unhandled render error', error, { digest: error.digest });
@@ -37,14 +39,13 @@ export default function Error({
       </div>
 
       <div className="space-y-1.5">
-        <h1 className="text-lg font-bold text-foreground">Something went wrong</h1>
+        <h1 className="text-lg font-bold text-foreground">{t('Something went wrong')}</h1>
         <p className="mx-auto max-w-[360px] text-sm text-muted-foreground">
-          This page failed to load. It&apos;s a problem on our side — your account and
-          data are unaffected.
+          {t("This page failed to load. It's a problem on our side — your account and data are unaffected.")}
         </p>
         {error.digest && (
           <p className="num pt-1 text-[11px] text-muted-foreground/60">
-            Reference: {error.digest}
+            {t('Reference')}: {error.digest}
           </p>
         )}
       </div>
@@ -52,12 +53,13 @@ export default function Error({
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Button onClick={reset} size="sm">
           <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-          Try again
+          {t('Try again')}
         </Button>
         <Button variant="outline" size="sm" onClick={() => router.push('/')}>
-          Go to homepage
+          {t('Go to homepage')}
         </Button>
       </div>
     </div>
   );
 }
+

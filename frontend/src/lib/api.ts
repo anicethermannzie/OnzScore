@@ -1,5 +1,5 @@
-import axios, { type AxiosResponse } from 'axios';
-import type { User } from '@/types';
+import axios, { type AxiosError, type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
+import type { Competition, MatchOutcome, User, UserCoupon, UserCouponLegInput, UserCouponsResponse, WellbeingSummary, BudgetCurrency } from '@/types';
 import { authTokens } from '@/lib/authTokens';
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost/api';
 export const api = axios.create({ baseURL: BASE_URL, timeout: 12000, headers: { 'Content-Type': 'application/json' } });
@@ -8,9 +8,12 @@ const authClient = axios.create({ baseURL: '/api', withCredentials: true, timeou
 let refreshing: Promise<AxiosResponse<{ user: User; accessToken: string }>> | null = null;
 function refreshSession() {
   if (!refreshing) {
+    const version = authTokens.getVersion();
     const refresh = async () => {
       const response = await authClient.post<{ user: User; accessToken: string }>('/auth/refresh-token');
-      authTokens.setAccess(response.data.accessToken);
+      // Logout/identity changes invalidate outstanding refresh responses.
+      if (authTokens.getVersion() !== version) throw new Error('Authentication changed during refresh');
+      authTokens.setAccess(response.data.accessToken, 'refresh');
       return response;
     };
     refreshing = (async () => {
@@ -23,23 +26,46 @@ function refreshSession() {
   }
   return refreshing!;
 }
-api.interceptors.request.use(config => {
+function attachAccessToken(config: InternalAxiosRequestConfig) {
   const token = authTokens.getAccess();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
-});
-api.interceptors.response.use(res => res, async err => {
-  if (err.response?.status !== 401 || err.config?._retry || typeof window === 'undefined') throw err;
+}
+async function retryAfterRefresh(err: AxiosError & { config?: { _retry?: boolean } }, client: AxiosInstance) {
+  if (!err.config || err.response?.status !== 401 || err.config._retry || typeof window === 'undefined') throw err;
   err.config._retry = true;
+  const version = authTokens.getVersion();
   try {
     const { data } = await refreshSession();
     err.config.headers.Authorization = `Bearer ${data.accessToken}`;
-    return api(err.config);
+    return client(err.config);
   } catch (error) {
-    authTokens.clear();
+    if (authTokens.getVersion() === version) authTokens.clear();
     throw error;
   }
-});
+}
+api.interceptors.request.use(attachAccessToken);
+api.interceptors.response.use(res => res, err => retryAfterRefresh(err, api));
+
+// authClient carries the session cookie (CSRF-protected) for /auth/* routes.
+// Most of those routes — login, register, refresh-token, logout — are either
+// unauthenticated or cookie-only, and a 401 from them is a real rejection
+// (wrong password, invalid/expired session), not an access token that merely
+// needs refreshing. Blanket-attaching a token and retry-on-401 to every
+// request on this client, the way `api` does, broke exactly that: a wrong
+// password on /auth/login got silently replaced with whatever
+// refreshSession() failed with, because that 401 triggered the same "maybe
+// the token expired, refresh and retry" logic. /auth/account is the only
+// route here that actually needs it — it is guarded by the authenticate
+// middleware's Bearer token AND the cookie CSRF check — so both interceptors
+// are scoped to it alone, not applied client-wide.
+const AUTH_CLIENT_TOKEN_ROUTES = new Set(['/auth/account']);
+authClient.interceptors.request.use((config) =>
+  AUTH_CLIENT_TOKEN_ROUTES.has(config.url ?? '') ? attachAccessToken(config) : config
+);
+authClient.interceptors.response.use(res => res, (err: AxiosError) =>
+  AUTH_CLIENT_TOKEN_ROUTES.has(err.config?.url ?? '') ? retryAfterRefresh(err, authClient) : Promise.reject(err)
+);
 
 export const matchApi = {
   live:       ()                           => api.get('/matches/live'),
@@ -48,6 +74,8 @@ export const matchApi = {
   odds:       (id: number)                 => api.get(`/matches/${id}/odds`),
   statistics: (id: number)                 => api.get(`/matches/${id}/statistics`),
   h2h:        (t1: number, t2: number)     => api.get(`/matches/h2h/${t1}/${t2}`),
+  // Current season's tables + knockout bracket (cup formats).
+  competition: (leagueId: number) => api.get<Competition>(`/leagues/${leagueId}/competition`),
   standings:  (leagueId: number, season?: number) =>
     api.get(`/leagues/${leagueId}/standings`, { params: { season } }),
   teamStats:  (teamId: number, leagueId: number, season?: number) =>
@@ -58,6 +86,7 @@ export const matchApi = {
     api.get('/matches/clubs' + (date ? `/${date}` : '')),
   getAllLeagues: () => api.get('/leagues'),
   events:     (id: number)                 => api.get(`/matches/${id}/events`),
+  lineups:    (id: number)                 => api.get(`/matches/${id}/lineups`),
   // `live` tells the gateway/cache whether to use the short TTL — the caller
   // already knows the fixture's status (it fetched the fixture itself first),
   // so this avoids match-service needing a second upstream call just to
@@ -76,9 +105,62 @@ export const predictionApi = {
   getMatchMarkets: (fixtureId: number, category?: string) =>
     api.get(`/predictions/${fixtureId}/markets`, { params: { category } }),
   deepAnalysis: (fixtureId: number) => api.get(`/predictions/${fixtureId}/deep-analysis`),
+  // Public: the measured record is the same for every plan.
+  trackRecord: () => api.get('/predictions/track-record'),
+  // Public: one match a day with the full analysis unlocked for everyone.
+  freePick: () => api.get('/predictions/free-pick/today'),
+  // Signed-in: Ask OnzScore AI about one match. LLM replies can take a while.
+  chat: (fixtureId: number, messages: ChatTurn[], locale: string) =>
+    api.post<ChatReply>(`/predictions/${fixtureId}/chat`, { messages, locale }, { timeout: 45000 }),
 };
 
+export interface ChatTurn { role: 'user' | 'assistant'; content: string }
+export interface ChatReply { reply: string; remaining: number; limit: number }
+
+// Web Push (notification-service). Public: a subscription is an anonymous
+// browser endpoint, so visitors can opt in without an account.
+export const notificationApi = {
+  publicKey:   () => api.get('/notifications/push/public-key'),
+  subscribe:   (subscription: PushSubscriptionJSON, locale: string) =>
+    api.post('/notifications/push/subscribe', { subscription, locale }),
+  unsubscribe: (endpoint: string) => api.post('/notifications/push/unsubscribe', { endpoint }),
+};
+
+// The signed-in user's own 1X2 picks, locked at kick-off and graded.
+export const wellbeingApi = {
+  get:         ()                               => api.get<WellbeingSummary>('/auth/wellbeing'),
+  setBudget:   (amount: number | null, currency?: BudgetCurrency) => api.put<WellbeingSummary>('/auth/wellbeing/budget', { amount, currency }),
+  addSpend:    (amount: number, note?: string)  => api.post<WellbeingSummary>('/auth/wellbeing/spend', { amount, note }),
+  deleteSpend: (id: number)                     => api.delete<WellbeingSummary>(`/auth/wellbeing/spend/${id}`),
+  startCalm:   (days: 1 | 3 | 7 | 30)           => api.post<WellbeingSummary>('/auth/wellbeing/calm', { days }),
+};
+
+export const myCouponsApi = {
+  list:   ()                                => api.get<UserCouponsResponse>('/predictions/my-coupons'),
+  create: (legs: UserCouponLegInput[])      => api.post<UserCoupon>('/predictions/my-coupons', { legs }),
+  remove: (id: number)                      => api.delete(`/predictions/my-coupons/${id}`),
+};
+
+export const myPicksApi = {
+  list:   ()                                   => api.get('/predictions/my-picks'),
+  get:    (fixtureId: number)                  => api.get(`/predictions/my-picks/${fixtureId}`),
+  set:    (fixtureId: number, pick: MatchOutcome) => api.put(`/predictions/my-picks/${fixtureId}`, { pick }),
+  remove: (fixtureId: number)                  => api.delete(`/predictions/my-picks/${fixtureId}`),
+};
+
+export interface CouponResultLeg {
+  fixture_id: number; match: string; selection: string; probability: number; odds: number;
+  result: 'won' | 'lost' | 'void' | 'pending';
+}
+export interface CouponResult {
+  date: string;
+  status: 'won' | 'lost' | 'void' | 'pending';
+  ticket: { id: string; tier: string; name: string; combined_odds: number; legs: CouponResultLeg[] };
+}
+
 export const ticketApi = {
+  // Public: past days' coupons with their outcome, wins and losses alike.
+  results: (days = 7) => api.get<{ days: number; results: CouponResult[] }>('/predictions/tickets/results', { params: { days } }),
   today:  ()              => api.get('/predictions/tickets/today'),
   byTier: (tier: string)  => api.get(`/predictions/tickets/${tier}`),
 };
@@ -86,11 +168,14 @@ export const ticketApi = {
 export const authApi = {
   login:        (email: string, password: string) =>
     authClient.post('/auth/login', { email, password }),
-  register:     (username: string, email: string, password: string) =>
-    authClient.post('/auth/register', { username, email, password }),
+  register:     (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null) =>
+    authClient.post('/auth/register', { username, email, password, ageConfirmed, ...(referralCode ? { referralCode } : {}) }),
   refreshToken: refreshSession,
   logout: () => authClient.post('/auth/logout'),
   profile:      () => api.get('/auth/profile'),
+  deleteAccount: (password: string) => authClient.delete('/auth/account', { data: { password } }),
+  forgotPassword: (email: string) => authClient.post('/auth/forgot-password', { email }),
+  resetPassword: (token: string, password: string) => authClient.post('/auth/reset-password', { token, password }),
 };
 
 // Bearer-token-authenticated, same as authApi.profile — these hit the gateway
@@ -100,4 +185,32 @@ export const billingApi = {
   createCheckoutSession: () => api.post('/auth/billing/create-checkout-session'),
   createPortalSession:   () => api.post('/auth/billing/create-portal-session'),
   status:                () => api.get('/auth/billing/status'),
+  // Mobile Money (CinetPay): a one-off payment buys a VIP pass. The offer is public.
+  mobileMoneyOffer:      () => api.get<MobileMoneyOffer>('/auth/billing/mobile-money/offer'),
+  mobileMoneyCheckout:   (lang: string) =>
+    api.post<{ url: string; transactionId: string }>('/auth/billing/mobile-money/checkout', { lang }, { timeout: 20000 }),
+  // Referral (parrainage): code, invite link, results.
+  referral:              () => api.get<ReferralSummary>('/auth/billing/referral'),
+  mobileMoneyPayment:    (transactionId: string) =>
+    api.get<MobileMoneyPayment>(`/auth/billing/mobile-money/${encodeURIComponent(transactionId)}`, { timeout: 20000 }),
 };
+
+export interface ReferralSummary {
+  code: string;
+  link: string;
+  invited: number;
+  paid: number;
+  daysEarned: number;
+  rewardDays: number;
+}
+
+export type MobileMoneyOffer = { enabled: false } | { enabled: true; amount: number; currency: string; days: number };
+export interface MobileMoneyPayment {
+  transactionId: string;
+  status: 'pending' | 'accepted' | 'refused';
+  amount: number;
+  currency: string;
+  passDays: number;
+  passEndsAt: string | null;
+  createdAt: string;
+}

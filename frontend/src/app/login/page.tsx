@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import { useHydrated } from '@/hooks/useHydrated';
@@ -9,15 +9,18 @@ import { useAuth } from '@/hooks/useAuth';
 import { AuthForm, AuthInput, Field, OrDivider, ErrorAlert, SuccessAlert } from '@/components/auth/AuthForm';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/i18n/LocaleProvider';
 
 export default function LoginPage() {
+  const t = useT();
   const { login, isLoading, error, clearError } = useAuth();
 
   const [email,        setEmail]        = useState('');
   const [password,     setPassword]     = useState('');
-  const [rememberMe,   setRememberMe]   = useState(false);
   const hydrated = useHydrated();
-  const registered = hydrated && new URLSearchParams(window.location.search).get('registered') === '1';
+  const params = hydrated ? new URLSearchParams(window.location.search) : null;
+  const registered = params?.get('registered') === '1';
+  const resetDone = params?.get('reset') === '1';
   const [submitError,  setSubmitError]  = useState('');
 
 
@@ -35,17 +38,20 @@ export default function LoginPage() {
 
   return (
     <AuthForm
-      title="Welcome Back"
-      subtitle="Sign in to access your predictions"
+      title={t('Welcome Back')}
+      subtitle={t('Sign in to continue to OnzScore intelligence.')}
     >
       {/* Registration success banner */}
       {registered && (
-        <SuccessAlert message="Account created! Sign in to get started." />
+        <SuccessAlert message={t('Account created! Sign in to get started.')} />
+      )}
+      {resetDone && (
+        <SuccessAlert message={t('Password reset. Sign in with your new password.')} />
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4 mt-2">
         {/* Email */}
-        <Field label="Email" htmlFor="email">
+        <Field label={t('Email')} htmlFor="email">
           <AuthInput
             id="email"
             type="email"
@@ -58,10 +64,10 @@ export default function LoginPage() {
         </Field>
 
         {/* Password */}
-        <Field label="Password" htmlFor="password">
+        <Field label={t('Password')} htmlFor="password">
           <PasswordInput
             id="password"
-            placeholder="••••••••"
+            placeholder={t('Enter your password')}
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -69,25 +75,11 @@ export default function LoginPage() {
           />
         </Field>
 
-        {/* Remember me + Forgot password */}
-        <div className="flex items-center justify-between">
-          <label className="flex items-center gap-2 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="w-3.5 h-3.5 accent-emerald-500 rounded"
-            />
-            <span className="text-xs text-muted-foreground">Remember me</span>
-          </label>
-          <button
-            type="button"
-            className="text-xs text-primary hover:underline"
-            onClick={() => {}}
-          >
-            Forgot password?
-          </button>
-        </div>
+        <p className="text-right text-xs">
+          <Link href="/forgot-password" className="text-muted-foreground hover:text-primary transition-colors">
+            {t('Forgot password?')}
+          </Link>
+        </p>
 
         {/* Error display */}
         {(submitError || error) && <ErrorAlert message={submitError || error || ''} />}
@@ -101,10 +93,10 @@ export default function LoginPage() {
           {isLoading ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Signing in…
+              {t('Signing in…')}
             </>
           ) : (
-            'Sign In'
+            t('Sign In')
           )}
         </Button>
       </form>
@@ -113,21 +105,14 @@ export default function LoginPage() {
 
       {/* Sign up link */}
       <p className="text-center text-sm text-muted-foreground">
-        Don&apos;t have an account?{' '}
+        {t("Don't have an account?")}{' '}
         <Link href="/register" className="text-primary hover:text-primary font-semibold hover:underline transition-colors">
-          Sign Up
+          {t('Sign Up')}
         </Link>
       </p>
 
-      {/* Dev hint */}
-      <p className="mt-4 text-center text-[11px] text-muted-foreground/40">
-        Dev: use any email containing &quot;test&quot; to mock sign in
-      </p>
-
-      {/* Brand tag */}
-      <p className="mt-6 text-center text-[10px] text-muted-foreground/60 font-bold uppercase tracking-widest select-none">
-        A ZahTech Product
-      </p>
     </AuthForm>
   );
 }
+
+

@@ -1,7 +1,7 @@
 {
   "name": "betaction-auth-service",
   "version": "1.0.0",
-  "description": "BetAction Authentication Microservice — JWT-based auth with PostgreSQL",
+  "description": "OnzScore Authentication Microservice — JWT-based auth with PostgreSQL",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
@@ -11,6 +11,7 @@
     "lint": "eslint src/"
   },
   "dependencies": {
+    "@aws-sdk/client-ses": "^3.1145.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",

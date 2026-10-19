@@ -1,10 +1,12 @@
 const Redis = require('ioredis');
 const logger = require('../utils/logger');
+const { resolveRedisPassword, isRedisAuthError } = require('./redisAuth');
 
 const redis = new Redis({
   host: process.env.REDIS_HOST || 'localhost',
   port: parseInt(process.env.REDIS_PORT, 10) || 6379,
-  password: process.env.REDIS_PASSWORD || undefined,
+  // Plain string (never a URL), from REDIS_PASSWORD_FILE or REDIS_PASSWORD.
+  password: resolveRedisPassword(),
   // Exponential backoff: wait up to 3s between retries
   retryStrategy: (times) => Math.min(times * 100, 3000),
   maxRetriesPerRequest: 3,
@@ -12,6 +14,10 @@ const redis = new Redis({
 });
 
 let isRedisConnected = false;
+// A rejected credential is a configuration error, not an outage: it must be
+// loud and must stop startup instead of quietly running on the in-memory cache.
+let redisAuthFailed = false;
+const AUTH_FAILURE_MESSAGE = 'Redis authentication failed - check REDIS_PASSWORD_FILE / REDIS_PASSWORD';
 
 redis.on('connect', () => {
   isRedisConnected = true;
@@ -19,11 +25,17 @@ redis.on('connect', () => {
 });
 redis.on('ready', () => {
   isRedisConnected = true;
+  redisAuthFailed = false;
   logger.info('Redis ready');
 });
 redis.on('error', (err) => {
   isRedisConnected = false;
-  logger.error('Redis error', { error: err.message });
+  if (isRedisAuthError(err)) {
+    redisAuthFailed = true;
+    logger.error(AUTH_FAILURE_MESSAGE, { error: err.message });
+  } else {
+    logger.error('Redis error', { error: err.message });
+  }
 });
 redis.on('close', () => {
   isRedisConnected = false;
@@ -66,12 +78,35 @@ function fallbackGet(key) {
   return item.value;
 }
 
+// enableOfflineQueue is false, so a command issued before the connection
+// handshake finishes is rejected outright. Give the handshake (including AUTH) a
+// moment to succeed or fail before judging Redis.
+const HANDSHAKE_WAIT_MS = 3000;
+
+function settleHandshake(timeoutMs) {
+  return new Promise((resolve) => {
+    if (redis.status === 'ready') return resolve();
+    const done = () => {
+      clearTimeout(timer);
+      redis.off('ready', done);
+      redis.off('error', done);
+      resolve();
+    };
+    const timer = setTimeout(done, timeoutMs);
+    redis.on('ready', done);
+    redis.on('error', done);
+  });
+}
+
 const wrapper = {
   async ping() {
     if (!isRedisConnected) {
+      await settleHandshake(HANDSHAKE_WAIT_MS);
+      if (redisAuthFailed) throw new Error(AUTH_FAILURE_MESSAGE);
       try {
         await redis.ping();
       } catch (err) {
+        if (isRedisAuthError(err)) throw new Error(AUTH_FAILURE_MESSAGE);
         logger.warn('Redis ping failed, using in-memory fallback', { error: err.message });
       }
     }

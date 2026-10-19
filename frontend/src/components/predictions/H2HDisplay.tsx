@@ -1,7 +1,8 @@
-'use client';
+﻿'use client';
 
 import { cn } from '@/lib/utils';
 import type { H2HMatch } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 
@@ -15,6 +16,7 @@ interface H2HDisplayProps {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function H2HDisplay({ homeTeam, awayTeam, h2h, className }: H2HDisplayProps) {
+  const t = useT();
   // Calculate results from the perspective of homeTeam
   let homeWins = 0;
   let awayWins = 0;
@@ -52,7 +54,7 @@ export function H2HDisplay({ homeTeam, awayTeam, h2h, className }: H2HDisplayPro
         </div>
         <div>
           <p className="num text-2xl font-bold text-muted-foreground">{draws}</p>
-          <p className="label mt-1">Draws</p>
+          <p className="label mt-1">{t('Draws')}</p>
         </div>
         <div>
           <p className="num text-2xl font-bold text-down">{awayWins}</p>
@@ -120,3 +122,4 @@ export function H2HDisplay({ homeTeam, awayTeam, h2h, className }: H2HDisplayPro
     </div>
   );
 }
+

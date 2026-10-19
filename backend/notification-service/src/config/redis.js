@@ -14,11 +14,13 @@
 
 const Redis = require('ioredis');
 const logger = require('../utils/logger');
+const { resolveRedisPassword, isRedisAuthError } = require('./redisAuth');
 
 const BASE_CONFIG = {
   host: process.env.REDIS_HOST || 'localhost',
   port: parseInt(process.env.REDIS_PORT, 10) || 6379,
-  password: process.env.REDIS_PASSWORD || undefined,
+  // Plain string (never a URL), from REDIS_PASSWORD_FILE or REDIS_PASSWORD.
+  password: resolveRedisPassword(),
   // Exponential back-off: 100ms → 200ms … capped at 3s
   retryStrategy: (times) => Math.min(times * 100, 3000),
   maxRetriesPerRequest: 3,
@@ -36,7 +38,9 @@ function createClient(role) {
     logger.info('Redis ready', { role })
   );
   client.on('error', (err) =>
-    logger.error('Redis error', { role, error: err.message })
+    isRedisAuthError(err)
+      ? logger.error('Redis authentication failed - check REDIS_PASSWORD_FILE / REDIS_PASSWORD', { role, error: err.message })
+      : logger.error('Redis error', { role, error: err.message })
   );
   client.on('close', () =>
     logger.warn('Redis connection closed', { role })
