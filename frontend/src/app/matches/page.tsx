@@ -14,6 +14,8 @@ import { DatePicker }   from '@/components/matches/DatePicker';
 import { MatchFilters } from '@/components/matches/MatchFilters';
 import { MatchList }    from '@/components/matches/MatchList';
 import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
+import { FavoritesSection } from '@/components/common/FavoritesSection';
+import { useFavoritesStore } from '@/stores/favoritesStore';
 
 import type { ApiFixture, Prediction } from '@/types';
 import type { StatusFilter } from '@/components/matches/MatchFilters';
@@ -38,6 +40,8 @@ function MatchesPageSkeleton() {
 
 function MatchesContent() {
   const { t, dateLocale } = useLocale();
+  const favoriteLeagues = useFavoritesStore((state) => state.leagues);
+  const favoriteLeagueIds = useMemo(() => favoriteLeagues.map((league) => league.id), [favoriteLeagues]);
   const router       = useRouter();
   const searchParams = useSearchParams();
   const todayStr     = getTodayString();
@@ -294,6 +298,8 @@ function MatchesContent() {
         />
       </div>
 
+      <FavoritesSection hideWhenEmpty className="mb-4" />
+
       {/* ── Match list ── */}
       {loadError && !isLoading ? (
         <ErrorState
@@ -307,6 +313,8 @@ function MatchesContent() {
           isLoading={isLoading}
           groupByLeague
           collapsible
+          tiered
+          favoriteLeagueIds={favoriteLeagueIds}
           emptyMessage={emptyMessage}
           predictions={predictions}
         />
