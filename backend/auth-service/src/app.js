@@ -7,6 +7,8 @@ const billingRoutes = require('./routes/billingRoutes');
 const billingController = require('./controllers/billingController');
 const mobileMoneyController = require('./controllers/mobileMoneyController');
 const logger = require('./utils/logger');
+const { healthRouter } = require('./health');
+const { pool } = require('./config/database');
 
 const app = express();
 
@@ -27,6 +29,10 @@ app.use(cors({
   origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
   credentials: true,
 }));
+
+// ── Health / readiness ───────────────────────────────────────────────────────
+// Mounted before the rate limiter: Docker's probes must never be throttled.
+app.use(healthRouter({ service: 'auth-service', pgPool: pool }));
 
 // Service-authenticated introspection has separate admission and database
 // limits. Do not put server-to-server checks in the client-IP limiter:
@@ -72,15 +78,6 @@ app.post(
 // ── Body parsing ─────────────────────────────────────────────────────────────
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
-
-// ── Health check ─────────────────────────────────────────────────────────────
-app.get('/health', (req, res) => {
-  res.status(200).json({
-    status: 'ok',
-    service: 'auth-service',
-    timestamp: new Date().toISOString(),
-  });
-});
 
 // ── Routes ───────────────────────────────────────────────────────────────────
 // ── Mobile Money (CinetPay), unauthenticated parts ───────────────────────────

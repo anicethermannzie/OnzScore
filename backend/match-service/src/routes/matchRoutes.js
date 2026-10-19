@@ -5,15 +5,6 @@ const cacheKeys = require('../utils/cacheKeys');
 
 const router = Router();
 
-// ── Health check ─────────────────────────────────────────────────────────────
-router.get('/health', (req, res) => {
-  res.status(200).json({
-    status: 'ok',
-    service: 'match-service',
-    timestamp: new Date().toISOString(),
-  });
-});
-
 // ── Match routes ──────────────────────────────────────────────────────────────
 // IMPORTANT: specific paths (/live, /h2h, /date) must be declared
 // BEFORE the parameterised /matches/:id route to avoid Express swallowing them.

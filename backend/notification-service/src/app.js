@@ -8,6 +8,8 @@ const helmet       = require('helmet');
 
 const notificationRoutes = require('./routes/notificationRoutes');
 const logger = require('./utils/logger');
+const { redis } = require('./config/redis');
+const { healthRouter } = require('./health');
 
 // ── Express ───────────────────────────────────────────────────────────────────
 
@@ -15,6 +17,9 @@ const app = express();
 
 // Helmet is safe to use alongside Socket.io (HTTP layer only)
 app.use(helmet());
+
+// Health / readiness, before cors and the body parser so probes stay trivial.
+app.use(healthRouter({ service: 'notification-service', redis }));
 
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:3000',

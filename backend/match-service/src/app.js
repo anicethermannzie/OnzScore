@@ -4,6 +4,8 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const matchRoutes = require('./routes/matchRoutes');
 const logger = require('./utils/logger');
+const redis = require('./config/redis');
+const { healthRouter } = require('./health');
 
 const app = express();
 
@@ -22,6 +24,13 @@ app.use(cors({
   origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
   credentials: true,
 }));
+
+// ── Health / readiness ───────────────────────────────────────────────────────
+// Mounted before the rate limiter: Docker's probes must never be throttled.
+// redis here is the cache wrapper, whose ping() answers PONG even while it
+// serves from the in-memory fallback, so /ready reports the service as
+// usable in that degraded mode rather than taking it out of rotation.
+app.use(healthRouter({ service: 'match-service', redis }));
 
 // ── Rate limiting: 100 requests / 15 min per client IP ───────────────────────
 // This exists to stop one abusive *external* caller from hammering the API.

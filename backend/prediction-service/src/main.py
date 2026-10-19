@@ -7,8 +7,9 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import FastAPI
 
 from src.config.database import close_database, init_database
-from src.config.redis_client import init_redis, close_redis
+from src.config.redis_client import init_redis, close_redis, get_redis
 from src.config.settings import settings
+from src.health import build_health_router
 from src.routers.prediction_router import router as prediction_router
 from src.services.match_data_service import match_data_service
 from src.services.session_validation import close_client as close_session_client
@@ -142,15 +143,14 @@ app = FastAPI(
 
 # ── Routes ────────────────────────────────────────────────────────────────────
 
+class _LazyRedis:
+    """The Redis client is created in the lifespan, after this module is imported."""
+
+    async def ping(self):
+        return await get_redis().ping()
+
+
+# /health and /ready (deliberately no match_service_url or other internal detail:
+# they are reachable through the gateway).
+app.include_router(build_health_router(service="prediction-service", redis_client=_LazyRedis()))
 app.include_router(prediction_router)
-
-
-@app.get("/health", tags=["Health"])
-async def health_check():
-    # Deliberately does not echo match_service_url — the health endpoint is
-    # reachable through the gateway and internal hostnames are not public detail.
-    return {
-        "status": "ok",
-        "service": "prediction-service",
-        "timestamp": datetime.utcnow().isoformat(),
-    }
