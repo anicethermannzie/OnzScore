@@ -6,7 +6,7 @@ const client = { query: async (sql, args) => {
   calls.push([sql, args]);
   return { rows: sql.startsWith('SELECT s.') ? (row ? [row] : []) : [] };
 }, release() {} };
-require.cache[databasePath] = { exports: { pool: { connect: async () => client, query: client.query } } };
+require.cache[databasePath] = { exports: { pool: { connect: async () => client, query: client.query }, sessionPool: { query: client.query } } };
 const sessions = require('../src/models/sessionModel');
 const cookie = require('../src/utils/sessionCookie');
 const token = 'a'.repeat(64);

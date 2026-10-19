@@ -4,30 +4,39 @@ import { useState } from 'react';
 import { useHydrated } from '@/hooks/useHydrated';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Activity, User, LogOut, ChevronDown, Trophy, FileText, Gift, DollarSign, Menu, X as CloseIcon, Target } from 'lucide-react';
+import { User, LogOut, ChevronDown, Trophy, CalendarDays, Menu, X as CloseIcon, Home, Ticket, Target, BarChart3, LifeBuoy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { cn, getInitials } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
+import { WordmarkText } from '@/components/common/Wordmark';
+import { useT } from '@/i18n/LocaleProvider';
+import { LanguageSwitcher } from '@/i18n/LanguageSwitcher';
+import { tk } from '@/i18n/translate';
 
+// Four destinations, the same on desktop and in the mobile bottom bar. "My
+// picks" and "Track record" live in the profile menu: they matter after the
+// first visit, not before it.
 const APP_NAV_LINKS = [
-  { href: '/', label: 'Home', badge: null },
-  { href: '/matches', label: 'Matches', badge: null },
-  { href: '/smart-picks', label: 'Smart Picks', badge: 'NEW' },
-  { href: '/tickets', label: 'Tickets', badge: 'NEW' },
-  { href: '/predictions', label: 'Predictions', badge: null },
+  { href: '/', label: tk('Today'), icon: Home },
+  { href: '/matches', label: tk('Matches'), icon: CalendarDays },
+  { href: '/picks', label: tk('Coupons'), icon: Ticket },
+  { href: '/leagues', label: tk('Competitions'), icon: Trophy },
 ];
 
+const isActive = (pathname: string, href: string) =>
+  href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+
 const LANDING_NAV_LINKS = [
-  { id: 'features', label: 'Features' },
-  { id: 'how-it-works', label: 'How It Works' },
-  { id: 'pricing', label: 'Pricing' },
-  { id: 'about', label: 'About' },
+  { id: 'free-pick', label: tk('Free pick') },
+  { id: 'how-it-works', label: tk('How It Works') },
+  { id: 'pricing', label: tk('Pricing') },
+  { id: 'about', label: tk('About') },
 ];
 
 // ── Wordmark ────────────────────────────────────────────────────────────────
@@ -35,16 +44,14 @@ const LANDING_NAV_LINKS = [
 function Wordmark({ className }: { className?: string }) {
   return (
     <Link href="/" className={cn('flex items-center gap-2 shrink-0', className)}>
-      <span className="h-1.5 w-1.5 rounded-sm bg-primary" />
-      <span className="font-mono text-[15px] font-bold tracking-tight text-foreground">
-        BET<span className="text-primary">ACTION</span>
-      </span>
+      <WordmarkText className="text-primary" />
     </Link>
   );
 }
 
 export function Navbar() {
   const pathname = usePathname();
+  const t = useT();
   const { user, isAuthenticated, logout } = useAuth();
   const mounted = useHydrated();
   const [isBannerVisible, setIsBannerVisible] = useState(true);
@@ -70,12 +77,12 @@ export function Navbar() {
       {showLandingNav && isBannerVisible && (
         <div className="bg-card border-b border-border py-1.5 px-4 flex items-center justify-center relative select-none">
           <p className="font-mono text-[10px] uppercase tracking-label text-muted-foreground">
-            Free trial open <span className="text-primary">/</span> no card required
+            {t('A free pick every day')} <span className="text-primary">/</span> {t('no card required')}
           </p>
           <button
             onClick={() => setIsBannerVisible(false)}
             className="p-1 text-muted-foreground/60 hover:text-foreground transition-colors absolute right-2"
-            aria-label="Dismiss"
+            aria-label={t('Dismiss')}
           >
             <CloseIcon className="h-3 w-3" />
           </button>
@@ -98,7 +105,7 @@ export function Navbar() {
                   onClick={(e) => handleNavClick(e, id)}
                   className="font-mono text-[11px] uppercase tracking-label text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  {label}
+                  {t(label)}
                 </Link>
               ))}
             </nav>
@@ -107,8 +114,8 @@ export function Navbar() {
           {/* ── APP NAV: desktop center ── */}
           {showAppNav && (
             <nav className="hidden md:flex items-center gap-1">
-              {APP_NAV_LINKS.map(({ href, label, badge }) => {
-                const active = pathname === href;
+              {APP_NAV_LINKS.map(({ href, label }) => {
+                const active = isActive(pathname, href);
                 return (
                   <Link
                     key={href}
@@ -121,10 +128,7 @@ export function Navbar() {
                         : 'text-muted-foreground border-b-transparent hover:text-foreground'
                     )}
                   >
-                    {label}
-                    {badge && (
-                      <span className="tick bg-primary/10 text-primary">{badge}</span>
-                    )}
+                    {t(label)}
                   </Link>
                 );
               })}
@@ -133,6 +137,7 @@ export function Navbar() {
 
           {/* Right section */}
           <div className="flex items-center gap-3 shrink-0">
+            {mounted && <LanguageSwitcher />}
 
             {/* ── LANDING ACTIONS ── */}
             {showLandingNav && (
@@ -141,13 +146,13 @@ export function Navbar() {
                   href="/login"
                   className="font-mono text-[11px] uppercase tracking-label text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  Log in
+                  {t('Log in')}
                 </Link>
                 <Link
                   href="/register"
                   className="inline-flex items-center justify-center px-4 h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold uppercase tracking-wider text-[11px] rounded transition-colors"
                 >
-                  Sign up
+                  {t('Sign up')}
                 </Link>
               </div>
             )}
@@ -170,7 +175,31 @@ export function Navbar() {
                   <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
                     <Link href="/profile" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
                       <User className="h-3.5 w-3.5 text-primary" />
-                      Profile
+                      {t('Profile')}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
+                    <Link href="/my-picks" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
+                      <Target className="h-3.5 w-3.5 text-primary" />
+                      {t('My picks')}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
+                    <Link href="/my-coupons" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
+                      <Ticket className="h-3.5 w-3.5 text-primary" />
+                      {t('My coupons')}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
+                    <Link href="/track-record" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
+                      <BarChart3 className="h-3.5 w-3.5 text-primary" />
+                      {t('Track record')}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
+                    <Link href="/contact" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
+                      <LifeBuoy className="h-3.5 w-3.5 text-primary" />
+                      {t('Help & contact')}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-border" />
@@ -179,7 +208,7 @@ export function Navbar() {
                     className="text-down focus:text-down focus:bg-muted cursor-pointer flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide"
                   >
                     <LogOut className="h-3.5 w-3.5" />
-                    Sign out
+                    {t('Sign out')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -189,11 +218,13 @@ export function Navbar() {
             {showLandingNav && (
               <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
                 <SheetTrigger asChild>
-                  <Button variant="ghost" size="icon" className="md:hidden h-9 w-9">
+                  <Button variant="ghost" size="icon" className="md:hidden h-9 w-9" aria-label={t('Open navigation menu')}>
                     <Menu className="h-5 w-5" />
                   </Button>
                 </SheetTrigger>
                 <SheetContent side="right" className="bg-background border-l border-border w-64 p-6 flex flex-col justify-between">
+                  <SheetTitle className="sr-only">{t('Navigation menu')}</SheetTitle>
+                  <SheetDescription className="sr-only">{t('Browse OnzScore navigation links, or sign in and create an account.')}</SheetDescription>
                   <div className="space-y-8">
                     <Wordmark />
                     <nav className="flex flex-col gap-5">
@@ -204,7 +235,7 @@ export function Navbar() {
                           onClick={(e) => handleNavClick(e, id)}
                           className="font-mono text-xs uppercase tracking-label text-muted-foreground hover:text-foreground transition-colors block"
                         >
-                          {label}
+                          {t(label)}
                         </Link>
                       ))}
                     </nav>
@@ -216,14 +247,14 @@ export function Navbar() {
                       onClick={() => setIsMobileMenuOpen(false)}
                       className="w-full inline-flex items-center justify-center h-10 border border-border hover:border-muted-foreground/40 text-foreground/80 font-mono text-[11px] uppercase tracking-label rounded transition-colors"
                     >
-                      Log in
+                      {t('Log in')}
                     </Link>
                     <Link
                       href="/register"
                       onClick={() => setIsMobileMenuOpen(false)}
                       className="w-full inline-flex items-center justify-center h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-[11px] uppercase tracking-wider rounded transition-colors"
                     >
-                      Sign up
+                      {t('Sign up')}
                     </Link>
                   </div>
                 </SheetContent>
@@ -237,25 +268,20 @@ export function Navbar() {
       {/* ── 3. APP MOBILE BOTTOM BAR ── */}
       {showAppNav && (
         <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-card border-t border-border flex justify-around items-center h-16 px-2 select-none">
-          {[
-            { href: '/', label: 'Home', icon: Trophy },
-            { href: '/smart-picks', label: 'Smart Picks', icon: Target },
-            { href: '/profile', label: 'My Bets', icon: FileText },
-            { href: '#', label: 'Rewards', icon: Gift },
-            { href: '/profile', label: '$250.00', icon: DollarSign },
-          ].map(({ href, label, icon: Icon }) => {
-            const isActive = pathname === href;
+          {[...APP_NAV_LINKS, { href: '/profile', label: tk('Profile'), icon: User }].map(({ href, label, icon: Icon }) => {
+            const active = isActive(pathname, href);
             return (
               <Link
                 key={label}
                 href={href}
                 className={cn(
                   'flex flex-col items-center justify-center flex-1 h-full py-2 gap-1 font-mono text-[9px] uppercase tracking-label transition-colors',
-                  isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                  active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
                 )}
+                aria-current={active ? 'page' : undefined}
               >
-                <Icon className={cn('h-4 w-4', isActive ? 'text-primary' : 'text-muted-foreground')} />
-                <span>{label}</span>
+                <Icon className={cn('h-5 w-5', active ? 'text-primary' : 'text-muted-foreground')} />
+                <span>{t(label)}</span>
               </Link>
             );
           })}
@@ -264,3 +290,4 @@ export function Navbar() {
     </div>
   );
 }
+

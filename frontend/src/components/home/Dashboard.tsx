@@ -1,40 +1,28 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { format } from 'date-fns';
-import { ArrowRight, CalendarDays } from 'lucide-react';
+import { ArrowRight, CalendarDays, Target } from 'lucide-react';
 
 import { matchApi, predictionApi } from '@/lib/api';
 import { getTodayString, cn } from '@/lib/utils';
-import { MOCK_TODAY, MOCK_PREDICTIONS } from '@/lib/mockData';
+import { logger } from '@/lib/logger';
+import { EmptyState, ErrorState } from '@/components/common/StateMessage';
 
-import { LiveScoresTicker }      from '@/components/home/LiveScoresTicker';
-import { HeroSection }           from '@/components/home/HeroSection';
-import { TopPredictionsScroll }  from '@/components/home/TopPredictionsScroll';
-import { PopularLeaguesGrid }    from '@/components/home/PopularLeaguesGrid';
 import { TicketSummarySection }  from '@/components/tickets/TicketSummary';
 import { MatchCard }             from '@/components/matches/MatchCard';
 import { LoadingSkeleton }       from '@/components/common/LoadingSkeleton';
-import { SmartPicksSection }     from '@/components/predictions/SmartPicksSection';
+import { useLocale } from '@/i18n/LocaleProvider';
+import { FreePickCard } from '@/components/freepick/FreePickCard';
+import { TrackRecordStrip } from '@/components/landing/TrackRecordStrip';
+import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
+import { CouponResults } from '@/components/tickets/CouponResults';
+import { BudgetReminder } from '@/components/wellbeing/BudgetReminder';
+import { CalmGate } from '@/components/wellbeing/CalmGate';
 
 import type { ApiFixture, Prediction } from '@/types';
-
-// ── Confidence rank (for hero selection) ─────────────────────────────────────
-
-const CONF_RANK = { high: 3, medium: 2, low: 1 } as const;
-
-function pickTopPrediction(predictions: Prediction[]): Prediction | null {
-  if (predictions.length === 0) return null;
-  return [...predictions].sort((a, b) => {
-    const cd = CONF_RANK[b.confidence] - CONF_RANK[a.confidence];
-    if (cd !== 0) return cd;
-    return (
-      Math.max(b.home_win, b.away_win, b.draw) -
-      Math.max(a.home_win, a.away_win, a.draw)
-    );
-  })[0];
-}
+import { tk } from '@/i18n/translate';
 
 // ── Today's Matches section ───────────────────────────────────────────────────
 
@@ -42,6 +30,8 @@ interface TodaySectionProps {
   fixtures:      ApiFixture[];
   predictionMap: Map<number, Prediction>;
   isLoading:     boolean;
+  hasError:      boolean;
+  onRetry:       () => void;
 }
 
 const LEAGUE_PILLS = [
@@ -49,40 +39,49 @@ const LEAGUE_PILLS = [
   { id: 140, name: 'La Liga' },
   { id: 135, name: 'Serie A' },
   { id: 2, name: 'Champions League' },
-  { id: 1, name: 'World Cup' },
+  { id: 1, name: tk('World Cup') },
   { id: 4, name: 'UEFA Euro' },
   { id: 9, name: 'Copa America' },
   { id: 5, name: 'Nations League' },
-  { id: 10, name: 'Friendlies' },
+  { id: 10, name: tk('Friendlies') },
 ];
 
-function TodayMatchesSection({ fixtures, predictionMap, isLoading }: TodaySectionProps) {
-  const dateLabel = format(new Date(), 'EEEE, MMMM d');
+function TodayMatchesSection({
+  fixtures, predictionMap, isLoading, hasError, onRetry,
+}: TodaySectionProps) {
+  const { t, dateLocale } = useLocale();
+  const dateLabel = format(new Date(), t('EEEE, MMMM d'), { locale: dateLocale });
   const [activeTab, setActiveTab] = useState<'all' | 'club' | 'international'>('all');
   const [selectedLeague, setSelectedLeague] = useState<number | null>(null);
 
-  // 1. Filter by competition type
-  let filtered = fixtures;
-  if (activeTab === 'club') {
-    filtered = fixtures.filter(f => (f as any).competition_type === 'club' || !(f as any).competition_type);
-  } else if (activeTab === 'international') {
-    filtered = fixtures.filter(f => (f as any).competition_type === 'international');
-  }
+  // Filtering runs on every render otherwise — four passes over the fixture list
+  // each time a pill is hovered.
+  const filtered = useMemo(() => {
+    let list = fixtures;
 
-  // 2. Filter by league pill
-  if (selectedLeague !== null) {
-    filtered = filtered.filter(f => f.league.id === selectedLeague);
-  }
+    if (activeTab === 'club') {
+      list = list.filter(f => f.competition_type === 'club' || !f.competition_type);
+    } else if (activeTab === 'international') {
+      list = list.filter(f => f.competition_type === 'international');
+    }
 
-  // 3. Grouping for All Tab
-  const clubMatches = filtered.filter(f => (f as any).competition_type === 'club' || !(f as any).competition_type);
-  const internationalMatches = filtered.filter(f => (f as any).competition_type === 'international');
+    if (selectedLeague !== null) {
+      list = list.filter(f => f.league.id === selectedLeague);
+    }
+
+    return list;
+  }, [fixtures, activeTab, selectedLeague]);
+
+  const { clubMatches, internationalMatches } = useMemo(() => ({
+    clubMatches: filtered.filter(f => f.competition_type === 'club' || !f.competition_type),
+    internationalMatches: filtered.filter(f => f.competition_type === 'international'),
+  }), [filtered]);
 
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2 flex-wrap">
-          <h2 className="section-title">Today&apos;s Matches</h2>
+          <h2 className="section-title">{t("Today's Matches")}</h2>
           <span className="hidden sm:inline text-xs text-muted-foreground">
             — {dateLabel}
           </span>
@@ -91,7 +90,7 @@ function TodayMatchesSection({ fixtures, predictionMap, isLoading }: TodaySectio
           href="/matches"
           className="flex items-center gap-1 text-xs text-primary hover:underline shrink-0"
         >
-          View all <ArrowRight className="h-3 w-3" />
+          {t('View all')} <ArrowRight className="h-3 w-3" />
         </Link>
       </div>
 
@@ -111,7 +110,7 @@ function TodayMatchesSection({ fixtures, predictionMap, isLoading }: TodaySectio
                 : 'border-border bg-card text-muted-foreground hover:text-foreground'
             )}
           >
-            {tab}
+            {t(tab === 'all' ? 'All' : tab === 'club' ? 'Club' : 'International')}
           </button>
         ))}
       </div>
@@ -130,7 +129,7 @@ function TodayMatchesSection({ fixtures, predictionMap, isLoading }: TodaySectio
               : 'border-border bg-card text-muted-foreground hover:text-foreground'
           )}
         >
-          All Leagues
+          {t('All Leagues')}
         </button>
         {LEAGUE_PILLS.map((league) => (
           <button
@@ -143,7 +142,7 @@ function TodayMatchesSection({ fixtures, predictionMap, isLoading }: TodaySectio
                 : 'border-border bg-card text-muted-foreground hover:text-foreground'
             )}
           >
-            {league.name}
+            {t(league.name)}
           </button>
         ))}
       </div>
@@ -154,17 +153,25 @@ function TodayMatchesSection({ fixtures, predictionMap, isLoading }: TodaySectio
             <LoadingSkeleton key={i} variant="match" />
           ))}
         </div>
+      ) : hasError ? (
+        // Distinct from the empty state below: the schedule is unknown, not empty.
+        <ErrorState
+          title={t("Today's matches are unavailable")}
+          detail={t("We couldn't reach the match feed. Your account is fine — please try again in a moment.")}
+          onRetry={onRetry}
+        />
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center py-14 text-center gap-3">
-          <CalendarDays className="h-10 w-10 text-muted-foreground/30" />
-          <p className="text-sm text-muted-foreground">No matches scheduled matching the filters.</p>
-        </div>
+        <EmptyState
+          icon={CalendarDays}
+          title={t('No matches scheduled matching the filters')}
+          description={t('Try another competition or league, or check back closer to kick-off.')}
+        />
       ) : activeTab === 'all' && selectedLeague === null ? (
         <div className="space-y-6">
           {/* Club Leagues Section */}
           {clubMatches.length > 0 && (
             <div className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground pl-2 border-l-2 border-primary">Club Leagues</h3>
+              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground pl-2 border-l-2 border-primary">{t('Club Leagues')}</h3>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {clubMatches.slice(0, 6).map((f) => (
                   <MatchCard
@@ -180,7 +187,7 @@ function TodayMatchesSection({ fixtures, predictionMap, isLoading }: TodaySectio
           {/* International Section */}
           {internationalMatches.length > 0 && (
             <div className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground pl-2 border-l-2 border-hold">International Competitions</h3>
+              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground pl-2 border-l-2 border-hold">{t('International Competitions')}</h3>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {internationalMatches.slice(0, 6).map((f) => (
                   <MatchCard
@@ -210,71 +217,64 @@ function TodayMatchesSection({ fixtures, predictionMap, isLoading }: TodaySectio
 
 // ── Hero skeleton ─────────────────────────────────────────────────────────────
 
-function HeroSkeleton() {
-  return (
-    <div className="rounded-lg border border-border/50 bg-card/50 p-6 md:p-8 space-y-6 animate-live-pulse">
-      <div className="h-3 w-36 bg-muted rounded-full" />
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex flex-col items-center gap-2 flex-1">
-          <div className="h-16 w-16 rounded-full bg-muted" />
-          <div className="h-3 w-20 bg-muted rounded-full" />
-          <div className="h-7 w-16 bg-muted rounded-full" />
-        </div>
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-5 w-8 bg-muted rounded-full" />
-          <div className="h-6 w-24 bg-muted rounded-full" />
-        </div>
-        <div className="flex flex-col items-center gap-2 flex-1">
-          <div className="h-16 w-16 rounded-full bg-muted" />
-          <div className="h-3 w-20 bg-muted rounded-full" />
-          <div className="h-7 w-16 bg-muted rounded-full" />
-        </div>
-      </div>
-      <div className="h-2 w-full bg-muted rounded-full" />
-      <div className="flex gap-4">
-        <div className="h-8 flex-1 bg-muted rounded-full" />
-        <div className="h-8 w-36 bg-muted rounded-lg" />
-      </div>
-    </div>
-  );
-}
-
 // ── Dashboard Component ───────────────────────────────────────────────────────
 
 export function Dashboard() {
+  const { t } = useLocale();
   const [fixtures,    setFixtures]    = useState<ApiFixture[]>([]);
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [isLoading,   setIsLoading]   = useState(true);
+  const [loadError,   setLoadError]   = useState(false);
+  // Bumped by the retry button. Effects must not set state synchronously, so
+  // the "start loading" transition belongs to the click handler and the effect
+  // only reacts to the token changing.
+  const [reloadToken, setReloadToken] = useState(0);
+
+  const retry = useCallback(() => {
+    setIsLoading(true);
+    setLoadError(false);
+    setReloadToken((n) => n + 1);
+  }, []);
 
   useEffect(() => {
-    Promise.allSettled([
+    let cancelled = false;
+
+    void Promise.allSettled([
       matchApi.byDate(getTodayString()),
       predictionApi.today(),
     ]).then(([matchRes, predRes]) => {
-      let list = [];
+      if (cancelled) return;
+
+      // No mock fallback. If the feed is down the user is told, rather than
+      // shown fabricated fixtures that are indistinguishable from real ones.
       if (matchRes.status === 'fulfilled') {
         const d = matchRes.value.data;
-        if (d) {
-          if (Array.isArray(d.response)) {
-            list = d.response;
-          } else {
-            const clubList = Array.isArray(d.club) ? d.club : [];
-            const intList = Array.isArray(d.international) ? d.international : [];
-            list = [...clubList, ...intList];
-          }
-        }
+        const list = Array.isArray(d?.response)
+          ? d.response
+          : [
+            ...(Array.isArray(d?.club) ? d.club : []),
+            ...(Array.isArray(d?.international) ? d.international : []),
+          ];
+        setFixtures(list);
+      } else {
+        logger.error("Failed to load today's fixtures", matchRes.reason);
+        setFixtures([]);
+        setLoadError(true);
       }
-      setFixtures(list.length > 0 ? list : MOCK_TODAY);
 
-      let predList = [];
       if (predRes.status === 'fulfilled') {
         const d = predRes.value.data;
-        // FastAPI returns array directly; fallback to wrapped { data: [...] }
-        predList = Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : [];
+        setPredictions(Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : []);
+      } else {
+        // Predictions failing alone is not fatal — fixtures still render, just
+        // without prediction bars.
+        logger.error("Failed to load today's predictions", predRes.reason);
+        setPredictions([]);
       }
-      setPredictions(predList.length > 0 ? predList : MOCK_PREDICTIONS);
-    }).finally(() => setIsLoading(false));
-  }, []);
+    }).finally(() => { if (!cancelled) setIsLoading(false); });
+
+    return () => { cancelled = true; };
+  }, [reloadToken]);
 
   // Prediction lookup map: fixture.id → Prediction
   const predictionMap = useMemo(
@@ -282,60 +282,44 @@ export function Dashboard() {
     [predictions]
   );
 
-  // Top prediction for hero card
-  const heroPrediction = useMemo(() => pickTopPrediction(predictions), [predictions]);
-
-  // Team logos for the hero card (sourced from the matching fixture)
-  const heroLogos = useMemo(() => {
-    if (!heroPrediction) return { home: undefined, away: undefined };
-    const f = fixtures.find((x) => x.fixture.id === heroPrediction.fixture_id);
-    return { home: f?.teams.home.logo, away: f?.teams.away.logo };
-  }, [heroPrediction, fixtures]);
-
-  // Upcoming (not-started) fixtures → passed to ticker for countdown
-  const upcomingFixtures = useMemo(
-    () => fixtures.filter((f) => f.fixture.status.short === 'NS'),
-    [fixtures]
-  );
-
+  // One question drives this page: "what do I play today?" — so the free
+  // pick comes first, then the day's coupons, then every match, then the
+  // public record that says how much to trust all of it.
   return (
-    <>
-      {/* ── 1. LIVE SCORES TICKER ── full-width, outside the content container */}
-      <LiveScoresTicker upcomingFixtures={upcomingFixtures} />
+    <div className="px-4 md:px-6 py-6 max-w-7xl mx-auto space-y-10">
+      <InstallAppBanner className="-mb-4" />
+      <BudgetReminder />
+      {/* Mode calme hides what invites a bet: the free pick and the coupons. */}
+      <CalmGate>
+        <div className="space-y-10">
+          <FreePickCard />
+          <TicketSummarySection />
+        </div>
+      </CalmGate>
 
-      <div className="px-4 md:px-6 py-6 max-w-7xl mx-auto space-y-10">
+      <CouponResults days={3} compact />
 
-        {/* ── 2. HERO SECTION ── top prediction of the day */}
-        {isLoading ? (
-          <HeroSkeleton />
-        ) : heroPrediction ? (
-          <HeroSection
-            prediction={heroPrediction}
-            homeLogo={heroLogos.home}
-            awayLogo={heroLogos.away}
-          />
-        ) : null}
+      <Link href="/my-picks" className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary md:p-5">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary"><Target className="h-5 w-5" aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{t('Not ready to bet? Train first.')}</span>
+          <span className="block text-sm text-muted-foreground">{t('Make your picks without staking anything, earn points and compare yourself with the model.')}</span>
+        </span>
+        <ArrowRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </Link>
 
-        {/* ── 3. TODAY'S MATCHES ── grid with embedded prediction bars */}
-        <SmartPicksSection />
+      <TodayMatchesSection
+        fixtures={fixtures}
+        predictionMap={predictionMap}
+        isLoading={isLoading}
+        hasError={loadError}
+        onRetry={retry}
+      />
 
-        <TodayMatchesSection
-          fixtures={fixtures}
-          predictionMap={predictionMap}
-          isLoading={isLoading}
-        />
-
-        {/* ── 4. TOP PREDICTIONS ── horizontal scrollable cards */}
-        {!isLoading && predictions.length > 0 && (
-          <TopPredictionsScroll predictions={predictions} />
-        )}
-
-        {/* ── 5. TODAY'S TICKETS ── compact summary grid */}
-        <TicketSummarySection />
-
-        {/* ── 6. POPULAR LEAGUES ── 2×4 grid */}
-        <PopularLeaguesGrid />
+      <div className="-mx-4 md:mx-0 overflow-hidden md:rounded-lg md:border md:border-border">
+        <TrackRecordStrip />
       </div>
-    </>
+    </div>
   );
 }
+

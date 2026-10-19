@@ -1,6 +1,6 @@
-'use client';
+﻿'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 
@@ -9,8 +9,18 @@ import { AuthForm, AuthInput, Field, OrDivider, ErrorAlert } from '@/components/
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { Button } from '@/components/ui/button';
+import { useT } from '@/i18n/LocaleProvider';
+import { captureReferralFromUrl, clearStoredReferral, readStoredReferral } from '@/lib/referral';
+
+const noSubscribe = () => () => {};
+// The link's ?ref= is captured first so it wins over an older stored code.
+function referralSnapshot(): string | null {
+  captureReferralFromUrl(window.location.search);
+  return readStoredReferral();
+}
 
 export default function RegisterPage() {
+  const t = useT();
   const { register, isLoading, error, clearError } = useAuth();
 
   const [username,     setUsername]     = useState('');
@@ -18,7 +28,9 @@ export default function RegisterPage() {
   const [password,     setPassword]     = useState('');
   const [confirmPass,  setConfirmPass]  = useState('');
   const [agreedTerms,  setAgreedTerms]  = useState(false);
+  const [isAdult,      setIsAdult]      = useState(false);
   const [submitError,  setSubmitError]  = useState('');
+  const referralCode = useSyncExternalStore(noSubscribe, referralSnapshot, () => null);
 
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -28,24 +40,29 @@ export default function RegisterPage() {
 
     // Client-side validation
     if (username.trim().length < 3) {
-      setSubmitError('Username must be at least 3 characters.');
+      setSubmitError(t('Username must be at least 3 characters.'));
       return;
     }
     if (password.length < 8) {
-      setSubmitError('Password must be at least 8 characters.');
+      setSubmitError(t('Password must be at least 8 characters.'));
       return;
     }
     if (password !== confirmPass) {
-      setSubmitError('Passwords do not match.');
+      setSubmitError(t('Passwords do not match.'));
+      return;
+    }
+    if (!isAdult) {
+      setSubmitError(t('You must be 18 or older to use OnzScore.'));
       return;
     }
     if (!agreedTerms) {
-      setSubmitError('You must agree to the Terms of Service.');
+      setSubmitError(t('You must agree to the Terms of Service.'));
       return;
     }
 
     try {
-      await register(username.trim(), email, password);
+      await register(username.trim(), email, password, isAdult, referralCode);
+      clearStoredReferral();
     } catch {
       // The store supplies the server error directly.
     }
@@ -53,12 +70,17 @@ export default function RegisterPage() {
 
   return (
     <AuthForm
-      title="Create Account"
-      subtitle="Join BetAction for free predictions"
+      title={t('Create Account')}
+      subtitle={t('Create your free OnzScore intelligence account.')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {referralCode && (
+          <p className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-primary">
+            {t('Invited by a friend (code {code}).', { code: referralCode })}
+          </p>
+        )}
         {/* Username */}
-        <Field label="Username" htmlFor="username">
+        <Field label={t('Username')} htmlFor="username">
           <AuthInput
             id="username"
             type="text"
@@ -73,7 +95,7 @@ export default function RegisterPage() {
         </Field>
 
         {/* Email */}
-        <Field label="Email" htmlFor="email">
+        <Field label={t('Email')} htmlFor="email">
           <AuthInput
             id="email"
             type="email"
@@ -86,10 +108,10 @@ export default function RegisterPage() {
         </Field>
 
         {/* Password + strength */}
-        <Field label="Password" htmlFor="password">
+        <Field label={t('Password')} htmlFor="password">
           <PasswordInput
             id="password"
-            placeholder="Min 8 characters"
+            placeholder={t('Min 8 characters')}
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -101,13 +123,13 @@ export default function RegisterPage() {
 
         {/* Confirm password */}
         <Field
-          label="Confirm Password"
+          label={t('Confirm Password')}
           htmlFor="confirm-password"
-          error={confirmPass && password !== confirmPass ? 'Passwords do not match' : undefined}
+          error={confirmPass && password !== confirmPass ? t('Passwords do not match') : undefined}
         >
           <PasswordInput
             id="confirm-password"
-            placeholder="Repeat your password"
+            placeholder={t('Repeat your password')}
             autoComplete="new-password"
             value={confirmPass}
             onChange={(e) => setConfirmPass(e.target.value)}
@@ -115,6 +137,21 @@ export default function RegisterPage() {
             error={!!(confirmPass && password !== confirmPass)}
           />
         </Field>
+
+        {/* Age — OnzScore covers betting markets, so it is 18+ only */}
+        <label className="flex items-start gap-2.5 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={isAdult}
+            onChange={(e) => setIsAdult(e.target.checked)}
+            className="mt-0.5 w-3.5 h-3.5 accent-emerald-500 shrink-0"
+            required
+          />
+          <span className="text-xs text-muted-foreground leading-relaxed">
+            {t('I confirm I am 18 or older.')}{' '}
+            <Link href="/responsible-gaming" className="text-primary hover:underline">{t('Play responsibly')}</Link>
+          </span>
+        </label>
 
         {/* Terms */}
         <label className="flex items-start gap-2.5 cursor-pointer select-none">
@@ -126,14 +163,10 @@ export default function RegisterPage() {
             required
           />
           <span className="text-xs text-muted-foreground leading-relaxed">
-            I agree to the{' '}
-            <button type="button" className="text-primary hover:underline">
-              Terms of Service
-            </button>{' '}
-            and{' '}
-            <button type="button" className="text-primary hover:underline">
-              Privacy Policy
-            </button>
+            {t('I agree to the')}{' '}
+            <Link href="/terms" target="_blank" className="text-primary hover:underline">{t('Terms of Service')}</Link>{' '}
+            {t('and the')}{' '}
+            <Link href="/privacy" target="_blank" className="text-primary hover:underline">{t('Privacy Policy')}</Link>.
           </span>
         </label>
 
@@ -144,15 +177,15 @@ export default function RegisterPage() {
         <Button
           type="submit"
           className="w-full bg-primary hover:bg-primary text-foreground font-semibold h-10"
-          disabled={isLoading || !agreedTerms}
+          disabled={isLoading || !agreedTerms || !isAdult}
         >
           {isLoading ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Creating account…
+              {t('Creating account…')}
             </>
           ) : (
-            'Create Account'
+            t('Create Account')
           )}
         </Button>
       </form>
@@ -161,16 +194,13 @@ export default function RegisterPage() {
 
       {/* Sign in link */}
       <p className="text-center text-sm text-muted-foreground">
-        Already have an account?{' '}
+        {t('Already have an account?')}{' '}
         <Link href="/login" className="text-primary hover:text-primary font-semibold hover:underline transition-colors">
-          Sign In
+          {t('Sign In')}
         </Link>
-      </p>
-
-      {/* Brand tag */}
-      <p className="mt-6 text-center text-[10px] text-muted-foreground/60 font-bold uppercase tracking-widest select-none">
-        A ZahTech Product
       </p>
     </AuthForm>
   );
 }
+
+

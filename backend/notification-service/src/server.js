@@ -3,18 +3,22 @@
 require('dotenv').config();
 
 // Fail before loading modules that open connections or accept traffic.
+// The logger has no dependencies of its own, so it is safe to load first.
+const bootLogger = require('./utils/logger');
 try {
   require('./config/jwt').validateJwtSecrets();
 } catch (err) {
-  console.error('[notification-service] Failed to start:', err.message);
+  bootLogger.error('Failed to start', { error: err.message });
   process.exit(1);
 }
 
 const { httpServer, io } = require('./app');
-const { redis, subscriber } = require('./config/redis');
-const { initSocketService, emitToPredictionsRoom, emitToMatchRoom, emitToLeagueRoom } = require('./services/socketService');
+const { redis, subscriber, waitUntilReady } = require('./config/redis');
+const { initSocketService } = require('./services/socketService');
+const { forwardRedisMessage } = require('./services/redisForwarding');
 const { startMatchPolling } = require('./services/matchPollingService');
-const { REDIS_CHANNELS, SERVER_EVENTS } = require('./services/notificationTypes');
+const { startDailyPush } = require('./services/pushService');
+const { REDIS_CHANNELS } = require('./services/notificationTypes');
 const logger = require('./utils/logger');
 
 const PORT = parseInt(process.env.PORT, 10) || 3003;
@@ -30,55 +34,24 @@ const PORT = parseInt(process.env.PORT, 10) || 3003;
  *   { type: "match:event", matchId, leagueId, event: "match:goal", data: { ... } }
  */
 function handleRedisMessage(channel, raw) {
-  if (channel !== REDIS_CHANNELS.NOTIFICATIONS) return;
-
-  let payload;
-  try {
-    payload = JSON.parse(raw);
-  } catch (err) {
-    logger.error('Invalid JSON on Redis channel', { channel, raw, error: err.message });
-    return;
-  }
-
-  const { type, matchId, leagueId, data = {} } = payload;
-
-  if (!type || !matchId) {
-    logger.warn('Redis message missing required fields', { payload });
-    return;
-  }
-
-  switch (type) {
-    case 'prediction:updated':
-      emitToPredictionsRoom(io, matchId, SERVER_EVENTS.PREDICTION_UPDATED, { matchId, prediction: data });
-      logger.info('Prediction update forwarded to room', { matchId });
-      break;
-
-    case 'match:event': {
-      // Generic escape hatch: another service can push any match event via Redis
-      const { event, eventData = {} } = data;
-      if (!event) break;
-      emitToMatchRoom(io, matchId, event, { matchId, ...eventData });
-      if (leagueId) {
-        emitToLeagueRoom(io, leagueId, event, { matchId, ...eventData });
-      }
-      logger.info('Match event forwarded from Redis', { event, matchId, leagueId });
-      break;
-    }
-
-    default:
-      logger.debug('Unknown Redis notification type', { type, matchId });
-  }
+  void forwardRedisMessage(io, channel, raw);
 }
 
 // ── Bootstrap ─────────────────────────────────────────────────────────────────
 
 async function start() {
   try {
-    // 1. Verify general Redis connectivity
+    // 1. Verify general Redis connectivity. enableOfflineQueue is false (see
+    // config/redis.js), so this must wait for the connection handshake to
+    // finish before issuing a command — otherwise ping() is rejected
+    // outright rather than queued, which crashed the service on every cold
+    // start.
+    await waitUntilReady(redis);
     await redis.ping();
     logger.info('Redis client ready');
 
     // 2. Subscribe to inter-service notification channel
+    await waitUntilReady(subscriber);
     await subscriber.subscribe(REDIS_CHANNELS.NOTIFICATIONS);
     subscriber.on('message', handleRedisMessage);
     logger.info('Redis pub/sub active', { channel: REDIS_CHANNELS.NOTIFICATIONS });
@@ -88,6 +61,7 @@ async function start() {
 
     // 4. Start live match polling cron (emits score/status change events)
     startMatchPolling(io);
+    startDailyPush(redis);
 
     // 5. Bind HTTP + WebSocket server
     httpServer.listen(PORT, () => {

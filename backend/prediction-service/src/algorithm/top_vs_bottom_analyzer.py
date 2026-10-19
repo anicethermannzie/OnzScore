@@ -1,5 +1,5 @@
 """
-Top vs Bottom analyzer (Avis 3).
+Top vs Bottom analyzer.
 
 Detects "top-3 side vs relegation-zone side" fixtures and produces a
 priority-ordered list of smart market recommendations (double chance, over 1.5,

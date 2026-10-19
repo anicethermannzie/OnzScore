@@ -87,7 +87,9 @@ def analyze_over_under(
         lam = xg_total
 
     # Clamp to a sensible range
-    lam = max(0.5, min(lam, 7.0))
+    # Real matches average ~2.7 goals; above 5 is not a forecast anyone should
+    # act on (see the xG guards in goals_analyzer).
+    lam = max(0.5, min(lam, 5.0))
 
     o15 = _over_prob(1, lam)
     o25 = _over_prob(2, lam)

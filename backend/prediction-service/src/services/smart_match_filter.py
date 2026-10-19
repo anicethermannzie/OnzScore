@@ -1,5 +1,5 @@
 """
-Smart match auto-selection filter (Avis 4).
+Smart match auto-selection filter.
 
 Runs the expert decision tree over a list of matches and returns the ones worth
 a closer look, each annotated with a recommended market, a plain-language
@@ -11,12 +11,15 @@ Recommendations are statistical only and never a guarantee of any result.
 
 from __future__ import annotations
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 class SmartMatchFilter:
     """
     Automatically identifies the most interesting matches
     of the day based on expert criteria.
-    Implements the decision tree from Avis 4.
     """
 
     TARGET_MIN_ODDS = 1.20
@@ -34,8 +37,11 @@ class SmartMatchFilter:
         for match in matches or []:
             try:
                 result = self._evaluate_match(match)
-            except Exception as exc:  # never let one bad match break the batch
-                print(f"[smart_match_filter] skipped a match: {exc}")
+            except Exception:  # never let one bad match break the batch
+                logger.exception(
+                    "Skipped a match while filtering smart picks",
+                    extra={"fixture_id": match.get("fixture_id")},
+                )
                 continue
             if result.get("is_interesting"):
                 interesting.append({**match, "smart_analysis": result})

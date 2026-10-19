@@ -54,6 +54,8 @@ export function useTickets() {
     selectedTier:   store.selectedTier,
     isLoading:      store.isLoading,
     error:          store.error,
+    plan:           store.plan,
+    lockedTiers:    store.lockedTiers,
     savedTicketIds: savedTickets.map((t) => t.id),
 
     fetchTodayTickets:      store.fetchTodayTickets,

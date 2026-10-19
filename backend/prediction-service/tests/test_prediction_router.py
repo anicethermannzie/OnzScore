@@ -62,20 +62,54 @@ def test_get_today_tickets(mock_gen):
     assert response.status_code == 200
     data = response.json()
     assert data["success"] is True
-    assert data["count"] == 1
-    assert data["data"][0]["id"] == "test-ticket-id"
-    assert data["data"][0]["tier"] == "safe"
+    # Free plan: Steady only. The Balanced ("safe") coupon is VIP; only its
+    # name is disclosed so the page can show a VIP lock.
+    assert data["count"] == 0
+    assert data["limited"] is True
+    assert data["locked_tiers"] == ["safe"]
 
 
-@patch("src.routers.prediction_router.generate_tier_tickets", new_callable=AsyncMock)
+@patch("src.routers.prediction_router.generate_today_tickets", new_callable=AsyncMock)
+def test_get_today_tickets_free_gets_steady(mock_gen):
+    steady = MOCK_TICKET.model_copy(update={"id": "steady-id", "tier": "ultra_safe"})
+    mock_gen.return_value = [steady, MOCK_TICKET]
+
+    data = client.get("/predictions/tickets/today").json()
+    assert [t["tier"] for t in data["data"]] == ["ultra_safe"]
+    assert data["locked_tiers"] == ["safe"]
+
+
+@patch("src.routers.prediction_router.generate_today_tickets", new_callable=AsyncMock)
 def test_get_tier_tickets(mock_gen):
-    mock_gen.return_value = [MOCK_TICKET]
+    # A free caller is entitled to the Steady ("ultra_safe") coupon only.
+    steady = MOCK_TICKET.model_copy(update={"id": "steady-id", "tier": "ultra_safe"})
+    mock_gen.return_value = [steady, MOCK_TICKET]
 
-    response = client.get("/predictions/tickets/safe")
+    response = client.get("/predictions/tickets/ultra_safe")
     assert response.status_code == 200
     data = response.json()
     assert data["success"] is True
-    assert data["data"][0]["tier"] == "safe"
+    assert data["data"][0]["tier"] == "ultra_safe"
+    assert data["plan"] == "free"
+    assert client.get("/predictions/tickets/safe").status_code == 403
+
+
+@patch("src.routers.prediction_router.generate_today_tickets", new_callable=AsyncMock)
+def test_get_tier_tickets_requires_vip_for_additional_tiers(mock_gen):
+    """A free caller gets one ticket per day — asking for another tier is a 403."""
+    risky = MOCK_TICKET.model_copy(update={"id": "risky-id", "tier": "risky"})
+    mock_gen.return_value = [MOCK_TICKET, risky]
+
+    response = client.get("/predictions/tickets/risky")
+    assert response.status_code == 403
+
+
+@patch("src.routers.prediction_router.generate_today_tickets", new_callable=AsyncMock)
+def test_get_tier_tickets_missing_tier_is_404(mock_gen):
+    mock_gen.return_value = [MOCK_TICKET]
+
+    response = client.get("/predictions/tickets/ultra_safe")
+    assert response.status_code == 404
 
 
 def test_get_tier_tickets_invalid_tier():

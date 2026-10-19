@@ -1,5 +1,5 @@
 # =============================================================================
-# BetAction — Frontend (Next.js 14)
+# Matchwise — Frontend (Next.js 14)
 # Three-stage build: deps → builder → production (standalone output)
 #
 # Requires next.config.ts to have:  output: 'standalone'
@@ -8,7 +8,7 @@
 # ── Stage 1: deps — install dependencies only ─────────────────────────────────
 FROM node:20-alpine AS deps
 
-LABEL maintainer="BetAction Team"
+LABEL maintainer="Matchwise Team"
 
 # libc6-compat is needed by some native Node modules on Alpine
 RUN apk add --no-cache libc6-compat
@@ -24,7 +24,7 @@ RUN npm install
 # ── Stage 2: builder — compile the Next.js application ────────────────────────
 FROM node:20-alpine AS builder
 
-LABEL maintainer="BetAction Team"
+LABEL maintainer="Matchwise Team"
 
 WORKDIR /app
 
@@ -37,12 +37,20 @@ COPY . .
 # Disable Next.js telemetry at build time
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN npm run build
+# NEXT_PUBLIC_* is inlined at build time and .env is in .dockerignore, so a
+# release build passes these as build args (see .github/workflows/cd.yml:
+# relative URLs, one image for staging and production). Unset or empty args are
+# dropped so a plain `docker compose build` keeps the in-code localhost defaults.
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_SOCKET_URL
+RUN if [ -z "$NEXT_PUBLIC_API_URL" ]; then unset NEXT_PUBLIC_API_URL; fi; \
+    if [ -z "$NEXT_PUBLIC_SOCKET_URL" ]; then unset NEXT_PUBLIC_SOCKET_URL; fi; \
+    npm run build
 
 # ── Stage 3: production — minimal runtime image ────────────────────────────────
 FROM node:20-alpine AS production
 
-LABEL maintainer="BetAction Team"
+LABEL maintainer="Matchwise Team"
 
 # curl is not included in node:20-alpine — install for health checks
 RUN apk add --no-cache curl
@@ -53,7 +61,17 @@ RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 WORKDIR /app
 
 ENV NODE_ENV=production \
-    NEXT_TELEMETRY_DISABLED=1
+    NEXT_TELEMETRY_DISABLED=1 \
+    HOSTNAME=0.0.0.0
+
+# Docker sets HOSTNAME to the container id/hostname by default on every
+# container. Next's generated standalone server.js reads process.env.HOSTNAME
+# to decide its bind address, so without the override above it silently binds
+# to the container's specific IP instead of every interface. External traffic
+# still reaches it (Docker's NAT forwards straight to that IP), but
+# `localhost` from inside the container — which is exactly what the
+# HEALTHCHECK below uses — cannot connect, so the container reports unhealthy
+# despite serving real traffic correctly the whole time.
 
 # The standalone output bundles its own node_modules — copy it in full
 COPY --from=builder --chown=appuser:appgroup /app/.next/standalone ./

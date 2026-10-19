@@ -1,88 +1,63 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { X } from 'lucide-react';
-
+import { Star, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useHydrated } from '@/hooks/useHydrated';
 import { useFavoritesStore } from '@/stores/favoritesStore';
-import { getLeagueFlag } from '@/lib/leaguePriority';
-
-// ── Props ─────────────────────────────────────────────────────────────────────
+import { useT } from '@/i18n/LocaleProvider';
 
 interface FavoritesSectionProps {
-  /** Hide entirely (rather than showing the empty hint) when there are none. */
+  /** Render nothing, rather than a hint, when no league is starred yet. */
   hideWhenEmpty?: boolean;
-  className?:     string;
+  className?: string;
 }
 
-// ── Component ─────────────────────────────────────────────────────────────────
-
+/** Row of the starred leagues, each linking to its page, with a button to unstar it. */
 export function FavoritesSection({ hideWhenEmpty = false, className }: FavoritesSectionProps) {
-  const leagues = useFavoritesStore((s) => s.favoriteLeagueDetails);
-  const remove  = useFavoritesStore((s) => s.removeFavoriteLeague);
+  const t = useT();
+  const hydrated = useHydrated();
+  const leagues = useFavoritesStore((state) => state.leagues);
+  const removeLeague = useFavoritesStore((state) => state.removeLeague);
 
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
-  if (!mounted) return null;
+  // Favourites live in localStorage; draw nothing until hydrated so the server HTML matches.
+  if (!hydrated) return null;
   if (leagues.length === 0 && hideWhenEmpty) return null;
 
   return (
-    <section
-      className={cn(
-        'rounded-xl border border-border/60 bg-card/40 px-3 py-2.5',
-        className,
-      )}
-    >
-      <div className="flex items-center gap-2 mb-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          ⭐ Your Favorites
-        </span>
-        {leagues.length > 0 && (
-          <span className="rounded-full bg-amber-500/15 text-amber-500 px-1.5 py-px text-[10px] font-bold leading-none">
-            {leagues.length}
-          </span>
-        )}
+    <section aria-label={t('Your favorites')} className={cn('rounded-lg border border-border bg-card px-3 py-2.5', className)}>
+      <div className="flex items-center gap-2">
+        <Star className="h-4 w-4 fill-current text-amber-400" aria-hidden="true" />
+        <h2 className="label">{t('Your favorites')}</h2>
+        {leagues.length > 0 && <span className="num text-[11px] text-muted-foreground">{leagues.length}</span>}
       </div>
 
       {leagues.length === 0 ? (
-        <p className="text-xs text-muted-foreground/70">
-          Add leagues to favorites by clicking ★ on any league.
-        </p>
+        <p className="mt-2 text-xs text-muted-foreground">{t('Tap the star next to a league to pin it here.')}</p>
       ) : (
-        <div
-          className="flex gap-2 overflow-x-auto pb-1 scrollbar-none"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-        >
+        <ul className="mt-2 flex flex-wrap gap-2">
           {leagues.map((league) => (
-            <div
-              key={league.id}
-              className={cn(
-                'group flex items-center gap-1.5 rounded-full border border-border',
-                'bg-card/70 pl-2.5 pr-1 py-1 text-xs font-medium whitespace-nowrap shrink-0',
-              )}
-            >
-              <Link
-                href={`/matches?league=${league.id}`}
-                className="flex items-center gap-1.5 hover:text-amber-500 transition-colors"
-              >
-                <span className="text-sm leading-none" aria-hidden="true">
-                  {league.flag ?? getLeagueFlag(league.id)}
-                </span>
-                <span>{league.name}</span>
+            <li key={league.id} className="flex items-center rounded-full border border-border bg-background">
+              <Link href={`/leagues/${league.id}`} className="flex items-center gap-1.5 py-1 pl-2.5 pr-1.5 text-xs hover:text-primary">
+                {league.logo ? (
+                  <Image src={league.logo} alt="" width={16} height={16} className="h-4 w-4 object-contain" />
+                ) : (
+                  <span aria-hidden="true">{league.flag ?? '⚽'}</span>
+                )}
+                <span className="max-w-[10rem] truncate">{league.name}</span>
               </Link>
               <button
                 type="button"
-                onClick={() => remove(league.id)}
-                aria-label={`Remove ${league.name} from favorites`}
-                className="rounded-full p-0.5 text-muted-foreground/50 hover:text-red-400 hover:bg-red-400/10 transition-colors"
+                onClick={() => removeLeague(league.id)}
+                aria-label={t('Remove {name} from favorites', { name: league.name })}
+                className="mr-1 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                <X className="h-3 w-3" />
+                <X className="h-3 w-3" aria-hidden="true" />
               </button>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </section>
   );

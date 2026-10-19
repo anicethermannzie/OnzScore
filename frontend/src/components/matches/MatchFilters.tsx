@@ -1,11 +1,13 @@
-'use client';
+﻿'use client';
 
 import { cn } from '@/lib/utils';
 import { POPULAR_LEAGUES } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
+import { tk } from '@/i18n/translate';
 
 export type StatusFilter = 'all' | 'live' | 'upcoming' | 'finished';
 
-const ALL_LEAGUES_OPTION = { id: null as number | null, name: 'All Leagues', flag: '🌍' };
+const ALL_LEAGUES_OPTION = { id: null as number | null, name: tk('All Leagues'), flag: '🌍' };
 
 const LEAGUE_OPTIONS = [
   ALL_LEAGUES_OPTION,
@@ -13,10 +15,10 @@ const LEAGUE_OPTIONS = [
 ];
 
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
-  { value: 'all',      label: 'All'      },
-  { value: 'live',     label: 'Live'     },
-  { value: 'upcoming', label: 'Upcoming' },
-  { value: 'finished', label: 'Finished' },
+  { value: 'all',      label: tk('All')      },
+  { value: 'live',     label: tk('Live')     },
+  { value: 'upcoming', label: tk('Upcoming') },
+  { value: 'finished', label: tk('Finished') },
 ];
 
 interface MatchFiltersProps {
@@ -36,6 +38,7 @@ export function MatchFilters({
   onStatusChange,
   leagueOptions,
 }: MatchFiltersProps) {
+  const t = useT();
   const optionsToRender = leagueOptions || LEAGUE_OPTIONS;
 
   return (
@@ -61,7 +64,7 @@ export function MatchFilters({
               )}
             >
               <span className="text-sm leading-none" aria-hidden="true">{flag}</span>
-              <span>{name}</span>
+              <span>{t(name)}</span>
             </button>
           );
         })}
@@ -95,7 +98,7 @@ export function MatchFilters({
                   <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-down" />
                 </span>
               )}
-              {label}
+              {t(label)}
               {/* Live count badge */}
               {hasLive && (
                 <span className="rounded-full bg-down/20 text-down px-1.5 py-px text-[10px] font-bold leading-none">
@@ -109,3 +112,4 @@ export function MatchFilters({
     </div>
   );
 }
+

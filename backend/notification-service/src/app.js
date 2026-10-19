@@ -8,6 +8,8 @@ const helmet       = require('helmet');
 
 const notificationRoutes = require('./routes/notificationRoutes');
 const logger = require('./utils/logger');
+const { redis } = require('./config/redis');
+const { healthRouter } = require('./health');
 
 // ── Express ───────────────────────────────────────────────────────────────────
 
@@ -16,12 +18,16 @@ const app = express();
 // Helmet is safe to use alongside Socket.io (HTTP layer only)
 app.use(helmet());
 
+// Health / readiness, before cors and the body parser so probes stay trivial.
+app.use(healthRouter({ service: 'notification-service', redis }));
+
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:3000',
   credentials: true,
 }));
 
-app.use(express.json());
+// Small bodies only: the largest public payload is a push subscription (~1 KB).
+app.use(express.json({ limit: '16kb' }));
 
 // ── HTTP server (shared by Express + Socket.io) ───────────────────────────────
 
@@ -44,7 +50,7 @@ const io = new Server(httpServer, {
   // Maximum number of reconnection retries on the client side (advisory)
   connectionStateRecovery: {
     maxDisconnectionDuration: 2 * 60 * 1000, // 2 minutes
-    skipMiddlewares: true,
+    skipMiddlewares: false,
   },
 });
 
@@ -67,11 +73,13 @@ app.use((req, res) => {
 
 // ── Global error handler ──────────────────────────────────────────────────────
 
+// err.message can carry internal detail, so it is logged but never returned.
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   logger.error('Unhandled Express error', { error: err.message, stack: err.stack });
-  res.status(err.status || 500).json({
-    error: err.message || 'Internal server error',
+  const status = err.status || 500;
+  res.status(status).json({
+    error: status === 500 ? 'Internal server error' : 'Request failed',
   });
 });
 

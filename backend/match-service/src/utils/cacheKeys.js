@@ -24,8 +24,23 @@ const cacheKeys = {
   /** In-match or post-match statistics */
   matchStatistics: (id) => `cache:/matches/${id}/statistics`,
 
+  /** Chronological goals/cards/subs/VAR log */
+  matchEvents: (id) => `cache:/matches/${id}/events`,
+
+  /** Official starting XIs, substitutes, formations and coaches */
+  matchLineups: (id) => `cache:/matches/${id}/lineups`,
+
+  /** Computed momentum chart */
+  matchMomentum: (id) => `cache:/matches/${id}/momentum`,
+
+  /** Current 1x2 odds + movement */
+  matchLiveOdds: (id) => `cache:/matches/${id}/odds/live`,
+
   /** League standings — key includes season so they don't collide year-on-year */
   standings: (leagueId, season) => `cache:/leagues/${leagueId}/standings/${season}`,
+
+  /** Competition view (tables + knockout bracket) */
+  competition: (leagueId, season) => `cache:/leagues/${leagueId}/competition/${season}`,
 
   /** Team statistics within a league season */
   teamStats: (teamId, leagueId, season) => `cache:/teams/${teamId}/stats/${leagueId}/${season}`,

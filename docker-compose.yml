@@ -1,5 +1,5 @@
 # =============================================================================
-# BetAction — Docker Compose (local development)
+# Matchwise — Docker Compose (local development)
 # Usage: docker compose up --build
 # Copy .env.example to .env and fill in the required values before running.
 # =============================================================================
@@ -15,8 +15,9 @@ services:
       POSTGRES_USER:     ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB:       ${POSTGRES_DB}
-    ports:
-      - "5432:5432"
+    # No host port: only containers on betaction-network reach the database
+    # (hostname "postgres"). For psql from the host, opt in to the loopback-only
+    # mapping in docker-compose.dev-ports.yml.
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -31,13 +32,67 @@ services:
   redis:
     image: redis:7-alpine
     container_name: betaction-redis
-    ports:
-      - "6379:6379"
+    # No host port: only containers on betaction-network reach Redis (hostname
+    # "redis"). For redis-cli from the host, opt in to the loopback-only mapping
+    # in docker-compose.dev-ports.yml.
+    # Password authentication is mandatory. REDIS_PASSWORD (root .env or the shell)
+    # becomes the file /run/secrets/redis_password. Compose COPIES it into the
+    # container's own filesystem (root-owned, mode 0444, on the host disk until the
+    # container is removed; it is not a tmpfs or a bind mount), so any process in
+    # the container can read it. The script below derives a Redis config line from
+    # it in memory (tmpfs, mode 0600), so the password never appears in the Redis
+    # process arguments or in `docker inspect`.
+    #
+    # One rule, identical here and in all three clients (redisAuth.js x2,
+    # redis_client.py): remove exactly ONE trailing line feed; the result must be
+    # non-empty and must not end with CR or LF. An empty, newline-only,
+    # multi-newline or CRLF-terminated secret therefore stops Redis from starting
+    # instead of being silently reinterpreted. The script works on the file's raw
+    # bytes as hex (never through $(cat), which strips newlines), checks the
+    # encoder's output against the file size, writes every byte as a \xNN escape
+    # (so any password is safe), and reads the written config back. Any failed step
+    # aborts before redis-server runs. `docker compose up` itself refuses when the
+    # variable is unset. Runs as the redis user, which owns the existing volume.
+    user: redis
+    tmpfs:
+      - /tmp
+    secrets:
+      - redis_password
     volumes:
       - redis_data:/data
-    command: redis-server --appendonly yes
+    command:
+      - sh
+      - -eu
+      - -c
+      - |
+        f=/run/secrets/redis_password
+        die() { echo "FATAL: $$1; refusing to start Redis without authentication" >&2; exit 1; }
+        [ -r "$$f" ] || die "REDIS_PASSWORD is missing (no secret file)"
+        n="$$(wc -c < "$$f")" || die "the password file could not be measured"
+        hex="$$(od -An -v -tx1 < "$$f" | tr -d ' \n')" || die "the password could not be encoded"
+        case "$$hex" in *[!0-9a-f]*) die "the password could not be encoded" ;; esac
+        [ "$${#hex}" -eq "$$((n * 2))" ] || die "the password could not be encoded"
+        case "$$hex" in *0a) hex="$${hex%0a}" ;; esac
+        case "$$hex" in ''|*0a|*0d) die "REDIS_PASSWORD is empty or ends with a line break" ;; esac
+        esc=""
+        rest="$$hex"
+        while [ -n "$$rest" ]; do
+          pair="$${rest%"$${rest#??}"}"
+          rest="$${rest#??}"
+          esc="$$esc\\x$$pair"
+        done
+        umask 077
+        printf 'requirepass "%s"\n' "$$esc" > /tmp/redis-auth.conf || die "the Redis configuration could not be written"
+        [ "$$(cat /tmp/redis-auth.conf)" = "requirepass \"$$esc\"" ] || die "the Redis configuration could not be written"
+        exec redis-server --include /tmp/redis-auth.conf --appendonly yes
+    # Healthy only if BOTH hold: an authenticated PING returns exactly PONG
+    # (REDISCLI_AUTH keeps the password off the command line, so NOAUTH and
+    # WRONGPASS fail), AND an unauthenticated PING does NOT return PONG, so the
+    # container can never report healthy while authentication is disabled.
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test:
+        - CMD-SHELL
+        - '[ "$$(REDISCLI_AUTH="$$(cat /run/secrets/redis_password)" redis-cli ping 2>/dev/null)" = "PONG" ] && [ "$$(redis-cli ping 2>/dev/null)" != "PONG" ]'
       interval: 10s
       timeout:  5s
       retries:  5
@@ -56,14 +111,21 @@ services:
     environment:
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in root .env}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET in root .env}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in root .env}
       NODE_ENV: development
       DB_HOST:  postgres
       DB_PORT:  "5432"
       REDIS_HOST: redis
+    # Loopback only: a Next.js dev server run on the host (npm run dev) reaches
+    # auth at http://localhost:3001. Never publish this on 0.0.0.0 — it also
+    # serves /internal/session-status.
     ports:
-      - "3001:3001"
+      - "127.0.0.1:3001:3001"
     volumes:
       - ./backend/auth-service/src:/app/src
+      # Mounted alongside src so a new migration is picked up on restart without
+      # a rebuild, matching how src is mounted for development.
+      - ./backend/auth-service/migrations:/app/migrations
     depends_on:
       postgres:
         condition: service_healthy
@@ -89,8 +151,11 @@ services:
       NODE_ENV:   development
       REDIS_HOST: redis
       REDIS_PORT: "6379"
-    ports:
-      - "3002:3002"
+      REDIS_PASSWORD_FILE: /run/secrets/redis_password
+    # No host port: reached through the gateway (/api/matches/) or, from other
+    # containers, as http://match-service:3002.
+    secrets:
+      - redis_password
     volumes:
       - ./backend/match-service/src:/app/src
     depends_on:
@@ -114,12 +179,36 @@ services:
     env_file: ./backend/prediction-service/.env
     environment:
       MATCH_SERVICE_URL: http://match-service:3002
+      AUTH_SERVICE_URL:  http://auth-service:3001
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in root .env}
       REDIS_HOST:        redis
-    ports:
-      - "8000:8000"
+      REDIS_PASSWORD_FILE: /run/secrets/redis_password
+      # Same value as auth-service: access tokens are verified here to read the
+      # plan claim. Without it every caller is treated as anonymous/free.
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in root .env}
+      ENVIRONMENT:       development
+      # Track-record ledger: its own tables in the shared database, applied
+      # from backend/prediction-service/migrations at startup.
+      DB_HOST:           postgres
+      DB_PORT:           "5432"
+      DB_NAME:           ${POSTGRES_DB}
+      DB_USER:           ${POSTGRES_USER}
+      DB_PASSWORD:       ${POSTGRES_PASSWORD}
+      # Ask MatchWise AI (OpenAI-compatible chat API, default Z.ai GLM).
+      # Empty LLM_API_KEY disables the chat (the route answers 503).
+      LLM_BASE_URL:      ${LLM_BASE_URL:-https://api.z.ai/api/paas/v4}
+      LLM_API_KEY:       ${LLM_API_KEY:-}
+      LLM_MODEL:         ${LLM_MODEL:-glm-5.3-flash}
+    # No host port: reached through the gateway (/api/predictions/) or, from
+    # other containers, as http://prediction-service:8000.
+    secrets:
+      - redis_password
     volumes:
       - ./backend/prediction-service/src:/app/src
+      - ./backend/prediction-service/migrations:/app/migrations
     depends_on:
+      postgres:
+        condition: service_healthy
       redis:
         condition: service_healthy
       match-service:
@@ -144,9 +233,24 @@ services:
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in root .env}
       NODE_ENV:          development
       REDIS_HOST:        redis
+      REDIS_PASSWORD_FILE: /run/secrets/redis_password
       MATCH_SERVICE_URL: http://match-service:3002
+      AUTH_SERVICE_URL:  http://auth-service:3001
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in root .env}
+      # Web Push (daily free pick). Empty keys = push disabled; generate with
+      # `npx web-push generate-vapid-keys` and put them in the root .env.
+      PREDICTION_SERVICE_URL: http://prediction-service:8000
+      VAPID_PUBLIC_KEY:  ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT:     ${VAPID_SUBJECT:-mailto:support@zahtech.org}
+    # Loopback only: the browser's Socket.IO client connects to
+    # NEXT_PUBLIC_SOCKET_URL (http://localhost:3003 in frontend/.env, baked in at
+    # build time). Route it through the gateway's /socket.io/ before any
+    # deployment, then drop this mapping.
     ports:
-      - "3003:3003"
+      - "127.0.0.1:3003:3003"
+    secrets:
+      - redis_password
     volumes:
       - ./backend/notification-service/src:/app/src
     depends_on:
@@ -173,9 +277,13 @@ services:
     container_name: betaction-frontend
     env_file: ./frontend/.env
     environment:
+      # Server-side only: the Next route handler proxies auth over the Docker
+      # network, so this hostname is resolved by the container, not the browser.
       AUTH_SERVICE_URL: http://auth-service:3001
-      NEXT_PUBLIC_API_URL:    http://nginx/api
-      NEXT_PUBLIC_SOCKET_URL: http://localhost:3003
+      # NEXT_PUBLIC_* values are inlined into the browser bundle at BUILD time and
+      # cannot be set here — they are read from frontend/.env during `next build`.
+      # They must also be addresses the USER's browser can resolve: "http://nginx"
+      # is a Docker-internal name and was never reachable from outside the network.
     ports:
       - "3000:3000"
     volumes:
@@ -203,6 +311,7 @@ services:
       - match-service
       - prediction-service
       - notification-service
+      - frontend
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost/health"]
       interval: 30s
@@ -218,6 +327,19 @@ services:
 networks:
   betaction-network:
     driver: bridge
+
+# ── Secrets ───────────────────────────────────────────────────────────────────
+# Built from REDIS_PASSWORD in the root .env (or the shell). Compose copies it into
+# each listed container as the file /run/secrets/redis_password (root-owned, mode
+# 0444, in the container's writable layer on the host disk; NOT a tmpfs or a
+# read-only mount) and never into its environment. That keeps it out of
+# `docker inspect` and process arguments, but not from other processes in the
+# container, anyone with Docker access on the host, or the plaintext .env file.
+# Development values must never be reused in production.
+
+secrets:
+  redis_password:
+    environment: REDIS_PASSWORD
 
 # ── Named volumes ─────────────────────────────────────────────────────────────
 

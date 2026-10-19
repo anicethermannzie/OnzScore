@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { cn } from '@/lib/utils';
 import type { MarketCategory } from '@/types';
 
@@ -30,7 +30,7 @@ export function MarketTabs({ activeTab, onChange }: MarketTabsProps) {
                   : 'border-b-transparent text-muted-foreground hover:text-foreground'
               )}
             >
-              {tab}
+              {tab === 'SGP' ? 'Combos' : tab}
             </button>
           );
         })}
@@ -38,3 +38,4 @@ export function MarketTabs({ activeTab, onChange }: MarketTabsProps) {
     </div>
   );
 }
+

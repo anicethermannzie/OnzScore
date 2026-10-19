@@ -1,9 +1,8 @@
 """
 Pydantic response models for the deep-analysis / smart-picks endpoints.
 
-The analyzer outputs are intentionally dynamic (their keys depend on which
-branches of the decision tree fire), so the payload models declare the
-documented fields and allow extras rather than over-constraining.
+VIP analyzer outputs are dynamic and retain additional fields. Public previews
+use separate allowlisted models; they never inherit the permissive VIP schema.
 """
 
 from __future__ import annotations
@@ -12,11 +11,40 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.models.prediction import EntitlementMixin
+
 
 class _Loose(BaseModel):
     """Base that keeps any additional analyzer keys instead of dropping them."""
 
     model_config = ConfigDict(extra="allow")
+
+
+class _Preview(BaseModel):
+    """Public allowlist: additional analyzer fields never become preview data."""
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class OddsAnomalyPreview(_Preview):
+    anomaly_detected: bool
+    insufficient_data: bool
+
+
+class TopVsBottomPreview(_Preview):
+    is_top_vs_bottom: bool
+
+
+class SmartAnalysisPreview(_Preview):
+    is_interesting: bool
+
+
+class SmartPickPreview(_Preview):
+    fixture_id: Optional[int] = None
+    home_team: Optional[str] = None
+    away_team: Optional[str] = None
+    league: Optional[str] = None
+    smart_analysis: SmartAnalysisPreview
 
 
 # ── Odds anomaly ────────────────────────────────────────────────────────────
@@ -35,10 +63,10 @@ class OddsAnomalyPayload(_Loose):
     insufficient_data: bool = False
 
 
-class OddsAnomalyResponse(BaseModel):
+class OddsAnomalyResponse(EntitlementMixin):
     success: bool = True
     fixture_id: int
-    data: OddsAnomalyPayload
+    data: OddsAnomalyPreview | OddsAnomalyPayload
     disclaimer: str
 
 
@@ -58,10 +86,10 @@ class TopVsBottomPayload(_Loose):
     recommended_markets: list[dict[str, Any]] = Field(default_factory=list)
 
 
-class TopVsBottomResponse(BaseModel):
+class TopVsBottomResponse(EntitlementMixin):
     success: bool = True
     fixture_id: int
-    data: TopVsBottomPayload
+    data: TopVsBottomPreview | TopVsBottomPayload
     disclaimer: str
 
 
@@ -69,6 +97,11 @@ class TopVsBottomResponse(BaseModel):
 
 class DeepAnalysisPayload(_Loose):
     odds_analysis: dict[str, Any]
+    # home_form/away_form/h2h/standings/top_vs_bottom/smart_filter are withheld
+    # (emptied to {}) for free callers — see services/entitlements.py.
+    # limit_deep_analysis. "How We Got Here" (the 5-factor breakdown) is a VIP
+    # row on the pricing page; the same rule applies to this equivalent
+    # decision-tree detail.
     home_form: dict[str, Any]
     away_form: dict[str, Any]
     h2h: dict[str, Any]
@@ -78,7 +111,7 @@ class DeepAnalysisPayload(_Loose):
     final_recommendation: dict[str, Any]
 
 
-class DeepAnalysisResponse(BaseModel):
+class DeepAnalysisResponse(EntitlementMixin):
     success: bool = True
     fixture_id: int
     data: DeepAnalysisPayload
@@ -112,10 +145,10 @@ class SmartPickResponse(_Loose):
     smart_analysis: SmartAnalysisPayload
 
 
-class SmartPicksListResponse(BaseModel):
+class SmartPicksListResponse(EntitlementMixin):
     success: bool = True
     count: int
     date: str
     filters: dict[str, Any]
-    data: list[SmartPickResponse]
+    data: list[SmartPickPreview | SmartPickResponse]
     disclaimer: str

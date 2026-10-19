@@ -1,18 +1,15 @@
-'use client';
+﻿'use client';
 
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { ChevronDown, CalendarX } from 'lucide-react';
 import { MatchCard } from './MatchCard';
-import { FavoriteButton } from '@/components/common/FavoriteButton';
 import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
+import { FavoriteButton } from '@/components/common/FavoriteButton';
+import { compareByPriority, getLeaguePriority, LEAGUE_TIER, tierHeading, type LeagueTier } from '@/lib/leaguePriority';
 import { cn, isMatchInProgress } from '@/lib/utils';
-import {
-  LEAGUE_TIER,
-  getLeaguePriority,
-  getLeagueTierHeading,
-} from '@/lib/leaguePriority';
-import type { ApiFixture, ApiLeague, League, Prediction } from '@/types';
+import type { ApiFixture, ApiLeague, Prediction } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -21,19 +18,19 @@ interface MatchGroup {
   league:   ApiLeague;
   fixtures: ApiFixture[];
   hasLive:  boolean;
-  tier:     number;
+  tier:     LeagueTier;
 }
 
 export interface MatchListProps {
-  fixtures:          ApiFixture[];
-  isLoading?:        boolean;
-  groupByLeague?:    boolean;
-  collapsible?:      boolean;
-  emptyMessage?:     string;
-  predictions?:      Map<number, Prediction>;
-  /** Order league groups into priority tiers with separator labels. */
-  tiered?:           boolean;
-  /** Favorite league IDs — enables the tier-4 "Your Favorites" band. */
+  fixtures:       ApiFixture[];
+  isLoading?:     boolean;
+  groupByLeague?: boolean;
+  collapsible?:   boolean;
+  emptyMessage?:  string;
+  predictions?:   Map<number, Prediction>;
+  /** Order leagues by priority tier, with tier headings and the lowest tier folded away. */
+  tiered?:        boolean;
+  /** Starred league ids: they form tier 1. Only used with `tiered`. */
   favoriteLeagueIds?: number[];
 }
 
@@ -50,29 +47,24 @@ function sortWithinGroup(fixtures: ApiFixture[]): ApiFixture[] {
 
 function sortGroups(groups: MatchGroup[], tiered: boolean): MatchGroup[] {
   return [...groups].sort((a, b) => {
-    if (tiered && a.tier !== b.tier) return a.tier - b.tier;
+    if (tiered) {
+      return compareByPriority(
+        { tier: a.tier, hasLive: a.hasLive, name: a.league.name },
+        { tier: b.tier, hasLive: b.hasLive, name: b.league.name },
+      );
+    }
     if (a.hasLive !== b.hasLive) return a.hasLive ? -1 : 1;
     return a.league.name.localeCompare(b.league.name);
   });
 }
 
-function buildGroups(
-  fixtures: ApiFixture[],
-  tiered: boolean,
-  favoriteLeagueIds: number[],
-): MatchGroup[] {
+function buildGroups(fixtures: ApiFixture[], tiered: boolean, favoriteIds: readonly number[]): MatchGroup[] {
   const map = new Map<string, MatchGroup>();
 
   for (const f of fixtures) {
     const key = `${f.league.id}-${f.league.season}`;
     if (!map.has(key)) {
-      map.set(key, {
-        key,
-        league:   f.league,
-        fixtures: [],
-        hasLive:  false,
-        tier:     getLeaguePriority(f.league.id, favoriteLeagueIds),
-      });
+      map.set(key, { key, league: f.league, fixtures: [], hasLive: false, tier: getLeaguePriority(f.league.id, favoriteIds) });
     }
     const group = map.get(key)!;
     group.fixtures.push(f);
@@ -87,54 +79,28 @@ function buildGroups(
   return sortGroups(groups, tiered);
 }
 
-// ── Sub-component: tier separator ────────────────────────────────────────────
-
-function TierSeparator({ tier }: { tier: number }) {
-  return (
-    <div className="flex items-center gap-3 pt-3 first:pt-0">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70 shrink-0">
-        {getLeagueTierHeading(tier)}
-      </span>
-      <span className="h-px flex-1 bg-border/60" />
-    </div>
-  );
-}
-
 // ── Sub-component: league group header ────────────────────────────────────────
 
 interface LeagueGroupHeaderProps {
-  league:      ApiLeague;
-  count:       number;
-  hasLive:     boolean;
-  open:        boolean;
+  league:     ApiLeague;
+  count:      number;
+  hasLive:    boolean;
+  open:       boolean;
   collapsible: boolean;
-  showFavorite: boolean;
-  onToggle:    () => void;
+  onToggle:   () => void;
+  showFavorite?: boolean;
 }
 
-function LeagueGroupHeader({
-  league,
-  count,
-  hasLive,
-  open,
-  collapsible,
-  showFavorite,
-  onToggle,
-}: LeagueGroupHeaderProps) {
+function LeagueGroupHeader({ league, count, hasLive, open, collapsible, onToggle, showFavorite = false }: LeagueGroupHeaderProps) {
+  // The star is a sibling of the toggle button, not a child: a button inside a button is invalid HTML.
   return (
-    <div
-      className={cn(
-        'w-full flex items-center gap-2 pl-3 pr-2 py-2.5',
-        hasLive ? 'bg-red-950/15' : 'bg-muted/20',
-      )}
-    >
+    <div className={cn('flex items-center', hasLive ? 'bg-down/10' : 'bg-muted/20')}>
       <button
         type="button"
-        aria-expanded={open}
         className={cn(
-          'flex flex-1 items-center gap-2 min-w-0 text-left',
-          'hover:opacity-80 transition-opacity',
-          !collapsible && 'cursor-default',
+          'flex-1 min-w-0 flex items-center gap-2 px-3 py-2.5 text-left',
+          'hover:bg-muted/30 transition-colors',
+          !collapsible && 'cursor-default'
         )}
         onClick={collapsible ? onToggle : undefined}
       >
@@ -162,8 +128,8 @@ function LeagueGroupHeader({
         {/* Live dot */}
         {hasLive && (
           <span className="relative flex h-1.5 w-1.5 shrink-0">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-red-500" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-down opacity-75" />
+            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-down" />
           </span>
         )}
 
@@ -175,79 +141,18 @@ function LeagueGroupHeader({
           <ChevronDown
             className={cn(
               'h-3.5 w-3.5 text-muted-foreground shrink-0 transition-transform duration-200',
-              open && 'rotate-180',
+              open && 'rotate-180'
             )}
           />
         )}
       </button>
 
-      {/* Favorite toggle — sibling of the collapse button, never nested */}
       {showFavorite && (
         <FavoriteButton
-          type="league"
-          id={league.id}
-          data={{
-            id:      league.id,
-            name:    league.name,
-            country: league.country,
-            logo:    league.logo,
-          } as League}
-          size="md"
+          size="sm"
+          className="mr-2"
+          league={{ id: league.id, name: league.name, country: league.country, logo: league.logo || undefined }}
         />
-      )}
-    </div>
-  );
-}
-
-// ── Sub-component: one league group card ─────────────────────────────────────
-
-interface LeagueGroupCardProps {
-  group:        MatchGroup;
-  collapsible:  boolean;
-  showFavorite: boolean;
-  isOpen:       boolean;
-  onToggle:     () => void;
-  predictions?: Map<number, Prediction>;
-}
-
-function LeagueGroupCard({
-  group,
-  collapsible,
-  showFavorite,
-  isOpen,
-  onToggle,
-  predictions,
-}: LeagueGroupCardProps) {
-  return (
-    <div
-      className={cn(
-        'rounded-xl border overflow-hidden',
-        group.hasLive
-          ? 'border-red-500/25 border-l-2 border-l-red-500'
-          : 'border-border/60',
-      )}
-    >
-      <LeagueGroupHeader
-        league={group.league}
-        count={group.fixtures.length}
-        hasLive={group.hasLive}
-        open={isOpen}
-        collapsible={collapsible}
-        showFavorite={showFavorite}
-        onToggle={onToggle}
-      />
-
-      {isOpen && (
-        <div className="divide-y divide-border/40">
-          {group.fixtures.map((f) => (
-            <MatchCard
-              key={f.fixture.id}
-              fixture={f}
-              prediction={predictions?.get(f.fixture.id)}
-              className="rounded-none border-0 shadow-none"
-            />
-          ))}
-        </div>
       )}
     </div>
   );
@@ -260,24 +165,29 @@ export function MatchList({
   isLoading,
   groupByLeague = false,
   collapsible   = false,
-  emptyMessage  = 'No matches found.',
+  emptyMessage,
   predictions,
   tiered = false,
-  favoriteLeagueIds = [],
+  favoriteLeagueIds,
 }: MatchListProps) {
+  const t = useT();
   // Set of collapsed group keys
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  // Tier 5 ("More Leagues") is collapsed by default
+  // Tiered mode folds the lowest tier away until asked for.
   const [showMore, setShowMore] = useState(false);
 
-  // favoriteLeagueIds identity changes every render from a parent selector —
-  // depend on its contents, not its reference.
-  const favKey = favoriteLeagueIds.join(',');
   const groups = useMemo(
-    () => buildGroups(fixtures, tiered, favoriteLeagueIds),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fixtures, tiered, favKey],
+    () => buildGroups(fixtures, tiered, favoriteLeagueIds ?? []),
+    [fixtures, tiered, favoriteLeagueIds],
   );
+
+  // The lowest tier is folded only when something better exists to show, and never
+  // when one of its groups has a match in progress.
+  const hasBetterTier = tiered && groups.some((g) => g.tier < LEAGUE_TIER.REST);
+  const isFoldable = (g: MatchGroup) => g.tier === LEAGUE_TIER.REST && !g.hasLive;
+  const visibleGroups = groups.filter((g) => !(hasBetterTier && !showMore && isFoldable(g)));
+  const foldableCount = hasBetterTier ? groups.filter(isFoldable).length : 0;
+  const showHeadings = tiered && new Set(visibleGroups.map((g) => g.tier)).size > 1;
 
   const toggle = (key: string) =>
     setCollapsed((prev) => {
@@ -302,7 +212,7 @@ export function MatchList({
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center gap-3">
         <CalendarX className="h-10 w-10 text-muted-foreground/30" />
-        <p className="text-sm text-muted-foreground max-w-xs">{emptyMessage}</p>
+        <p className="text-sm text-muted-foreground max-w-xs">{emptyMessage ?? t('No matches found.')}</p>
       </div>
     );
   }
@@ -322,89 +232,61 @@ export function MatchList({
     );
   }
 
-  // ── Grouped, non-tiered (original behaviour) ──
-  if (!tiered) {
-    return (
-      <div className="space-y-3">
-        {groups.map((group) => (
-          <LeagueGroupCard
-            key={group.key}
-            group={group}
-            collapsible={collapsible}
-            showFavorite={false}
-            isOpen={!collapsible || !collapsed.has(group.key)}
-            onToggle={() => toggle(group.key)}
-            predictions={predictions}
-          />
-        ))}
-      </div>
-    );
-  }
-
-  // ── Grouped + tiered ──
-  const mainGroups = groups.filter((g) => g.tier !== LEAGUE_TIER.OTHERS);
-  const otherGroups = groups.filter((g) => g.tier === LEAGUE_TIER.OTHERS);
-
-  let lastTier = -1;
-
+  // ── Grouped list ──
   return (
     <div className="space-y-3">
-      {mainGroups.map((group) => {
-        const showSeparator = group.tier !== lastTier;
-        lastTier = group.tier;
+      {visibleGroups.map((group, index) => {
+        const isOpen = !collapsible || !collapsed.has(group.key);
+        const startsTier = showHeadings && (index === 0 || visibleGroups[index - 1].tier !== group.tier);
+
         return (
           <div key={group.key} className="space-y-3">
-            {showSeparator && <TierSeparator tier={group.tier} />}
-            <LeagueGroupCard
-              group={group}
+            {startsTier && <h3 className="label pt-1">{t(tierHeading(group.tier))}</h3>}
+          <div
+            className={cn(
+              'rounded-lg border overflow-hidden',
+              group.hasLive
+                ? 'border-down/25 border-l-2 border-l-down'
+                : 'border-border/60'
+            )}
+          >
+            <LeagueGroupHeader
+              league={group.league}
+              count={group.fixtures.length}
+              hasLive={group.hasLive}
+              open={isOpen}
               collapsible={collapsible}
-              showFavorite
-              isOpen={!collapsible || !collapsed.has(group.key)}
               onToggle={() => toggle(group.key)}
-              predictions={predictions}
+              showFavorite={tiered}
             />
+
+            {isOpen && (
+              <div className="divide-y divide-border/40">
+                {group.fixtures.map((f) => (
+                  <MatchCard
+                    key={f.fixture.id}
+                    fixture={f}
+                    prediction={predictions?.get(f.fixture.id)}
+                    className="rounded-none border-0"
+                  />
+                ))}
+              </div>
+            )}
+          </div>
           </div>
         );
       })}
 
-      {otherGroups.length > 0 && (
-        <div className="space-y-3">
-          <button
-            type="button"
-            onClick={() => setShowMore((v) => !v)}
-            className={cn(
-              'flex w-full items-center gap-3 pt-3 text-left',
-              'group',
-            )}
-          >
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70 shrink-0">
-              {showMore
-                ? getLeagueTierHeading(LEAGUE_TIER.OTHERS)
-                : `Show more leagues (${otherGroups.length})`}
-            </span>
-            <span className="h-px flex-1 bg-border/60" />
-            <ChevronDown
-              className={cn(
-                'h-3.5 w-3.5 text-muted-foreground/70 shrink-0 transition-transform duration-200',
-                showMore && 'rotate-180',
-              )}
-            />
-          </button>
-
-          {showMore &&
-            otherGroups.map((group) => (
-              <LeagueGroupCard
-                key={group.key}
-                group={group}
-                collapsible={collapsible}
-                showFavorite
-                isOpen={!collapsible || !collapsed.has(group.key)}
-                onToggle={() => toggle(group.key)}
-                predictions={predictions}
-              />
-            ))}
-        </div>
+      {hasBetterTier && foldableCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowMore((open) => !open)}
+          className="w-full rounded-lg border border-dashed border-border py-2.5 text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+        >
+          {showMore ? t('Show fewer leagues') : t('Show more leagues ({n})', { n: foldableCount })}
+        </button>
       )}
     </div>
   );
 }
+

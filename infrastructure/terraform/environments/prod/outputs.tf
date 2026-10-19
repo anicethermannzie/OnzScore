@@ -40,11 +40,10 @@ output "s3_frontend_bucket" {
   value       = module.s3_cloudfront.s3_bucket_name
 }
 
-# TODO: uncomment after domain purchase
-# output "certificate_arn" {
-#   description = "ACM certificate ARN"
-#   value       = module.route53_acm.certificate_arn
-# }
+output "certificate_arn" {
+  description = "ACM certificate ARN"
+  value       = module.route53_acm.certificate_arn
+}
 
 output "session_manager_command" {
   description = "Start a session (requires operator IAM permissions and Session Manager plugin)"

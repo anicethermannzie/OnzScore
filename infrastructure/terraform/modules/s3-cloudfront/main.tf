@@ -1,5 +1,5 @@
 # =============================================================================
-# S3 + CloudFront Module — BetAction Frontend
+# S3 + CloudFront Module — Matchwise Frontend
 # =============================================================================
 
 resource "random_id" "bucket_suffix" {
@@ -55,7 +55,7 @@ resource "aws_cloudfront_distribution" "main" {
   is_ipv6_enabled     = true
   default_root_object = "index.html"
   price_class         = "PriceClass_100"
-  comment             = "BetAction frontend - ${var.environment}"
+  comment             = "BetAction frontend — ${var.environment}"
 
   origin {
     domain_name              = aws_s3_bucket.frontend.bucket_regional_domain_name

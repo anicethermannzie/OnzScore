@@ -1,0 +1,53 @@
+# =============================================================================
+# Matchwise — DEVELOPMENT mode: code changes show up without rebuilding
+#
+# Not loaded automatically. Start the stack with it once:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+#
+# Then edit code and just refresh the browser:
+#   - frontend: Next.js dev server (hot reload)
+#   - auth / match / notification: nodemon restarts the service on save
+#   - prediction-service: uvicorn --reload
+#
+# Polling is used for file watching because Docker Desktop on Windows does not
+# pass file-change events from the Windows disk into Linux containers.
+#
+# Still needs a rebuild (same command with --build): a new npm/pip package,
+# a Dockerfile change, or a .env change for the frontend's NEXT_PUBLIC_* values
+# (a restart is enough for those in dev). New migrations run on restart.
+#
+# Never use this file on a server: dev servers are slower and less hardened.
+# =============================================================================
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: deps            # node_modules only; the code comes from the volume
+    command: ["npx", "next", "dev", "--webpack", "-H", "0.0.0.0", "-p", "3000"]
+    environment:
+      NODE_ENV: development
+      WATCHPACK_POLLING: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules       # keep the image's Linux node_modules
+      - /app/.next
+    healthcheck:
+      disable: true
+
+  auth-service:
+    command: ["npx", "nodemon", "--legacy-watch", "--watch", "src", "--watch", "migrations", "src/server.js"]
+
+  match-service:
+    command: ["npx", "nodemon", "--legacy-watch", "--watch", "src", "src/server.js"]
+
+  notification-service:
+    command: ["npx", "nodemon", "--legacy-watch", "--watch", "src", "src/server.js"]
+
+  prediction-service:
+    command: ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/src"]
+    environment:
+      WATCHFILES_FORCE_POLLING: "true"

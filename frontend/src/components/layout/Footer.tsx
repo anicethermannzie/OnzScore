@@ -2,49 +2,45 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Twitter, Instagram, Linkedin, Youtube } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
+import { whatsappLink } from '@/lib/contact';
+import { WordmarkText } from '@/components/common/Wordmark';
+import { useT } from '@/i18n/LocaleProvider';
+import { tk } from '@/i18n/translate';
 
-const COLUMNS: { heading: string; links: { label: string; href?: string }[] }[] = [
+// Only links that lead somewhere: a dead link costs more trust than a missing one.
+const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] = [
   {
-    heading: 'Product',
+    heading: tk('Product'),
     links: [
-      { label: 'Features', href: '#features' },
-      { label: 'Pricing', href: '#pricing' },
-      { label: 'Predictions', href: '#predictions' },
-      { label: 'Tickets', href: '#predictions' },
-      { label: 'Markets', href: '#features' },
+      { label: tk('Today'), href: '/' },
+      { label: tk('Matches'), href: '/matches' },
+      { label: tk('Coupons'), href: '/picks' },
+      { label: tk('Competitions'), href: '/leagues' },
+      { label: tk('Track record'), href: '/track-record' },
+      { label: tk('Pricing'), href: '/#pricing' },
     ],
   },
   {
-    heading: 'Company',
+    heading: tk('Company'),
     links: [
-      { label: 'About ZahTech', href: 'https://zahtech.org' },
-      { label: 'Careers' },
-      { label: 'Contact' },
-      { label: 'Blog' },
-      { label: 'Press' },
+      { label: tk('About ZahTech'), href: 'https://zahtech.org' },
+      { label: tk('Contact'), href: '/contact' },
     ],
   },
   {
-    heading: 'Legal',
+    heading: tk('Legal'),
     links: [
-      { label: 'Terms of Service' },
-      { label: 'Privacy Policy' },
-      { label: 'Responsible Gambling' },
-      { label: 'Cookie Policy' },
+      { label: tk('Terms of Service'), href: '/terms' },
+      { label: tk('Privacy Policy'), href: '/privacy' },
+      { label: tk('Responsible Use'), href: '/responsible-gaming' },
     ],
   },
-];
-
-const SOCIALS = [
-  { label: 'Twitter', icon: Twitter },
-  { label: 'Instagram', icon: Instagram },
-  { label: 'LinkedIn', icon: Linkedin },
-  { label: 'YouTube', icon: Youtube },
 ];
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
+  const t = useT();
 
   return (
     <footer id="footer" className="bg-background border-t border-border text-muted-foreground py-14 select-none">
@@ -55,13 +51,10 @@ export function Footer() {
           <div className="col-span-2 md:col-span-1 space-y-4">
             <Link href="/" className="flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-sm bg-primary" />
-              <span className="font-mono text-sm font-bold tracking-tight text-foreground">
-                BET<span className="text-primary">ACTION</span>
-              </span>
+              <WordmarkText className="font-mono text-sm" />
             </Link>
             <p className="text-xs leading-relaxed max-w-xs">
-              AI-powered football predictions. Model probabilities, bookmaker odds,
-              and the edge between them — generated in real time.
+              {t('AI-powered football predictions. Model probabilities and market odds side by side — generated in real time.')}
             </p>
             <a
               href="https://zahtech.org"
@@ -69,31 +62,25 @@ export function Footer() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-sm border border-border px-2.5 py-1 font-mono text-[10px] uppercase tracking-label text-foreground/80 hover:border-primary/40 hover:text-foreground transition-colors"
             >
-              Built by <span className="text-foreground">ZahTech LLC</span>
+              {t('Built by')} <span className="text-foreground">ZahTech LLC</span>
             </a>
           </div>
 
           {COLUMNS.map((col) => (
             <div key={col.heading} className="space-y-3">
-              <h4 className="label">{col.heading}</h4>
+              <h4 className="label">{t(col.heading)}</h4>
               <ul className="space-y-2 text-xs">
                 {col.links.map((link) => (
                   <li key={link.label}>
-                    {link.href ? (
-                      <a
-                        href={link.href}
-                        {...(link.href.startsWith('http')
-                          ? { target: '_blank', rel: 'noopener noreferrer' }
-                          : {})}
-                        className="hover:text-foreground transition-colors"
-                      >
-                        {link.label}
-                      </a>
-                    ) : (
-                      <span className="hover:text-foreground cursor-pointer transition-colors">
-                        {link.label}
-                      </span>
-                    )}
+                    <a
+                      href={link.href}
+                      {...(link.href.startsWith('http')
+                        ? { target: '_blank', rel: 'noopener noreferrer' }
+                        : {})}
+                      className="hover:text-foreground transition-colors"
+                    >
+                      {t(link.label)}
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -104,20 +91,14 @@ export function Footer() {
         {/* Socials + disclosure */}
         <div className="border-t border-border pt-8 space-y-6">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            {whatsappLink() ? (
+              <a href={whatsappLink(t('Hello OnzScore, I need help with:'))!} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-sm border border-border px-3 py-1.5 text-xs text-foreground/80 hover:border-[#25D366] hover:text-foreground transition-colors">
+                <MessageCircle className="h-3.5 w-3.5 text-[#25D366]" aria-hidden="true" /> {t('WhatsApp support')}
+              </a>
+            ) : <span />}
             <div className="flex items-center gap-2">
-              {SOCIALS.map(({ label, icon: Icon }) => (
-                <button
-                  key={label}
-                  type="button"
-                  aria-label={label}
-                  className="flex h-7 w-7 items-center justify-center rounded-sm border border-border text-muted-foreground hover:border-muted-foreground/40 hover:text-foreground transition-colors"
-                >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="label">Powered by</span>
+              <span className="label">{t('Powered by')}</span>
               <span className="rounded-sm border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-label text-foreground">
                 ZahTech
               </span>
@@ -125,19 +106,20 @@ export function Footer() {
           </div>
 
           <div className="rounded-lg border border-border bg-card p-4 text-[11px] leading-relaxed text-muted-foreground/70">
-            <span className="label block mb-1">Disclaimer &amp; responsibility</span>
-            BetAction is a prediction tool for informational purposes. We do not accept
-            bets, process payments, or operate as a sportsbook. Sports predictions carry
-            inherent risk — bet responsibly and check your local laws before wagering.
+            <span className="label block mb-1">{t('Disclaimer')} · 18+</span>
+            {t('OnzScore is a statistical analysis tool built by ZahTech LLC. It does not accept bets or process wagers. No prediction is guaranteed.')}{' '}
+            <a href="/responsible-gaming" className="underline hover:text-foreground">{t('Play responsibly')}</a>
           </div>
         </div>
 
         <div className="border-t border-border pt-6 mt-6 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] text-muted-foreground/60">
-          <p className="num">© {currentYear} ZahTech LLC. All rights reserved.</p>
-          <p className="text-center">Availability varies by jurisdiction · Not a sportsbook · No payments processed</p>
+          <p className="num">© {currentYear} ZahTech LLC. {t('All rights reserved.')}</p>
+          <p className="text-center">{t('Availability varies by jurisdiction')}</p>
         </div>
 
       </div>
     </footer>
   );
 }
+
+

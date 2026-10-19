@@ -1,30 +1,29 @@
 """
-Deep match analysis service (Avis 2).
+Deep match analysis service.
 
 Combines the odds analyzer, the top-vs-bottom analyzer and the smart match
 filter into one comprehensive per-match analysis, plus helpers to assemble the
-flat ``match_data`` dict those analyzers expect from match-service data (with a
-graceful fall back to mock data when the extended fields are unavailable).
+flat ``match_data`` dict those analyzers expect from match-service data.
 
 Every recommendation carries the disclaimer: no result is ever guaranteed.
+
+No mock fallback: an earlier version of this service returned four hardcoded
+scenario fixtures (ids 900001-900004) whenever match-service was unavailable
+or a requested fixture id matched one of them — the same fabrication pattern
+removed from ticket_generator.py during the production readiness audit (see
+docs/PRODUCTION_READINESS_AUDIT.md). That data now lives only in
+tests/deep_analysis_fixtures.py, used to exercise the analyzers with
+realistic input — never returned to a real client. A fixture this service
+cannot build real data for gets a real error, not an invented one.
 """
 
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime
 
 from src.algorithm.odds_analyzer import OddsAnalyzer
 from src.algorithm.top_vs_bottom_analyzer import TopVsBottomAnalyzer
-from src.services.deep_analysis_mock import (
-    DEEP_ANALYSIS_MOCK_MATCHES,
-    MOCK_MATCH_BY_FIXTURE_ID,
-)
-from src.services.match_data_service import (
-    MatchDataService,
-    MatchServiceError,
-    match_data_service,
-)
+from src.services.match_data_service import MatchDataService, match_data_service
 from src.services.smart_match_filter import SmartMatchFilter
 
 DISCLAIMER = (
@@ -36,7 +35,7 @@ DISCLAIMER = (
 class DeepAnalysisService:
     """
     Combines all analyzers to produce a comprehensive
-    match analysis as described in Avis 2.
+    match analysis.
     """
 
     def __init__(self) -> None:
@@ -55,6 +54,15 @@ class DeepAnalysisService:
         odds_analysis = self.odds_analyzer.analyze(match_data)
 
         # 2. Recent form (last 5 home + 5 away)
+        #
+        # match-service exposes no endpoint carrying a recent-fixture list
+        # (dates, opponents, scores) — only season-aggregate stats and a form
+        # string like "WWDLW". So home_recent_matches/away_recent_matches are
+        # never populated by build_match_data() below, and this always
+        # returns the empty shape for real fixtures. Same known gap as the
+        # frontend's prediction detail page — see frontend/src/lib/
+        # matchDetail.ts's file header. Not a bug; there is nothing to fill it
+        # with honestly yet.
         home_form = self._analyze_form(
             match_data.get("home_recent_matches", []), venue="home"
         )
@@ -62,7 +70,7 @@ class DeepAnalysisService:
             match_data.get("away_recent_matches", []), venue="away"
         )
 
-        # 3. H2H analysis
+        # 3. H2H analysis — real data; see build_match_data's h2h mapping.
         h2h = self._analyze_h2h(match_data.get("head_to_head", []))
 
         # 4. Standings comparison
@@ -215,6 +223,7 @@ class DeepAnalysisService:
         self, odds, home_form, away_form, h2h, standings, top_bottom, smart
     ) -> dict:
         """Build the final recommendation combining all analyses."""
+        del home_form, away_form, h2h, standings  # not yet factored into the recommendation
 
         if smart.get("is_interesting") and smart.get("recommended_market"):
             return {
@@ -261,19 +270,14 @@ class DeepAnalysisService:
         self, fixture_id: int, svc: MatchDataService = match_data_service
     ) -> dict:
         """
-        Assemble the flat ``match_data`` dict the analyzers consume.
+        Assemble the flat ``match_data`` dict the analyzers consume, from real
+        match-service data only.
 
-        Order of preference:
-          1. Mock fixture (ids 900001-900004) — deterministic dev/demo data.
-          2. Live match-service data, mapped best-effort (missing extended
-             fields degrade gracefully inside each analyzer).
-
-        Raises MatchServiceError only when the match-service is fully
-        unreachable and no mock exists for the id.
+        Raises MatchServiceError when match-service is unreachable, ValueError
+        when the fixture id does not exist. Neither is caught here — the
+        caller (the router) decides how to surface it, same as every other
+        prediction endpoint.
         """
-        if fixture_id in MOCK_MATCH_BY_FIXTURE_ID:
-            return dict(MOCK_MATCH_BY_FIXTURE_ID[fixture_id])
-
         fixture_env = await svc.get_fixture(fixture_id)
         fixtures = fixture_env.get("response", [])
         if not fixtures:
@@ -285,11 +289,12 @@ class DeepAnalysisService:
         league_id = fx["league"]["id"]
         season = fx["league"].get("season")
 
-        odds_env, standings_env, home_stats_env, away_stats_env = await asyncio.gather(
+        odds_env, standings_env, home_stats_env, away_stats_env, h2h_env = await asyncio.gather(
             svc.get_match_odds(fixture_id),
             svc.get_league_standings(league_id, season),
             svc.get_team_stats(home_id, league_id, season),
             svc.get_team_stats(away_id, league_id, season),
+            svc.get_h2h(home_id, away_id),
             return_exceptions=True,
         )
 
@@ -303,6 +308,7 @@ class DeepAnalysisService:
         data.update(_map_standings(_unwrap(standings_env), home_id, away_id))
         data.update(_map_team_stats(_unwrap(home_stats_env), "home"))
         data.update(_map_team_stats(_unwrap(away_stats_env), "away"))
+        data["head_to_head"] = _map_h2h(_unwrap(h2h_env), home_id)
         return data
 
     async def collect_candidate_matches(
@@ -311,31 +317,28 @@ class DeepAnalysisService:
         """
         Build ``match_data`` dicts for every fixture on ``date``.
 
-        Falls back to the full mock match set when the match-service is
-        unavailable or supplies nothing usable, so smart-picks always has
-        something to rank.
+        Bounded concurrency (see prediction_service._gather_predictions) for
+        the same reason it exists there: an unbounded fan-out over a full
+        matchday opened hundreds of simultaneous connections to match-service.
+        A fixture this fails to build for is skipped and logged, never
+        replaced with something invented — on a match-service outage this
+        returns an empty list, which the smart-picks endpoint then reports
+        honestly as zero picks rather than a fabricated set.
         """
-        try:
-            envelope = await svc.get_fixtures_by_date(date)
-        except MatchServiceError:
-            print("[deep_analysis_service] match-service unavailable — using mock matches")
-            return [dict(m) for m in DEEP_ANALYSIS_MOCK_MATCHES]
+        from src.services.prediction_service import _gather_predictions
 
-        fixtures = envelope.get("response", [])
-        if not fixtures:
-            return [dict(m) for m in DEEP_ANALYSIS_MOCK_MATCHES]
+        envelope = await svc.get_fixtures_by_date(date)
+        fixtures: list[dict] = envelope.get("response", [])
 
-        tasks = [self.build_match_data(fx["fixture"]["id"], svc) for fx in fixtures]
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-        built = [r for r in results if isinstance(r, dict)]
-
-        return built or [dict(m) for m in DEEP_ANALYSIS_MOCK_MATCHES]
+        return await _gather_predictions(
+            fixtures, lambda fixture_id: self.build_match_data(fixture_id, svc)
+        )
 
 
 # ── Mapping helpers (live match-service data -> flat match_data) ─────────────
 
 def _unwrap(env):
-    """Return env['response'] for a dict envelope, else the mock-safe fallback."""
+    """Return env['response'] for a dict envelope, else None on any failure."""
     if isinstance(env, Exception):
         return None
     if isinstance(env, dict):
@@ -359,12 +362,18 @@ def _map_odds(odds_response) -> dict:
         bets = odds_response[0]["bookmakers"][0]["bets"]
         for bet in bets:
             name = bet.get("name", "").lower()
-            values = {v["value"].lower(): _to_float(v["odd"]) for v in bet.get("values", [])}
-            if "match winner" in name or name in ("1x2", "match winner"):
+            # Only the two markets below are read here, so `values` is only
+            # built for them — other bet types (Asian Handicap, Correct
+            # Score, ...) can carry a numeric `value` (e.g. -1.5) rather than
+            # a string, and are otherwise unused. `str(...)` first keeps this
+            # safe regardless of the type API-Football sends for a given bet.
+            if "match winner" in name or name == "1x2":
+                values = {str(v["value"]).lower(): _to_float(v["odd"]) for v in bet.get("values", [])}
                 out["home_odds"] = values.get("home", 0)
                 out["draw_odds"] = values.get("draw", 0)
                 out["away_odds"] = values.get("away", 0)
             elif "over/under" in name or "goals over/under" in name:
+                values = {str(v["value"]).lower(): _to_float(v["odd"]) for v in bet.get("values", [])}
                 out.setdefault("over_15_odds", values.get("over 1.5", 0))
                 out.setdefault("over_25_odds", values.get("over 2.5", 0))
     except (KeyError, IndexError, TypeError):
@@ -418,6 +427,47 @@ def _map_team_stats(stats_response, side: str) -> dict:
         out[f"{side}_consecutive_wins"] = streak
     except (KeyError, TypeError):
         pass
+    return out
+
+
+def _map_h2h(h2h_response, home_id: int) -> list[dict]:
+    """
+    Map API-Football h2h fixtures to the {winner, home_goals, away_goals} shape
+    _analyze_h2h expects, newest first. `home_id` is THIS match's home team —
+    a head-to-head fixture may have had either side playing at home, so
+    goals/winner are reoriented relative to the current fixture's home team
+    rather than that historical fixture's own home team.
+    """
+    if not h2h_response:
+        return []
+
+    out: list[dict] = []
+    for fx in h2h_response:
+        try:
+            home_goals_raw = fx["goals"]["home"]
+            away_goals_raw = fx["goals"]["away"]
+            if home_goals_raw is None or away_goals_raw is None:
+                continue  # not yet played
+
+            fixture_home_id = fx["teams"]["home"]["id"]
+            # Reorient so "home"/"away" always mean this fixture's home team,
+            # regardless of which side hosted that historical meeting.
+            if fixture_home_id == home_id:
+                home_goals, away_goals = home_goals_raw, away_goals_raw
+            else:
+                home_goals, away_goals = away_goals_raw, home_goals_raw
+
+            winner = "home" if home_goals > away_goals else "away" if away_goals > home_goals else "draw"
+            out.append({
+                "date": fx.get("fixture", {}).get("date"),
+                "winner": winner,
+                "home_goals": home_goals,
+                "away_goals": away_goals,
+            })
+        except (KeyError, TypeError):
+            continue
+
+    out.sort(key=lambda m: m.get("date") or "", reverse=True)
     return out
 
 

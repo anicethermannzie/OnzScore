@@ -1,4 +1,8 @@
+﻿'use client';
+
 import { cn, getPredictionColors } from '@/lib/utils';
+import { useT } from '@/i18n/LocaleProvider';
+import { tk } from '@/i18n/translate';
 import type { Prediction } from '@/types';
 
 interface PredictionBadgeProps {
@@ -9,9 +13,9 @@ interface PredictionBadgeProps {
 }
 
 const LABELS: Record<Prediction['prediction'], string> = {
-  HOME_WIN: 'Home Win',
-  DRAW:     'Draw',
-  AWAY_WIN: 'Away Win',
+  HOME_WIN: tk('Home Win'),
+  DRAW:     tk('Draw'),
+  AWAY_WIN: tk('Away Win'),
 };
 
 const GLYPH: Record<Prediction['prediction'], string> = {
@@ -26,14 +30,15 @@ export function PredictionBadge({
   awayTeam,
   className,
 }: PredictionBadgeProps) {
+  const t = useT();
   const colors = getPredictionColors(prediction);
 
   const label =
     prediction === 'HOME_WIN' && homeTeam
-      ? `${homeTeam} Win`
+      ? t('{team} win', { team: homeTeam })
       : prediction === 'AWAY_WIN' && awayTeam
-      ? `${awayTeam} Win`
-      : LABELS[prediction];
+      ? t('{team} win', { team: awayTeam })
+      : t(LABELS[prediction]);
 
   return (
     <span className={cn('tick border', colors.text, colors.bg, colors.border, className)}>
@@ -42,3 +47,4 @@ export function PredictionBadge({
     </span>
   );
 }
+

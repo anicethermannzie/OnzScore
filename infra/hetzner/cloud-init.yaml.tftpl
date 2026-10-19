@@ -1,0 +1,98 @@
+#cloud-config
+# Durcissement du serveur au premier démarrage.
+package_update: true
+package_upgrade: true
+
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - ufw
+  - fail2ban
+  - unattended-upgrades
+  - rclone
+  - jq
+
+users:
+  - name: ${deploy_user}
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+      # Clé du CD : ne peut exécuter QUE le script de déploiement (pas de shell, pas de tunnel)
+      - 'command="/opt/onzscore/ops/deploy/ci-ssh-gate.sh",restrict ${ci_ssh_public_key}'
+
+write_files:
+  # SSH : clé uniquement, pas de root, pas de mot de passe.
+  - path: /etc/ssh/sshd_config.d/99-onzscore.conf
+    permissions: "0644"
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PubkeyAuthentication yes
+      MaxAuthTries 3
+      LoginGraceTime 30
+      AllowUsers ${deploy_user}
+      X11Forwarding no
+
+  # fail2ban : 5 échecs SSH en 10 min = bannissement 1 h.
+  - path: /etc/fail2ban/jail.d/sshd.local
+    permissions: "0644"
+    content: |
+      [sshd]
+      enabled = true
+      maxretry = 5
+      findtime = 10m
+      bantime = 1h
+
+  # Rotation des logs Docker par défaut pour TOUS les conteneurs.
+  - path: /etc/docker/daemon.json
+    permissions: "0644"
+    content: |
+      {
+        "log-driver": "json-file",
+        "log-opts": { "max-size": "10m", "max-file": "3" },
+        "live-restore": true
+      }
+
+  # Mises à jour de sécurité automatiques.
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    permissions: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+runcmd:
+  # Swap 2 Go (filet de sécurité mémoire pour 8 services + monitoring)
+  - fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  - echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  - sysctl -w vm.swappiness=10 && echo 'vm.swappiness=10' > /etc/sysctl.d/99-swap.conf
+
+  # Docker Engine + plugin compose (dépôt officiel)
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  - chmod a+r /etc/apt/keyrings/docker.asc
+  - echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list
+  - apt-get update
+  - apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  - usermod -aG docker ${deploy_user}
+  - systemctl enable --now docker
+
+  # Pare-feu local (doublé du firewall Hetzner)
+  - ufw default deny incoming
+  - ufw default allow outgoing
+  - ufw allow 22/tcp
+  # 80/443 non ouverts : le web arrive par le tunnel Cloudflare (sortant)
+  - ufw --force enable
+
+  # Dossiers applicatifs
+  - mkdir -p /opt/onzscore/production/shared /opt/onzscore/staging/shared /opt/onzscore/edge /var/backups/onzscore /var/log/onzscore
+  - chown -R ${deploy_user}:${deploy_user} /opt/onzscore /var/backups/onzscore /var/log/onzscore
+
+  - systemctl enable --now fail2ban
+  - systemctl restart ssh
+
+final_message: "OnzScore server ready after $UPTIME seconds"

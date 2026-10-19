@@ -1,0 +1,29 @@
+# =============================================================================
+# Matchwise — OPTIONAL local-development port access (loopback only)
+#
+# Not loaded automatically (its name is deliberately not docker-compose.override.yml).
+# Opt in per command:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev-ports.yml up -d
+#
+# Each mapping is bound to 127.0.0.1, so it is reachable only from this machine,
+# never from the network. Do NOT change these to bare "5432:5432"-style mappings
+# and never use this file on a server.
+# =============================================================================
+
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:5432:5432"   # psql / GUI clients
+
+  redis:
+    ports:
+      - "127.0.0.1:6379:6379"   # redis-cli (authentication is required: see README, "Redis authentication")
+
+  match-service:
+    ports:
+      - "127.0.0.1:3002:3002"   # direct API calls, bypassing the gateway
+
+  prediction-service:
+    ports:
+      - "127.0.0.1:8000:8000"   # FastAPI /docs (non-production only)

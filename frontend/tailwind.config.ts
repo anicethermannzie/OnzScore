@@ -56,6 +56,10 @@ const config: Config = {
         up:   { DEFAULT: 'hsl(var(--up))',   soft: 'hsl(var(--up) / 0.12)' },
         down: { DEFAULT: 'hsl(var(--down))', soft: 'hsl(var(--down) / 0.12)' },
         hold: { DEFAULT: 'hsl(var(--hold))', soft: 'hsl(var(--hold) / 0.12)' },
+        // ── Reward / VIP gold ──────────────────────────────────────────────
+        // Rule: green = analysis, gold = what pays or is earned (VIP, upgrade
+        // buttons, locks, referral rewards). Never use gold for model data.
+        vip: { DEFAULT: '#f5b942', foreground: '#1a1203' },
         panel: {
           DEFAULT: 'hsl(var(--panel))',
           raised:  'hsl(var(--panel-raised))',

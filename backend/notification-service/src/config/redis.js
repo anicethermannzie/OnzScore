@@ -14,11 +14,13 @@
 
 const Redis = require('ioredis');
 const logger = require('../utils/logger');
+const { resolveRedisPassword, isRedisAuthError } = require('./redisAuth');
 
 const BASE_CONFIG = {
   host: process.env.REDIS_HOST || 'localhost',
   port: parseInt(process.env.REDIS_PORT, 10) || 6379,
-  password: process.env.REDIS_PASSWORD || undefined,
+  // Plain string (never a URL), from REDIS_PASSWORD_FILE or REDIS_PASSWORD.
+  password: resolveRedisPassword(),
   // Exponential back-off: 100ms → 200ms … capped at 3s
   retryStrategy: (times) => Math.min(times * 100, 3000),
   maxRetriesPerRequest: 3,
@@ -36,7 +38,9 @@ function createClient(role) {
     logger.info('Redis ready', { role })
   );
   client.on('error', (err) =>
-    logger.error('Redis error', { role, error: err.message })
+    isRedisAuthError(err)
+      ? logger.error('Redis authentication failed - check REDIS_PASSWORD_FILE / REDIS_PASSWORD', { role, error: err.message })
+      : logger.error('Redis error', { role, error: err.message })
   );
   client.on('close', () =>
     logger.warn('Redis connection closed', { role })
@@ -52,4 +56,29 @@ const redis      = createClient('client');
 const subscriber = createClient('subscriber');
 const publisher  = createClient('publisher');
 
-module.exports = { redis, subscriber, publisher };
+/**
+ * Resolve once a client has finished its initial connection handshake.
+ *
+ * Needed because enableOfflineQueue is false: ioredis auto-connects
+ * asynchronously as soon as a client is constructed, but a command issued
+ * before that handshake completes is rejected immediately ("Stream isn't
+ * writeable") rather than queued. server.js calls redis.ping() right at
+ * boot — with nothing awaiting readiness first, that ping almost always lost
+ * the race against the TCP handshake to the `redis` container and crashed
+ * the service on every cold start.
+ */
+function waitUntilReady(client) {
+  if (client.status === 'ready') return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const onReady = () => { cleanup(); resolve(); };
+    const onError = (err) => { cleanup(); reject(err); };
+    function cleanup() {
+      client.off('ready', onReady);
+      client.off('error', onError);
+    }
+    client.once('ready', onReady);
+    client.once('error', onError);
+  });
+}
+
+module.exports = { redis, subscriber, publisher, waitUntilReady };

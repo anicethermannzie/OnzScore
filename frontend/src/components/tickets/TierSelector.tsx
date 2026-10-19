@@ -1,9 +1,13 @@
-'use client';
+﻿'use client';
 
+import { Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { TIER_LABELS } from '@/lib/tiers';
 import type { Ticket, TicketTierKey } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
+import { tk } from '@/i18n/translate';
 
-// ── Tier config — one signal colour per risk band ───────────────────────────
+// ── Tier config — one signal colour per confidence band ─────────────────────
 
 export const TIER_META: Record<TicketTierKey, {
   label:        string;
@@ -14,27 +18,30 @@ export const TIER_META: Record<TicketTierKey, {
   activeColor:  string;
   activeBorder: string;
 }> = {
-  ultra_safe: { label: 'Ultra Safe', range: '2-3 legs · low risk',     dot: 'bg-up',            color: 'text-up',        emoji: '🟢', activeColor: 'bg-up/10',        activeBorder: 'border-b-2 border-up' },
-  safe:       { label: 'Safe',       range: '4-5 legs · moderate risk', dot: 'bg-foreground/60', color: 'text-foreground', emoji: '🔵', activeColor: 'bg-muted',       activeBorder: 'border-b-2 border-foreground/40' },
-  moderate:   { label: 'Moderate',   range: '6-7 legs · medium risk',   dot: 'bg-hold',          color: 'text-hold',      emoji: '🟡', activeColor: 'bg-hold/10',      activeBorder: 'border-b-2 border-hold' },
-  risky:      { label: 'Risky',      range: '8-10 legs · high risk',    dot: 'bg-down',          color: 'text-down',      emoji: '🔴', activeColor: 'bg-down/10',      activeBorder: 'border-b-2 border-down' },
+  ultra_safe: { label: TIER_LABELS.ultra_safe, range: tk('~2x combined odds'), dot: 'bg-up',            color: 'text-up',        emoji: '🟢', activeColor: 'bg-up/10',        activeBorder: 'border-b-2 border-up' },
+  safe:       { label: TIER_LABELS.safe, range: tk('~6x combined odds'), dot: 'bg-foreground/60', color: 'text-foreground', emoji: '🔵', activeColor: 'bg-muted',       activeBorder: 'border-b-2 border-foreground/40' },
+  moderate:   { label: TIER_LABELS.moderate, range: tk('~12x combined odds'), dot: 'bg-hold',          color: 'text-hold',      emoji: '🟡', activeColor: 'bg-hold/10',      activeBorder: 'border-b-2 border-hold' },
+  risky:      { label: TIER_LABELS.risky, range: tk('12x+ combined odds'), dot: 'bg-down',          color: 'text-down',      emoji: '🔴', activeColor: 'bg-down/10',      activeBorder: 'border-b-2 border-down' },
 };
 
 interface TierSelectorProps {
   tickets:      Ticket[];
   selectedTier: TicketTierKey | 'all';
   onSelect:     (tier: TicketTierKey | 'all') => void;
+  /** Tiers shown with a VIP lock instead of a count (free viewers). */
+  lockedTiers?: TicketTierKey[];
 }
 
-export function TierSelector({ tickets, selectedTier, onSelect }: TierSelectorProps) {
+export function TierSelector({ tickets, selectedTier, onSelect, lockedTiers = [] }: TierSelectorProps) {
+  const t = useT();
   const countForTier = (tier: TicketTierKey) => tickets.filter((t) => t.tier === tier).length;
 
   const tiers: Array<{ key: TicketTierKey | 'all'; label: string; sub: string; dot?: string; color?: string; count?: number }> = [
-    { key: 'all', label: 'All tiers', sub: `${tickets.length} tickets` },
+    { key: 'all', label: t('All profiles'), sub: t('{n} signal sets', { n: tickets.length }) },
     ...Object.entries(TIER_META).map(([key, m]) => ({
       key:   key as TicketTierKey,
-      label: m.label,
-      sub:   m.range,
+      label: t(m.label),
+      sub:   t(m.range),
       dot:   m.dot,
       color: m.color,
       count: countForTier(key as TicketTierKey),
@@ -60,7 +67,9 @@ export function TierSelector({ tickets, selectedTier, onSelect }: TierSelectorPr
                 <span className={cn('font-mono text-[11px] font-semibold uppercase tracking-wide', isActive && color ? color : 'text-foreground')}>
                   {label}
                 </span>
-                {typeof count === 'number' && (
+                {key !== 'all' && lockedTiers.includes(key) ? (
+                  <span className="inline-flex items-center gap-0.5 rounded bg-vip/15 px-1 font-mono text-[9px] font-semibold text-vip"><Lock className="h-2.5 w-2.5" />VIP</span>
+                ) : typeof count === 'number' && (
                   <span className="num text-[10px] text-muted-foreground">({count})</span>
                 )}
               </span>
@@ -72,3 +81,4 @@ export function TierSelector({ tickets, selectedTier, onSelect }: TierSelectorPr
     </div>
   );
 }
+

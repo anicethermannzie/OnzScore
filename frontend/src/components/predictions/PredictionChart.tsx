@@ -1,24 +1,27 @@
-'use client';
+﻿'use client';
 
 import { cn } from '@/lib/utils';
 import type { Prediction } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
+import { tk } from '@/i18n/translate';
 
 interface PredictionChartProps {
   prediction: Prediction;
 }
 
 const OUTCOME_LABEL: Record<Prediction['prediction'], string> = {
-  HOME_WIN: 'Home Win',
-  DRAW:     'Draw',
-  AWAY_WIN: 'Away Win',
+  HOME_WIN: tk('Home Win'),
+  DRAW:     tk('Draw'),
+  AWAY_WIN: tk('Away Win'),
 };
 
 // 1X2 probabilities as a market readout: a stacked hard-edged bar + a big
 // monospace call. Clearer than a donut and on-language with the rest of the app.
 export function PredictionChart({ prediction }: PredictionChartProps) {
+  const t = useT();
   const rows = [
     { key: 'home', code: '1', name: prediction.home_team, p: prediction.home_win, color: 'text-primary', bar: 'bg-primary' },
-    { key: 'draw', code: 'X', name: 'Draw',                p: prediction.draw,     color: 'text-hold',    bar: 'bg-hold' },
+    { key: 'draw', code: 'X', name: t('Draw'),                p: prediction.draw,     color: 'text-hold',    bar: 'bg-hold' },
     { key: 'away', code: '2', name: prediction.away_team, p: prediction.away_win, color: 'text-down',    bar: 'bg-down' },
   ];
 
@@ -36,8 +39,8 @@ export function PredictionChart({ prediction }: PredictionChartProps) {
       {/* The call */}
       <div className="flex items-end justify-between">
         <div>
-          <p className="label mb-1">Model call</p>
-          <p className="text-sm text-foreground">{OUTCOME_LABEL[pick]}</p>
+          <p className="label mb-1">{t('Model call')}</p>
+          <p className="text-sm text-foreground">{t(OUTCOME_LABEL[pick])}</p>
         </div>
         <p className={cn('num text-3xl font-bold leading-none', pickColor)}>
           {(pickProb * 100).toFixed(1)}<span className="text-lg">%</span>
@@ -69,3 +72,4 @@ export function PredictionChart({ prediction }: PredictionChartProps) {
     </div>
   );
 }
+

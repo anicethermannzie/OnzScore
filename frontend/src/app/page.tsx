@@ -1,7 +1,8 @@
-'use client';
+﻿'use client';
 
 import { useHydrated } from '@/hooks/useHydrated';
 import { useAuth } from '@/hooks/useAuth';
+import { WordmarkText } from '@/components/common/Wordmark';
 import { LandingPage } from '@/components/landing/LandingPage';
 import { Dashboard } from '@/components/home/Dashboard';
 
@@ -16,11 +17,9 @@ export default function HomePage() {
       <div className="flex flex-col items-center justify-center min-h-[70vh] gap-3 bg-background">
         <div className="flex items-center gap-2">
           <span className="h-1.5 w-1.5 rounded-sm bg-primary animate-live-pulse" />
-          <span className="font-mono text-lg font-bold tracking-tight text-foreground">
-            BET<span className="text-primary">ACTION</span>
-          </span>
+          <WordmarkText className="font-mono text-lg" />
         </div>
-        <div className="label">loading market</div>
+        <div className="label">loading matches</div>
       </div>
     );
   }
@@ -31,4 +30,5 @@ export default function HomePage() {
 
   return <LandingPage />;
 }
+
 

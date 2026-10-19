@@ -1,15 +1,46 @@
 const apiFootballService = require('../services/apiFootballService');
-const cacheKeys = require('../utils/cacheKeys');
+const logger = require('../utils/logger');
+const { calculateMomentum } = require('../services/momentumCalculator');
+const { trackOddsSnapshot } = require('../services/oddsTracker');
+const competitionService = require('../services/competitionService');
 const { CLUB_LEAGUES, INTERNATIONAL_COMPETITIONS, ALL_LEAGUES } = require('../config/leagues');
+
+/**
+ * Extract 1x2 odds from the first bookmaker that quotes the Match Winner
+ * market. Mirrors frontend/src/lib/matchDetail.ts's toMatchOdds — kept as a
+ * separate implementation because one runs server-side in JS and the other
+ * client-side in TS, but the two must stay in sync if API-Football's odds
+ * shape ever changes.
+ */
+function extractMatchWinnerOdds(oddsResponse) {
+  for (const entry of oddsResponse || []) {
+    for (const bookmaker of entry.bookmakers || []) {
+      const bet = (bookmaker.bets || []).find((b) => (b.name || '').toLowerCase() === 'match winner');
+      if (!bet) continue;
+
+      const read = (label) => {
+        const raw = (bet.values || []).find((v) => (v.value || '').toLowerCase() === label)?.odd;
+        const parsed = Number.parseFloat(raw);
+        return Number.isFinite(parsed) && parsed > 1 ? parsed : null;
+      };
+
+      const home = read('home');
+      const draw = read('draw');
+      const away = read('away');
+      if (home !== null && draw !== null && away !== null) {
+        return { home_odds: home, draw_odds: draw, away_odds: away, bookmaker: bookmaker.name };
+      }
+    }
+  }
+  return null;
+}
 
 const CLUB_LEAGUE_IDS = new Set(CLUB_LEAGUES.map(l => l.id));
 const INTERNATIONAL_COMPETITION_IDS = new Set(INTERNATIONAL_COMPETITIONS.map(l => l.id));
 
 /**
- * Set req.cacheKey before the cache middleware writes the response.
- * Using explicit keys (rather than req.originalUrl) gives us:
- *   - Normalised h2h keys (team order-independent)
- *   - Season-aware standing/stats keys
+ * Cache keys are declared per route in routes/matchRoutes.js and resolved by the
+ * cache middleware before these handlers run. Controllers stay unaware of caching.
  */
 
 const matchController = {
@@ -18,11 +49,10 @@ const matchController = {
    */
   getLiveMatches: async (req, res) => {
     try {
-      req.cacheKey = cacheKeys.liveMatches();
       const data = await apiFootballService.getLiveMatches();
       return res.status(200).json({ success: true, ...data });
     } catch (err) {
-      console.error('[matchController.getLiveMatches]', err.message);
+      logger.error('Upstream request failed', { handler: 'getLiveMatches', error: err.message });
       return res.status(err.status || 502).json({ error: 'Failed to fetch live matches' });
     }
   },
@@ -40,7 +70,6 @@ const matchController = {
         return res.status(400).json({ error: 'Invalid date format. Use YYYY-MM-DD.' });
       }
 
-      req.cacheKey = cacheKeys.matchesByDate(date);
       const data = await apiFootballService.getMatchesByDate(date);
       
       const club = [];
@@ -65,7 +94,7 @@ const matchController = {
         international
       });
     } catch (err) {
-      console.error('[matchController.getMatchesByDate]', err.message);
+      logger.error('Upstream request failed', { handler: 'getMatchesByDate', error: err.message });
       return res.status(err.status || 502).json({ error: 'Failed to fetch matches for date' });
     }
   },
@@ -76,7 +105,6 @@ const matchController = {
   getMatchById: async (req, res) => {
     try {
       const { id } = req.params;
-      req.cacheKey = cacheKeys.matchById(id);
       const data = await apiFootballService.getMatchById(id);
 
       if (!data.response?.length) {
@@ -85,7 +113,7 @@ const matchController = {
 
       return res.status(200).json({ success: true, ...data });
     } catch (err) {
-      console.error('[matchController.getMatchById]', err.message);
+      logger.error('Upstream request failed', { handler: 'getMatchById', error: err.message });
       return res.status(err.status || 502).json({ error: 'Failed to fetch match' });
     }
   },
@@ -96,11 +124,10 @@ const matchController = {
   getMatchOdds: async (req, res) => {
     try {
       const { id } = req.params;
-      req.cacheKey = cacheKeys.matchOdds(id);
       const data = await apiFootballService.getMatchOdds(id);
       return res.status(200).json({ success: true, ...data });
     } catch (err) {
-      console.error('[matchController.getMatchOdds]', err.message);
+      logger.error('Upstream request failed', { handler: 'getMatchOdds', error: err.message });
       return res.status(err.status || 502).json({ error: 'Failed to fetch match odds' });
     }
   },
@@ -111,12 +138,105 @@ const matchController = {
   getMatchStatistics: async (req, res) => {
     try {
       const { id } = req.params;
-      req.cacheKey = cacheKeys.matchStatistics(id);
       const data = await apiFootballService.getMatchStatistics(id);
       return res.status(200).json({ success: true, ...data });
     } catch (err) {
-      console.error('[matchController.getMatchStatistics]', err.message);
+      logger.error('Upstream request failed', { handler: 'getMatchStatistics', error: err.message });
       return res.status(err.status || 502).json({ error: 'Failed to fetch match statistics' });
+    }
+  },
+
+  /**
+   * GET /matches/:id/events
+   * Chronological goals/cards/substitutions/VAR log for a fixture.
+   */
+  getMatchEvents: async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = await apiFootballService.getMatchEvents(id);
+      return res.status(200).json({ success: true, ...data });
+    } catch (err) {
+      logger.error('Upstream request failed', { handler: 'getMatchEvents', error: err.message });
+      return res.status(err.status || 502).json({ error: 'Failed to fetch match events' });
+    }
+  },
+
+  /**
+   * GET /matches/:id/lineups
+   * Official line-ups. An empty `response` means "not published yet".
+   */
+  getMatchLineups: async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = await apiFootballService.getMatchLineups(id);
+      return res.status(200).json({ success: true, ...data });
+    } catch (err) {
+      logger.error('Upstream request failed', { handler: 'getMatchLineups', error: err.message });
+      return res.status(err.status || 502).json({ error: 'Failed to fetch match lineups' });
+    }
+  },
+
+  /**
+   * GET /matches/:id/momentum
+   * Minute-by-minute momentum built from real goal/card timestamps — see
+   * services/momentumCalculator.js for why shots/corners are not included.
+   */
+  getMatchMomentum: async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      const [fixtureData, eventsData] = await Promise.all([
+        apiFootballService.getMatchById(id),
+        apiFootballService.getMatchEvents(id),
+      ]);
+
+      const fixture = fixtureData.response?.[0];
+      if (!fixture) {
+        return res.status(404).json({ error: 'Match not found' });
+      }
+
+      const currentMinute = fixture.fixture?.status?.elapsed ?? 0;
+      const teams = {
+        homeTeamId: fixture.teams?.home?.id,
+        awayTeamId: fixture.teams?.away?.id,
+      };
+
+      const momentum = calculateMomentum(eventsData.response, null, currentMinute, teams);
+      return res.status(200).json({ success: true, ...momentum });
+    } catch (err) {
+      logger.error('Upstream request failed', { handler: 'getMatchMomentum', error: err.message });
+      return res.status(err.status || 502).json({ error: 'Failed to compute match momentum' });
+    }
+  },
+
+  /**
+   * GET /matches/:id/odds/live
+   * Current 1x2 odds plus movement since the last poll — see services/oddsTracker.js.
+   */
+  getLiveOdds: async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = await apiFootballService.getMatchOdds(id);
+      const odds = extractMatchWinnerOdds(data.response);
+
+      if (!odds) {
+        return res.status(404).json({ error: 'No odds available for this match yet' });
+      }
+
+      const movement = await trackOddsSnapshot(id, odds);
+
+      return res.status(200).json({
+        success: true,
+        home_odds: odds.home_odds,
+        draw_odds: odds.draw_odds,
+        away_odds: odds.away_odds,
+        bookmaker: odds.bookmaker,
+        movement,
+        last_updated: new Date().toISOString(),
+      });
+    } catch (err) {
+      logger.error('Upstream request failed', { handler: 'getLiveOdds', error: err.message });
+      return res.status(err.status || 502).json({ error: 'Failed to fetch live odds' });
     }
   },
 
@@ -124,15 +244,39 @@ const matchController = {
    * GET /leagues/:leagueId/standings
    * Query param: ?season=2024  (defaults to current year)
    */
+  /**
+   * GET /leagues/:leagueId/competition?season=YYYY
+   * Current season (provider's) tables for every group plus the knockout
+   * bracket for cup formats. Only configured competitions, so arbitrary ids
+   * cannot spend the upstream quota.
+   */
+  getCompetition: async (req, res) => {
+    const leagueId = Number(req.params.leagueId);
+    if (!ALL_LEAGUES.some((l) => l.id === leagueId)) {
+      return res.status(404).json({ error: 'Competition not found' });
+    }
+    const season = req.query.season === undefined ? null : Number(req.query.season);
+    if (season !== null && (!Number.isInteger(season) || season < 2000 || season > 2100)) {
+      return res.status(400).json({ error: 'Invalid season' });
+    }
+    try {
+      const data = await competitionService.build(leagueId, season);
+      if (!data) return res.status(404).json({ error: 'Competition not found' });
+      return res.status(200).json({ success: true, ...data });
+    } catch (err) {
+      logger.error('Upstream request failed', { handler: 'getCompetition', error: err.message });
+      return res.status(err.status || 502).json({ error: 'Failed to fetch competition' });
+    }
+  },
+
   getStandings: async (req, res) => {
     try {
       const { leagueId } = req.params;
       const season = req.query.season || new Date().getFullYear();
-      req.cacheKey = cacheKeys.standings(leagueId, season);
       const data = await apiFootballService.getStandings(leagueId, season);
       return res.status(200).json({ success: true, ...data });
     } catch (err) {
-      console.error('[matchController.getStandings]', err.message);
+      logger.error('Upstream request failed', { handler: 'getStandings', error: err.message });
       return res.status(err.status || 502).json({ error: 'Failed to fetch standings' });
     }
   },
@@ -150,11 +294,10 @@ const matchController = {
         return res.status(400).json({ error: 'Query param "league" is required' });
       }
 
-      req.cacheKey = cacheKeys.teamStats(teamId, leagueId, season);
       const data = await apiFootballService.getTeamStats(leagueId, season, teamId);
       return res.status(200).json({ success: true, ...data });
     } catch (err) {
-      console.error('[matchController.getTeamStats]', err.message);
+      logger.error('Upstream request failed', { handler: 'getTeamStats', error: err.message });
       return res.status(err.status || 502).json({ error: 'Failed to fetch team stats' });
     }
   },
@@ -166,11 +309,10 @@ const matchController = {
     try {
       const { team1Id, team2Id } = req.params;
       // Normalised key regardless of param order
-      req.cacheKey = cacheKeys.headToHead(team1Id, team2Id);
       const data = await apiFootballService.getHeadToHead(team1Id, team2Id);
       return res.status(200).json({ success: true, ...data });
     } catch (err) {
-      console.error('[matchController.getHeadToHead]', err.message);
+      logger.error('Upstream request failed', { handler: 'getHeadToHead', error: err.message });
       return res.status(err.status || 502).json({ error: 'Failed to fetch head-to-head data' });
     }
   },
@@ -195,7 +337,7 @@ const matchController = {
       }
       return res.status(200).json({ success: true, ...data });
     } catch (err) {
-      console.error('[matchController.getInternationalMatches]', err.message);
+      logger.error('Upstream request failed', { handler: 'getInternationalMatches', error: err.message });
       return res.status(err.status || 502).json({ error: 'Failed to fetch international matches' });
     }
   },
@@ -220,7 +362,7 @@ const matchController = {
       }
       return res.status(200).json({ success: true, ...data });
     } catch (err) {
-      console.error('[matchController.getClubMatches]', err.message);
+      logger.error('Upstream request failed', { handler: 'getClubMatches', error: err.message });
       return res.status(err.status || 502).json({ error: 'Failed to fetch club matches' });
     }
   },
@@ -232,7 +374,7 @@ const matchController = {
     try {
       return res.status(200).json({ success: true, leagues: ALL_LEAGUES });
     } catch (err) {
-      console.error('[matchController.getLeagues]', err.message);
+      logger.error('Upstream request failed', { handler: 'getLeagues', error: err.message });
       return res.status(500).json({ error: 'Failed to fetch leagues' });
     }
   },
@@ -244,7 +386,7 @@ const matchController = {
     try {
       return res.status(200).json({ success: true, leagues: INTERNATIONAL_COMPETITIONS });
     } catch (err) {
-      console.error('[matchController.getInternationalLeagues]', err.message);
+      logger.error('Upstream request failed', { handler: 'getInternationalLeagues', error: err.message });
       return res.status(500).json({ error: 'Failed to fetch international leagues' });
     }
   },
@@ -256,7 +398,7 @@ const matchController = {
     try {
       return res.status(200).json({ success: true, leagues: CLUB_LEAGUES });
     } catch (err) {
-      console.error('[matchController.getClubLeagues]', err.message);
+      logger.error('Upstream request failed', { handler: 'getClubLeagues', error: err.message });
       return res.status(500).json({ error: 'Failed to fetch club leagues' });
     }
   },

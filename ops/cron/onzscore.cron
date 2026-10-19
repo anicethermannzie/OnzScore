@@ -1,0 +1,16 @@
+# Crontab de l'utilisateur deploy : crontab /opt/onzscore/ops/cron/onzscore.cron
+# Heures en UTC sur le serveur (03:15 UTC = 23:15 à New York en été).
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Sauvegarde Postgres chaque nuit
+15 3 * * *  /opt/onzscore/ops/backup/backup-postgres.sh >> /var/log/onzscore/backup.log 2>&1
+
+# Test de restauration chaque dimanche
+45 4 * * 0  /opt/onzscore/ops/backup/restore-test.sh >> /var/log/onzscore/restore-test.log 2>&1
+
+# Surveillance disque toutes les 15 min
+*/15 * * * * /opt/onzscore/ops/disk/check-disk.sh >> /var/log/onzscore/disk.log 2>&1
+
+# Nettoyage Docker hebdomadaire (images orphelines de plus de 7 jours)
+30 5 * * 1  docker image prune -af --filter "until=168h" >> /var/log/onzscore/prune.log 2>&1

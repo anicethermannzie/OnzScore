@@ -1,7 +1,8 @@
 'use strict';
 
-const { emitToMatchRoom, emitToLeagueRoom, emitToPredictionsRoom, getRoomStats } = require('../services/socketService');
-const { SERVER_EVENTS } = require('../services/notificationTypes');
+const { emitToRooms, getRoomStats } = require('../services/socketService');
+const { SERVER_EVENTS, ROOMS } = require('../services/notificationTypes');
+const { classifyEvent, identifier, publicPayload, PUBLIC_MATCH_EVENT } = require('../services/realtimePolicy');
 const logger = require('../utils/logger');
 
 // Whitelist of event types that external services may send via REST
@@ -23,7 +24,7 @@ const ALLOWED_EVENTS = new Set(Object.values(SERVER_EVENTS));
  *   }
  */
 async function sendMatchEvent(req, res) {
-  const { type, matchId, leagueId, data = {} } = req.body;
+  const { type, matchId, leagueId, data = {} } = req.body || {};
 
   if (!type || !matchId) {
     return res.status(400).json({ error: '"type" and "matchId" are required' });
@@ -37,18 +38,19 @@ async function sendMatchEvent(req, res) {
   }
 
   try {
-    const payload = { matchId, ...data };
-
-    emitToMatchRoom(req.io, matchId, type, payload);
-
-    if (leagueId) {
-      emitToLeagueRoom(req.io, leagueId, type, payload);
-    }
-
-    // prediction:updated also targets the predictions room
-    if (type === SERVER_EVENTS.PREDICTION_UPDATED) {
-      emitToPredictionsRoom(req.io, matchId, type, payload);
-    }
+    identifier(matchId);
+    if (leagueId !== undefined) identifier(leagueId);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid payload');
+    if (classifyEvent(type) === PUBLIC_MATCH_EVENT) publicPayload(type, data, matchId);
+  } catch {
+    return res.status(400).json({ error: 'Invalid notification payload' });
+  }
+  try {
+    const payload = { ...data, matchId: identifier(matchId) };
+    // One logical publication: union all rooms, authorize and deliver once.
+    await emitToRooms(req.io, [ROOMS.match(matchId),
+      ...(leagueId ? [ROOMS.league(leagueId)] : []),
+      ...(type === SERVER_EVENTS.PREDICTION_UPDATED ? [ROOMS.predictions(matchId)] : [])], type, payload, matchId);
 
     logger.info('Match event sent via REST', { type, matchId, leagueId });
 

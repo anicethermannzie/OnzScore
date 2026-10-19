@@ -3,8 +3,24 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const authRoutes = require('./routes/authRoutes');
+const billingRoutes = require('./routes/billingRoutes');
+const billingController = require('./controllers/billingController');
+const mobileMoneyController = require('./controllers/mobileMoneyController');
+const logger = require('./utils/logger');
+const { healthRouter } = require('./health');
+const { pool } = require('./config/database');
 
 const app = express();
+
+// ── Proxy awareness ──────────────────────────────────────────────────────────
+// The service only ever receives connections from the nginx gateway, so req.ip
+// was resolving to the gateway's address for every request. That made the rate
+// limiter below a single global bucket shared by the entire user base (~7
+// requests/minute for everyone combined) and made its brute-force protection
+// meaningless. Trusting exactly one hop restores the real client IP from
+// X-Forwarded-For without letting a client forge it — nginx overwrites the
+// header it appends to.
+app.set('trust proxy', 1);
 
 // ── Security middleware ──────────────────────────────────────────────────────
 app.use(helmet());
@@ -14,7 +30,17 @@ app.use(cors({
   credentials: true,
 }));
 
-// ── Rate limiting: 100 requests / 15 min per IP ──────────────────────────────
+// ── Health / readiness ───────────────────────────────────────────────────────
+// Mounted before the rate limiter: Docker's probes must never be throttled.
+app.use(healthRouter({ service: 'auth-service', pgPool: pool }));
+
+// Service-authenticated introspection has separate admission and database
+// limits. Do not put server-to-server checks in the client-IP limiter:
+// every connected socket would otherwise share and exhaust the same bucket.
+app.use('/internal', require('./routes/sessionStatusRoutes'));
+
+// ── Rate limiting ────────────────────────────────────────────────────────────
+// Baseline for the whole service, per client IP.
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
@@ -24,21 +50,62 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-// ── Body parsing ─────────────────────────────────────────────────────────────
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-// ── Health check ─────────────────────────────────────────────────────────────
-app.get('/health', (req, res) => {
-  res.status(200).json({
-    status: 'ok',
-    service: 'auth-service',
-    timestamp: new Date().toISOString(),
-  });
+// Credential endpoints get a far tighter budget: 10 attempts per 15 minutes per
+// IP. Successful logins are not counted, so a legitimate user who signs in on
+// several devices is unaffected while online guessing is throttled to a crawl.
+const credentialLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many attempts. Please wait 15 minutes and try again.' },
 });
 
+// ── Stripe webhook (raw body) ─────────────────────────────────────────────────
+// Registered ahead of the global express.json() below: Stripe's signature
+// covers the exact request bytes, so this route must read the body as a raw
+// Buffer via express.raw() before anything JSON-parses (and thereby mutates)
+// it. Express runs middleware/routes in registration order, and this handler
+// always ends the response itself, so requests to this exact path never reach
+// express.json() below it.
+app.post(
+  '/api/auth/billing/webhook',
+  express.raw({ type: 'application/json', limit: '1mb' }),
+  billingController.webhook
+);
+
+// ── Body parsing ─────────────────────────────────────────────────────────────
+app.use(express.json({ limit: '10kb' }));
+app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+
 // ── Routes ───────────────────────────────────────────────────────────────────
+// ── Mobile Money (CinetPay), unauthenticated parts ───────────────────────────
+// The offer is shown on the public pricing page. CinetPay calls notify (GET to
+// test the URL, POST form-encoded per payment event); it carries no token and
+// is never trusted — the controller re-checks every transaction with CinetPay.
+const notifyLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false });
+app.get('/api/auth/billing/mobile-money/offer', mobileMoneyController.getOffer);
+app.get('/api/auth/billing/mobile-money/notify', notifyLimiter, mobileMoneyController.notify);
+app.post('/api/auth/billing/mobile-money/notify', notifyLimiter, mobileMoneyController.notify);
+
+app.use('/api/auth/login', credentialLimiter);
+app.use('/api/auth/register', credentialLimiter);
+// forgot-password sends an email per request — the same tight budget as
+// login/register keeps it from being used to spam a victim's inbox.
+app.use('/api/auth/forgot-password', credentialLimiter);
+app.use('/api/auth/reset-password', credentialLimiter);
 app.use('/api/auth', authRoutes);
+// Bearer-token-authenticated billing endpoints (create-checkout-session,
+// create-portal-session, status). Deliberately NOT nested under authRoutes:
+// that router's CSRF guard (utils/sessionCookie.protect) exists for the
+// cookie-based session flow login/refresh/logout rely on, which these routes
+// do not use — a Bearer token is never sent automatically by a browser the
+// way a cookie is, so the cross-site-request-forgery it guards against does
+// not apply here. authenticate() (in billingRoutes.js) is the real guard.
+app.use('/api/auth/billing', billingRoutes);
+// Monthly budget reminder and self-chosen pause ("mode calme").
+app.use('/api/auth/wellbeing', require('./routes/wellbeingRoutes'));
 
 // ── 404 handler ──────────────────────────────────────────────────────────────
 app.use((req, res) => {
@@ -46,10 +113,13 @@ app.use((req, res) => {
 });
 
 // ── Global error handler ─────────────────────────────────────────────────────
+// err.message can carry driver internals (connection strings, constraint names),
+// so it is logged but never returned to the client.
 app.use((err, req, res, _next) => {
-  console.error('[auth-service] Unhandled error:', err);
-  res.status(err.status || 500).json({
-    error: err.message || 'Internal server error',
+  logger.error('Unhandled error', { error: err.message, path: req.originalUrl, stack: err.stack });
+  const status = err.status || 500;
+  res.status(status).json({
+    error: status === 500 ? 'Internal server error' : err.expose ? err.message : 'Request failed',
   });
 });
 

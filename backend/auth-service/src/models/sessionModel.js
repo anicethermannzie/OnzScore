@@ -1,15 +1,8 @@
 const { randomBytes, randomUUID, createHash } = require('crypto');
-const { pool } = require('../config/database');
+const { pool, sessionPool } = require('../config/database');
 const hash = token => createHash('sha256').update(token).digest('hex');
 const newToken = () => randomBytes(32).toString('hex');
-async function initialize() {
-  await pool.query(`CREATE TABLE IF NOT EXISTS auth_sessions (
-    id UUID PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    expires_at TIMESTAMPTZ NOT NULL, revoked BOOLEAN NOT NULL DEFAULT FALSE);
-    CREATE TABLE IF NOT EXISTS auth_refresh_tokens (
-    token_hash TEXT PRIMARY KEY, session_id UUID NOT NULL REFERENCES auth_sessions(id) ON DELETE CASCADE,
-    consumed BOOLEAN NOT NULL DEFAULT FALSE)`);
-}
+// Schema lives in migrations/002_create_sessions.sql — see config/migrate.js.
 async function create(userId) {
   const id = randomUUID(), token = newToken();
   const client = await pool.connect();
@@ -50,8 +43,48 @@ async function revoke(token) {
   if (token) await pool.query(`UPDATE auth_sessions SET revoked=TRUE WHERE id IN
     (SELECT session_id FROM auth_refresh_tokens WHERE token_hash=$1)`, [hash(token)]);
 }
+/**
+ * Revoke every session for a user — used after a password reset, so a
+ * session an attacker already holds (e.g. from before the owner noticed their
+ * password was compromised) doesn't survive the reset meant to shut them out.
+ */
+async function revokeAllForUser(userId) {
+  await pool.query('UPDATE auth_sessions SET revoked=TRUE WHERE user_id=$1', [userId]);
+}
 async function active(id) {
   const { rows } = await pool.query('SELECT id FROM auth_sessions WHERE id=$1 AND revoked=FALSE AND expires_at>NOW()', [id]);
   return rows.length > 0;
 }
-module.exports = { initialize, create, resolve, revoke, active };
+// One query for a batch of already signature-verified token claims. Bind the
+// session to its user and require the user to still exist, even without cascades.
+async function activeForClaims(claims) {
+  if (!claims.length) return [];
+  // VIP = the Stripe rules below OR an active Mobile Money pass (migration 010).
+  const { rows } = await sessionPool.query(`SELECT s.id, s.user_id,
+    CASE WHEN EXISTS (SELECT 1 FROM vip_passes p WHERE p.user_id=u.id AND p.revoked_at IS NULL
+        AND p.starts_at<=NOW() AND p.ends_at>NOW())
+    THEN 'vip'
+    WHEN u.plan='vip' AND NOT subscription.entitlement_revoked AND (
+      (subscription.status IN ('active','trialing') AND isfinite(subscription.current_period_end)
+        AND subscription.current_period_end>NOW())
+      OR (subscription.status='past_due' AND subscription.retry_eligible
+        AND isfinite(subscription.first_payment_failed_at) AND isfinite(subscription.payment_grace_until)
+        AND subscription.first_payment_failed_at<=NOW()
+        AND subscription.payment_grace_until>NOW()
+        AND subscription.payment_grace_until=subscription.first_payment_failed_at+INTERVAL '72 hours'
+        AND length(subscription.grace_invoice_id)>0)
+    ) THEN 'vip' ELSE 'free' END AS plan
+    FROM auth_sessions s
+    JOIN users u ON u.id=s.user_id
+    LEFT JOIN LATERAL (
+      SELECT status, current_period_end, retry_eligible, first_payment_failed_at,
+        payment_grace_until, grace_invoice_id, entitlement_revoked FROM subscriptions WHERE user_id=u.id
+      ORDER BY created_at DESC, id DESC LIMIT 1
+    ) subscription ON TRUE
+    JOIN unnest($1::uuid[], $2::integer[]) AS requested(id,user_id)
+      ON requested.id=s.id AND requested.user_id=s.user_id
+    WHERE s.revoked=FALSE AND s.expires_at>NOW()`,
+  [claims.map(c => c.sid), claims.map(c => c.id)]);
+  return rows;
+}
+module.exports = { create, resolve, revoke, revokeAllForUser, active, activeForClaims };

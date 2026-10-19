@@ -1,5 +1,5 @@
 """
-Odds anomaly detector (Avis 2).
+Odds anomaly detector.
 
 Reads 1x2 bookmaker odds for a match, converts them to margin-free implied
 probabilities, identifies the true favourite, and flags anomalies (favourite
@@ -77,9 +77,6 @@ class OddsAnalyzer:
 
         if 0 < draw_odds < 2.5:
             anomaly_reasons.append("Draw is highly likely according to bookmakers")
-
-        # Value detection: compare our prediction vs bookmaker
-        # If our predicted probability > implied probability -> value bet
 
         return {
             "favorite": favorite,

@@ -1,4 +1,6 @@
 const { Pool } = require('pg');
+const logger = require('../utils/logger');
+const validation = require('./sessionValidation');
 
 const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
@@ -12,7 +14,20 @@ const pool = new Pool({
 });
 
 pool.on('error', (err) => {
-  console.error('[auth-service] Unexpected PostgreSQL pool error:', err.message);
+  logger.error('Unexpected PostgreSQL pool error', { error: err.message });
 });
 
-module.exports = { pool };
+// Reserve the existing pool for login, refresh, logout and password reset.
+// Server statement_timeout terminates work even if an upstream client aborts.
+const sessionPool = new Pool({ ...pool.options,
+  // pg-pool makes this property non-enumerable; object spread omits it.
+  password: pool.options.password,
+  max: validation.concurrent,
+  connectionTimeoutMillis: validation.connectionTimeout,
+  statement_timeout: validation.queryTimeout,
+  query_timeout: validation.queryTimeout + 250,
+  application_name: 'matchwise-session-validation',
+});
+sessionPool.on('error', () => logger.error('Session validation database connection unavailable'));
+
+module.exports = { pool, sessionPool };

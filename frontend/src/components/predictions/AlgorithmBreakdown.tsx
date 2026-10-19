@@ -1,6 +1,6 @@
-'use client';
+﻿'use client';
 
-import { Info } from 'lucide-react';
+import { Info, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -8,6 +8,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import type { Prediction } from '@/types';
+import { useT } from '@/i18n/LocaleProvider';
 
 // ── Factor config ─────────────────────────────────────────────────────────────
 
@@ -30,49 +31,70 @@ interface AlgorithmBreakdownProps {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function AlgorithmBreakdown({ prediction, className }: AlgorithmBreakdownProps) {
+  const t = useT();
   const { factors, home_team, away_team } = prediction;
+
+  // The server withholds the factor breakdown from free plans — it is a VIP row
+  // on the pricing page — so the data genuinely is not in this response. Say so
+  // plainly instead of rendering a chart full of zeroes.
+  if (!factors) {
+    return (
+      <div
+        className={cn(
+          'flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-card/50 py-8 px-4 text-center',
+          className,
+        )}
+      >
+        <Lock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+        <p className="text-sm font-semibold text-foreground">{t('Factor breakdown is a VIP feature')}</p>
+        <p className="text-xs text-muted-foreground max-w-[280px]">
+          {t('See exactly how form, head-to-head, venue, expected goals and market consensus combine into this prediction.')}
+        </p>
+      </div>
+    );
+  }
 
   const factorList: Factor[] = [
     {
       key:     'form',
-      label:   'Recent Form',
+      label:   t('Recent Form'),
       weight:  30,
       home:    factors.home_form_score,
       away:    factors.away_form_score,
-      tooltip: 'Win-rate over last 5 matches. Wins = 3pts, Draws = 1pt. Normalised 0–1.',
+      tooltip: t('Win-rate over last 5 matches. Wins = 3pts, Draws = 1pt. Normalised 0–1.'),
     },
     {
       key:     'h2h',
-      label:   'Head to Head',
+      label:   t('Head to Head'),
       weight:  20,
       home:    factors.home_h2h_score,
       away:    factors.away_h2h_score,
-      tooltip: 'Win/draw/loss record across last 10 head-to-head meetings.',
+      tooltip: t('Win/draw/loss record across last 10 head-to-head meetings.'),
     },
     {
       key:     'venue',
-      label:   'Home / Away Advantage',
+      label:   t('Home / Away Advantage'),
       weight:  15,
       home:    factors.home_home_win_rate,
       away:    factors.away_away_win_rate,
-      tooltip: "Home team's home win rate vs away team's away win rate this season.",
+      tooltip: t("Home team's home win rate vs away team's away win rate this season."),
     },
     {
       key:     'goals',
-      label:   'Expected Goals',
+      label:   t('Expected Goals'),
       weight:  20,
       home:    factors.home_expected_goals,
       away:    factors.away_expected_goals,
-      tooltip: 'xG model: shot quality, location, and volume over last 5 matches.',
+      tooltip: t('xG model: shot quality, location, and volume over last 5 matches.'),
     },
     {
       key:     'odds',
-      label:   'Bookmaker Consensus',
+      label:   t('Bookmaker Consensus'),
       weight:  15,
       // derive implied probabilities from our model's output as proxy
       home:    prediction.home_win,
       away:    prediction.away_win,
-      tooltip: 'Aggregate implied probability drawn from major bookmaker markets.',
+      tooltip: t('Aggregate implied probability drawn from major bookmaker markets.'),
     },
   ];
 
@@ -81,7 +103,7 @@ export function AlgorithmBreakdown({ prediction, className }: AlgorithmBreakdown
       {/* Team labels */}
       <div className="flex items-center justify-between text-[12px] font-semibold">
         <span className="text-primary truncate">{home_team}</span>
-        <span className="label shrink-0 px-2">v</span>
+        <span className="label shrink-0 px-2">{t('vs')}</span>
         <span className="text-down truncate text-right">{away_team}</span>
       </div>
 
@@ -103,7 +125,7 @@ export function AlgorithmBreakdown({ prediction, className }: AlgorithmBreakdown
               </span>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button type="button" aria-label={`About ${f.label}`} className="shrink-0">
+                  <button type="button" aria-label={t('About {topic}', { topic: f.label })} className="shrink-0">
                     <Info className="h-3 w-3 text-muted-foreground/50 cursor-help" />
                   </button>
                 </TooltipTrigger>
@@ -131,7 +153,7 @@ export function AlgorithmBreakdown({ prediction, className }: AlgorithmBreakdown
 
             {/* Favour label */}
             <p className="label normal-case tracking-normal text-muted-foreground/70">
-              {isEven ? 'Evenly matched' : `Favours ${homeleads ? home_team : away_team}`}
+              {isEven ? t('Evenly matched') : t('Favours {team}', { team: homeleads ? home_team : away_team })}
             </p>
           </div>
         );
@@ -139,3 +161,4 @@ export function AlgorithmBreakdown({ prediction, className }: AlgorithmBreakdown
     </div>
   );
 }
+

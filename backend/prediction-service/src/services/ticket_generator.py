@@ -1,22 +1,40 @@
 """
 Ticket generator service.
 
-Builds 4 risk-tiered betting tickets (Ultra Safe / Safe / Moderate / Risky)
-from a list of fully-predicted fixtures.
+Builds 4 risk-tiered betting tickets (Steady / Balanced / Bold / Long Shot)
+from a list of fully-predicted fixtures, each aimed at a target combined-odds
+band (~2x / ~6x / ~12x / 12x+) rather than a fixed number of legs.
 
 Pipeline:
   1. Flatten all market probabilities from all fixtures into a flat list
      of "bet options", each with fixture_id, market, probability, odds.
   2. For each tier, filter options by minimum probability threshold.
-  3. Use a greedy selection:
-       - Sort by probability descending.
+  3. Use a greedy selection ordered by how close each option's odds are to
+     the per-leg price the tier would need, repeated across its expected
+     leg count, to land on its target — not raw probability order. A slate
+     dominated by one-sided fixtures produces hundreds of near-1.00-odds
+     "sure thing" legs (e.g. a 95% favorite's Over 0.5 Goals); sorting those
+     first starves the selection before it reaches odds that actually move
+     the combined price, so a "Steady ~2x" tier would need 9+ near-certainties
+     stacked together to get there at all — more legs than "steady" should
+     ever mean. Sorting toward the needed per-leg price instead reaches the
+     target in a believable number of legs, still gated by the tier's own
+     minimum probability floor so nothing reckless gets in.
        - Max 1 leg per fixture.
        - Max 2 legs of the same market type.
-       - Stop when target legs reached.
-  4. If not enough eligible legs, blend in mock data (never return empty ticket).
+       - Stop once the combined odds crosses the tier's target band and the
+         minimum leg count is met, or at the tier's max leg count.
+  4. If a tier cannot reach its minimum leg count, or never reaches its
+     target odds band, from real predictions, it is omitted.
   5. Return Ticket objects ready for the API response.
+
+A ticket is a betting recommendation a customer may stake real money on, so
+every leg must correspond to a real fixture with a real computed probability.
+This generator previously padded short tiers from a hardcoded list of invented
+fixtures; returning fewer tickets is the only acceptable failure mode.
 """
 
+import math
 import uuid
 from collections import defaultdict
 from datetime import datetime
@@ -26,35 +44,50 @@ from src.models.prediction import FullPredictionResult, Ticket, TicketLeg, Ticke
 
 
 # ── Tier configuration ────────────────────────────────────────────────────────
+#
+# Each tier targets a combined-odds BAND, not a fixed leg count — Steady aims
+# near 2x, Balanced near 6x, Bold near 12x, Long Shot above that. Legs are
+# stacked safest-first (see _select_legs) until the combined price crosses
+# into the band; how many real legs that takes varies day to day with
+# whatever fixtures and probabilities actually exist. target_odds is
+# (min, max); max is None for Long Shot, which has no ceiling.
 
 TIER_CONFIG: dict[str, dict] = {
     TicketTier.ULTRA_SAFE: {
-        "name": "Ultra Safe",
+        "name": "Steady",
         "emoji": "🟢",
-        "legs": (2, 3),
-        "min_probability": 0.82,
-        "description": "Very high probability, low risk",
+        "target_odds": (1.6, 3.0),
+        "min_legs": 1,
+        "max_legs": 4,
+        "min_probability": 0.60,
+        "description": "Aims for roughly 2x combined odds from the safest available picks",
     },
     TicketTier.SAFE: {
-        "name": "Safe",
+        "name": "Balanced",
         "emoji": "🔵",
-        "legs": (4, 5),
-        "min_probability": 0.68,
-        "description": "Good probability with decent returns",
+        "target_odds": (4.0, 8.0),
+        "min_legs": 2,
+        "max_legs": 6,
+        "min_probability": 0.45,
+        "description": "Aims for roughly 6x combined odds",
     },
     TicketTier.MODERATE: {
-        "name": "Moderate",
+        "name": "Bold",
         "emoji": "🟡",
-        "legs": (6, 7),
-        "min_probability": 0.55,
-        "description": "Balanced risk and reward",
+        "target_odds": (9.0, 15.0),
+        "min_legs": 3,
+        "max_legs": 8,
+        "min_probability": 0.30,
+        "description": "Aims for roughly 12x combined odds",
     },
     TicketTier.RISKY: {
-        "name": "Risky",
+        "name": "Long Shot",
         "emoji": "🔴",
-        "legs": (8, 10),
-        "min_probability": 0.40,
-        "description": "High risk, high reward",
+        "target_odds": (15.0, None),
+        "min_legs": 4,
+        "max_legs": 10,
+        "min_probability": 0.15,
+        "description": "Aims for more than 12x combined odds",
     },
 }
 
@@ -156,6 +189,21 @@ _SELECTION_LABELS: dict[str, str] = {
     "away_lead_anytime": "{away} to Lead at Anytime",
 }
 
+# Lines no ticket recommends, whatever the model says: 5+ and 6+ goal games
+# are rare in real football, so a high probability on them means the inputs
+# were thin or extreme (early season, lopsided cup ties), not that the match
+# will be a goal-fest. They stay visible as markets on the match page.
+# Also out: markets a coupon could not be graded on from the final and
+# half-time scores (corners, comebacks, leading at any time) — every coupon
+# leg must be checkable afterwards (see services/ticket_record.py).
+_NEVER_IN_TICKETS: frozenset[str] = frozenset({
+    "btts_yes_over_4_5", "btts_yes_over_5_5",
+    "btts_no_over_4_5", "btts_no_over_5_5",
+    "over_8_5", "over_9_5", "over_10_5",
+    "home_comeback", "away_comeback", "any_comeback",
+    "home_lead_anytime", "away_lead_anytime",
+})
+
 # Market-type grouping for diversity enforcement
 _MARKET_GROUP: dict[str, str] = {
     "home_win": "1x2", "draw": "1x2", "away_win": "1x2",
@@ -169,6 +217,35 @@ _MARKET_GROUP: dict[str, str] = {
     "dc_1x": "double_chance", "dc_12": "double_chance", "dc_x2": "double_chance",
     "home_clean_sheet": "clean_sheet", "away_clean_sheet": "clean_sheet",
 }
+
+# Broader theme behind each market_group, for ticket-wide diversity. Several
+# distinct market_groups are really the same underlying read on a fixture
+# wearing a different label — e.g. a heavy favourite's handicap line and its
+# "Team Over 0.5 Goals" line both just say "this team dominates". Capping at
+# the market_group level alone let a ticket end up as 3 different-looking
+# legs that were all effectively the same bet on a lopsided fixture.
+_MARKET_FAMILY: dict[str, str] = {
+    "1x2": "result",
+    "double_chance": "result",
+    "halftime_result": "result",
+    "halftime_fulltime": "result",
+    "draw_no_bet": "result",
+    "over_under": "goals",
+    "btts": "goals",
+    "btts_result": "goals",
+    "btts_total_goals": "goals",
+    "correct_score": "goals",
+    "team_total_goals": "margin",
+    "handicap": "margin",
+    "win_both_halves": "margin",
+    "win_either_half": "margin",
+    "lead_at_anytime": "margin",
+    "clean_sheet": "defense",
+    "corners": "corners",
+    "win_from_behind": "comeback",
+}
+
+MAX_SAME_FAMILY: int = 2   # ticket-wide cap, coarser than MAX_SAME_MARKET
 
 
 # ── Odds calculation ──────────────────────────────────────────────────────────
@@ -189,7 +266,7 @@ def _prob_to_odds(probability: float) -> float:
 class _BetOption:
     __slots__ = (
         "fixture_id", "match", "league", "kickoff",
-        "market", "market_group", "selection", "probability", "odds",
+        "market", "market_group", "family", "selection", "probability", "odds", "odds_source",
     )
 
     def __init__(
@@ -202,6 +279,7 @@ class _BetOption:
         selection: str,
         probability: float,
         odds: float,
+        odds_source: str = "model",
     ):
         self.fixture_id = fixture_id
         self.match = match
@@ -211,6 +289,7 @@ class _BetOption:
         self.selection = selection
         self.probability = probability
         self.odds = odds
+        self.odds_source = odds_source
 
         # Dynamic prefix/suffix market group classification
         if market.startswith("correct_score_"):
@@ -240,6 +319,8 @@ class _BetOption:
         else:
             self.market_group = _MARKET_GROUP.get(market, market)
 
+        self.family = _MARKET_FAMILY.get(self.market_group, self.market_group)
+
     def to_leg(self) -> TicketLeg:
         return TicketLeg(
             fixture_id=self.fixture_id,
@@ -250,6 +331,7 @@ class _BetOption:
             selection=self.selection,
             probability=self.probability,
             odds=self.odds,
+            odds_source=self.odds_source,
         )
 
 
@@ -275,8 +357,12 @@ def _flatten(predictions: list[FullPredictionResult]) -> list[_BetOption]:
         kickoff = pred.kickoff
         fid = pred.fixture_id
 
-        def add(market: str, prob: float) -> None:
+        def add(market: str, prob: float, market_odds: Optional[float] = None) -> None:
             if 0 < prob < 1:  # exclude degenerate probabilities
+                if market_odds is not None and market_odds > 1:
+                    odds, odds_source = round(market_odds, 2), "market"
+                else:
+                    odds, odds_source = _prob_to_odds(prob), "model"
                 options.append(_BetOption(
                     fixture_id=fid,
                     match=match,
@@ -285,13 +371,15 @@ def _flatten(predictions: list[FullPredictionResult]) -> list[_BetOption]:
                     market=market,
                     selection=_label(market, home, away),
                     probability=round(prob, 4),
-                    odds=_prob_to_odds(prob),
+                    odds=odds,
+                    odds_source=odds_source,
                 ))
 
-        # 1x2 (We add it using individual keys)
-        add("home_win", pred.home_win)
-        add("draw", pred.draw)
-        add("away_win", pred.away_win)
+        # 1x2 — real bookmaker price when this fixture's odds response quoted
+        # one, the model-derived estimate otherwise (see predictor._parse_odds).
+        add("home_win", pred.home_win, pred.home_market_odds)
+        add("draw", pred.draw, pred.draw_market_odds)
+        add("away_win", pred.away_win, pred.away_market_odds)
 
         m = pred.markets
 
@@ -422,78 +510,68 @@ def _flatten(predictions: list[FullPredictionResult]) -> list[_BetOption]:
 def _select_legs(
     options: list[_BetOption],
     min_prob: float,
+    target_min_odds: float,
     min_legs: int,
     max_legs: int,
 ) -> list[_BetOption]:
     """
-    Greedily select legs for one ticket tier.
+    Greedily build one ticket toward a target combined-odds band.
+
+    Candidates are ordered by how close their own odds are to the per-leg
+    price this tier needs — target_min_odds taken to the power of
+    1/avg_legs — not by raw probability. Sorting safest-first instead
+    exhausts the pool of near-certain, low-information legs (a big
+    favourite's "Over 0.5 Goals" at odds 1.02) long before reaching
+    anything that actually moves the combined price, which on a slate full
+    of one-sided fixtures means never reaching the target within a leg
+    count anyone would call "Steady". Ties go to the safer option.
+
+    Selection stops once the combined odds has crossed target_min_odds AND
+    min_legs is met, or once max_legs is hit, whichever comes first. The
+    caller checks afterward whether the target was actually reached; this
+    function only stops early, it never pads to force a number.
 
     Rules:
       - probability >= min_prob
       - max 1 leg per fixture
       - max MAX_SAME_MARKET legs of the same market group
-      - stop at max_legs
+      - max MAX_SAME_FAMILY legs of the same broader theme (_MARKET_FAMILY) —
+        stops a ticket from reading as 3 different markets that are all,
+        underneath, the same "this team dominates" bet on a lopsided fixture
     """
-    eligible = [o for o in options if o.probability >= min_prob]
-    eligible.sort(key=lambda x: x.probability, reverse=True)
+    eligible = [o for o in options if o.probability >= min_prob and o.market not in _NEVER_IN_TICKETS]
+
+    avg_legs = (min_legs + max_legs) / 2
+    ideal_leg_odds = target_min_odds ** (1 / avg_legs)
+    eligible.sort(key=lambda o: (abs(math.log(o.odds) - math.log(ideal_leg_odds)), -o.probability))
 
     selected: list[_BetOption] = []
     used_fixtures: set[int] = set()
     group_counts: dict[str, int] = defaultdict(int)
+    family_counts: dict[str, int] = defaultdict(int)
+    combined_odds = 1.0
 
     for opt in eligible:
         if len(selected) >= max_legs:
+            break
+        if combined_odds >= target_min_odds and len(selected) >= min_legs:
             break
         if opt.fixture_id in used_fixtures:
             continue
         if group_counts[opt.market_group] >= MAX_SAME_MARKET:
             continue
+        if family_counts[opt.family] >= MAX_SAME_FAMILY:
+            continue
 
         selected.append(opt)
         used_fixtures.add(opt.fixture_id)
         group_counts[opt.market_group] += 1
+        family_counts[opt.family] += 1
+        combined_odds *= opt.odds
 
-    return selected
-
-
-# ── Mock fallback data ────────────────────────────────────────────────────────
-
-_MOCK_OPTIONS: list[_BetOption] = [
-    _BetOption(900001, "Manchester City vs Arsenal",       "Premier League",  None, "over_2_5",          "Over 2.5 Goals",                      0.87, _prob_to_odds(0.87)),
-    _BetOption(900002, "Real Madrid vs Barcelona",         "La Liga",         None, "btts_yes",          "Both Teams to Score - Yes",            0.83, _prob_to_odds(0.83)),
-    _BetOption(900003, "Bayern Munich vs Borussia Dortmund","Bundesliga",     None, "over_2_5",          "Over 2.5 Goals",                       0.81, _prob_to_odds(0.81)),
-    _BetOption(900004, "PSG vs Lyon",                      "Ligue 1",         None, "home_win",          "PSG to Win",                           0.79, _prob_to_odds(0.79)),
-    _BetOption(900005, "Juventus vs Inter Milan",          "Serie A",         None, "btts_yes",          "Both Teams to Score - Yes",            0.76, _prob_to_odds(0.76)),
-    _BetOption(900006, "Atletico Madrid vs Sevilla",       "La Liga",         None, "dc_1x",             "Atletico Madrid or Draw (1X)",         0.74, _prob_to_odds(0.74)),
-    _BetOption(900007, "Liverpool vs Chelsea",             "Premier League",  None, "over_1_5",          "Over 1.5 Goals",                       0.72, _prob_to_odds(0.72)),
-    _BetOption(900008, "AC Milan vs Napoli",               "Serie A",         None, "over_2_5",          "Over 2.5 Goals",                       0.68, _prob_to_odds(0.68)),
-    _BetOption(900009, "Borussia Dortmund vs RB Leipzig",  "Bundesliga",      None, "btts_yes",          "Both Teams to Score - Yes",            0.65, _prob_to_odds(0.65)),
-    _BetOption(900010, "Tottenham vs West Ham",            "Premier League",  None, "over_2_5",          "Over 2.5 Goals",                       0.62, _prob_to_odds(0.62)),
-    _BetOption(900011, "Valencia vs Athletic Bilbao",      "La Liga",         None, "home_win",          "Valencia to Win",                      0.55, _prob_to_odds(0.55)),
-    _BetOption(900012, "Fiorentina vs Roma",               "Serie A",         None, "btts_yes",          "Both Teams to Score - Yes",            0.52, _prob_to_odds(0.52)),
-    _BetOption(900013, "Marseille vs Monaco",              "Ligue 1",         None, "over_2_5",          "Over 2.5 Goals",                       0.48, _prob_to_odds(0.48)),
-    _BetOption(900014, "Ajax vs PSV",                      "Eredivisie",      None, "away_win",          "PSV to Win",                           0.45, _prob_to_odds(0.45)),
-    _BetOption(900015, "Porto vs Benfica",                 "Primeira Liga",   None, "btts_yes",          "Both Teams to Score - Yes",            0.43, _prob_to_odds(0.43)),
-]
-
-
-def _fill_with_mock(
-    selected: list[_BetOption],
-    min_prob: float,
-    max_legs: int,
-) -> list[_BetOption]:
-    """Fill up to max_legs using mock data when real data is insufficient."""
-    used_fixtures = {o.fixture_id for o in selected}
-    candidates = [
-        o for o in _MOCK_OPTIONS
-        if o.fixture_id not in used_fixtures and o.probability >= min_prob
-    ]
-    for opt in candidates:
-        if len(selected) >= max_legs:
-            break
-        if opt.fixture_id not in used_fixtures:
-            selected.append(opt)
-            used_fixtures.add(opt.fixture_id)
+    # Selection order above is "closest to the ideal per-leg price", which is
+    # meaningless to a reader; display most-confident-first instead.
+    selected.sort(key=lambda o: o.probability, reverse=True)
     return selected
 
 
@@ -517,20 +595,23 @@ class TicketGenerator:
         match_predictions: list[FullPredictionResult],
     ) -> list[Ticket]:
         """
-        Build 4 tickets (one per tier) from all today's match predictions.
+        Build one ticket per tier from today's match predictions.
 
         Args:
             match_predictions: list of FullPredictionResult for today's matches.
 
         Returns:
-            list of Ticket objects (always 4, using mock fallback if necessary).
+            list of Ticket objects — only the tiers that could be filled from
+            real predictions. On a thin fixture list this is fewer than 4, and
+            on a day with no qualifying matches it is empty.
         """
         all_options = _flatten(match_predictions)
         tickets: list[Ticket] = []
 
         for tier, config in TIER_CONFIG.items():
             ticket = self._build_ticket(tier, config, all_options)
-            tickets.append(ticket)
+            if ticket is not None:
+                tickets.append(ticket)
 
         return tickets
 
@@ -539,19 +620,20 @@ class TicketGenerator:
         tier: str,
         config: dict,
         all_options: list[_BetOption],
-    ) -> Ticket:
-        min_legs, max_legs = config["legs"]
+    ) -> Optional[Ticket]:
+        min_legs, max_legs = config["min_legs"], config["max_legs"]
         min_prob = config["min_probability"]
+        target_min_odds, _target_max_odds = config["target_odds"]
 
-        # Select real legs
-        selected = _select_legs(all_options, min_prob, min_legs, max_legs)
+        # Select real legs, stacked toward the tier's target odds band
+        selected = _select_legs(all_options, min_prob, target_min_odds, min_legs, max_legs)
 
-        # Pad with mock data if necessary
+        # A tier that cannot reach its minimum leg count, or whose legs never
+        # reach the target odds band, from real predictions is not offered.
+        # Padding it with invented fixtures would put a bet the customer
+        # cannot win in front of them.
         if len(selected) < min_legs:
-            selected = _fill_with_mock(selected, min_prob, max_legs)
-
-        # Final cap at max_legs
-        selected = selected[:max_legs]
+            return None
 
         # Compute combined statistics
         combined_odds = 1.0
@@ -562,6 +644,9 @@ class TicketGenerator:
 
         combined_odds = round(combined_odds, 2)
         combined_prob = round(combined_prob, 4)
+
+        if combined_odds < target_min_odds:
+            return None
 
         return Ticket(
             id=str(uuid.uuid4()),
