@@ -1,0 +1,178 @@
+# Override serveur (staging ET production), appliqué PAR-DESSUS docker-compose.yml :
+#   docker compose -p onzscore-<env> --env-file compose.env \
+#     -f docker-compose.yml -f deploy/docker-compose.prod.yml -f deploy/docker-compose.images.yml up -d
+# (ops/deploy/deploy.sh fait tout ça pour toi.)
+#
+# docker-compose.yml est le fichier de DÉVELOPPEMENT (code monté en volume, ports publiés,
+# noms de conteneurs fixes, Redis sans mot de passe). Ce fichier le neutralise pour le serveur :
+#  - container_name retiré : sinon staging et production se disputeraient les mêmes noms.
+#    Compose génère alors <projet>-<service>-1 (ex. onzscore-production-postgres-1).
+#    (!reset est posé sur chaque service : il n'est PAS pris en compte via l'ancre x-defaults.)
+#  - volumes de code retirés : l'image doit être autonome.
+#  - Seul nginx publie un port, et UNIQUEMENT sur 127.0.0.1 : le trafic arrive par le tunnel Cloudflare.
+#    production -> 127.0.0.1:8080   ·   staging -> 127.0.0.1:8081   (NGINX_HOST_PORT dans compose.env)
+#  - Postgres et Redis ne sont jamais exposés.
+#  - Le nom de projet (-p) sépare automatiquement les bases et volumes de staging et de prod.
+# Requiert Docker Compose >= 2.24 (tags !override / !reset).
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-defaults: &defaults
+  restart: unless-stopped
+  logging: *logging
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  nginx:
+    <<: *defaults
+    container_name: !reset null
+    ports: !override
+      - "127.0.0.1:${NGINX_HOST_PORT:?NGINX_HOST_PORT manquant dans compose.env}:80"
+    depends_on:
+      frontend: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+      match-service: { condition: service_healthy }
+      prediction-service: { condition: service_healthy }
+      notification-service: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { memory: 128M }
+
+  frontend:
+    <<: *defaults
+    container_name: !reset null
+    ports: !reset []
+    volumes: !reset []
+    # NEXT_PUBLIC_* est figé au build ; AUTH_SERVICE_URL vient de docker-compose.yml.
+    # Rien d'autre à lire dans frontend/.env en production.
+    env_file: !reset []
+    environment:
+      NODE_ENV: production
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits: { memory: 512M }
+
+  auth-service:
+    <<: *defaults
+    container_name: !reset null
+    ports: !reset []
+    volumes: !reset []
+    environment:
+      NODE_ENV: production
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits: { memory: 384M }
+
+  match-service:
+    <<: *defaults
+    container_name: !reset null
+    ports: !reset []
+    volumes: !reset []
+    environment:
+      NODE_ENV: production
+      REDIS_PASSWORD: "${REDIS_PASSWORD:?REDIS_PASSWORD manquant dans compose.env}"
+      ENABLE_LIVE_POLLING: "${ENABLE_LIVE_POLLING:-true}"
+      ENABLE_TODAY_MATCHES_CRON: "${ENABLE_TODAY_MATCHES_CRON:-true}"
+    depends_on:
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits: { memory: 384M }
+
+  prediction-service:
+    <<: *defaults
+    container_name: !reset null
+    ports: !reset []
+    volumes: !reset []
+    environment:
+      # Désactive aussi /docs et /openapi.json (settings.is_production)
+      ENVIRONMENT: production
+      REDIS_PASSWORD: "${REDIS_PASSWORD:?REDIS_PASSWORD manquant dans compose.env}"
+    depends_on:
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=4).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits: { memory: 768M }
+
+  notification-service:
+    <<: *defaults
+    container_name: !reset null
+    ports: !reset []
+    volumes: !reset []
+    environment:
+      NODE_ENV: production
+      REDIS_PASSWORD: "${REDIS_PASSWORD:?REDIS_PASSWORD manquant dans compose.env}"
+    depends_on:
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3003/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits: { memory: 256M }
+
+  postgres:
+    <<: *defaults
+    container_name: !reset null
+    ports: !reset []   # JAMAIS exposé
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits: { memory: 1G }
+
+  redis:
+    <<: *defaults
+    container_name: !reset null
+    ports: !reset []   # JAMAIS exposé
+    environment:
+      REDIS_PASSWORD: "${REDIS_PASSWORD:?REDIS_PASSWORD manquant dans compose.env}"
+    # Passé par sh -c pour que le mot de passe soit lu depuis l'environnement du conteneur
+    # (il n'apparaît pas en clair dans docker inspect de la commande).
+    command: ["sh", "-c", "exec redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru --requirepass \"$$REDIS_PASSWORD\""]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits: { memory: 384M }

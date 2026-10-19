@@ -37,7 +37,15 @@ COPY . .
 # Disable Next.js telemetry at build time
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN npm run build
+# NEXT_PUBLIC_* is inlined at build time and .env is in .dockerignore, so a
+# release build passes these as build args (see .github/workflows/cd.yml:
+# relative URLs, one image for staging and production). Unset or empty args are
+# dropped so a plain `docker compose build` keeps the in-code localhost defaults.
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_SOCKET_URL
+RUN if [ -z "$NEXT_PUBLIC_API_URL" ]; then unset NEXT_PUBLIC_API_URL; fi; \
+    if [ -z "$NEXT_PUBLIC_SOCKET_URL" ]; then unset NEXT_PUBLIC_SOCKET_URL; fi; \
+    npm run build
 
 # ── Stage 3: production — minimal runtime image ────────────────────────────────
 FROM node:20-alpine AS production
