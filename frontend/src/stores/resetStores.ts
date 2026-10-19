@@ -1,4 +1,5 @@
 import { useBetSlipStore } from '@/stores/betSlipStore';
+import { useFavoritesStore } from '@/stores/favoritesStore';
 import { useMatchStore } from '@/stores/matchStore';
 import { usePredictionStore } from '@/stores/predictionStore';
 import { useProfileStore } from '@/stores/profileStore';
@@ -23,6 +24,7 @@ export function resetUserState(): void {
     useBetSlipStore.getState().clearAll();
     useTicketStore.getState().reset();
     useProfileStore.getState().reset();
+    useFavoritesStore.getState().reset();
     usePredictionStore.getState().reset();
     useMatchStore.getState().reset();
     useSubscriptionStore.getState().reset();
