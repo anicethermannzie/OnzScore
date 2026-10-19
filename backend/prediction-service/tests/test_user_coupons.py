@@ -105,7 +105,7 @@ async def test_save_lock_and_grade(ledger):
     assert await user_coupons.grade_open_coupons() == 1
     mine = await user_coupons.list_coupons(7)
     c = mine.coupons[0]
-    assert c.status == "won" and [l.result for l in c.legs] == ["won", "void"]  # corners: not checkable
+    assert c.status == "won" and [leg.result for leg in c.legs] == ["won", "void"]  # corners: not checkable
     assert mine.summary.won == 1 and mine.summary.points == 10 and mine.summary.win_rate == 1.0
 
 

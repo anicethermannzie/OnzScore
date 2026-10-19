@@ -66,7 +66,7 @@ def _row_to_coupon(row) -> UserCoupon:
         # REAL columns: round back to what was stored (3.42, not 3.4200000762).
         locked=row["locked"], combined_odds=round(row["combined_odds"], 2),
         combined_probability=round(row["combined_probability"], 4), status=row["status"], legs=out_legs,
-        points=coupon_points(row["status"], [l.result for l in out_legs]),
+        points=coupon_points(row["status"], [leg.result for leg in out_legs]),
     )
 
 
