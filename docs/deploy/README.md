@@ -50,9 +50,11 @@ Ces points sont **déjà faits** dans le dépôt ; ils sont listés pour que tu 
   routait que `/api` et `/socket.io` et renvoyait 404 sur `/` : le site n'aurait pas été joignable via le tunnel.
 - **Frontend** : `NEXT_PUBLIC_*` est figé au build et `frontend/.env` n'entre pas dans l'image. Le CD construit donc
   avec `NEXT_PUBLIC_API_URL=/api` et `NEXT_PUBLIC_SOCKET_URL=/` (URLs relatives → la même image sert staging et prod).
-- **Redis** : chaque service lit `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` (variables séparées, pas une URL
-  `redis://`). L'override passe `REDIS_PASSWORD` depuis `compose.env` à match, notification et prediction.
-  auth-service n'utilise pas Redis.
+- **Redis** : le mot de passe vient de `REDIS_PASSWORD` dans `compose.env`. `docker-compose.yml` en fait un secret
+  Docker (`/run/secrets/redis_password`) que Redis et les services lisent par `REDIS_PASSWORD_FILE` : il n'apparaît ni
+  dans `docker inspect` ni dans les arguments du processus. L'override n'y touche pas (ne le remplace pas par un
+  `--requirepass`). Le plafond `maxmemory` de l'ancien override n'existe plus : seule la limite du conteneur (384 Mo)
+  protège la machine. auth-service n'utilise pas Redis.
 - **Le handler Next `/api/auth/*` reste dans le chemin.** `frontend/src/app/api/auth/[...path]/route.ts` n'est pas
   un simple relais : il n'accepte que `login`, `register`, `refresh-token`, `logout`, `session`, `profile` (404 pour
   le reste), ne transmet qu'une liste fixe d'en-têtes, ne renvoie que `content-type` et `set-cookie`, et force
@@ -73,7 +75,8 @@ ils sont ignorés par git :
 
 ```bash
 cp deploy/env/compose.env.example /tmp/compose.env
-# remplis GHCR_OWNER, REDIS_PASSWORD, POSTGRES_PASSWORD, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET (n'importe quelle valeur)
+# remplis GHCR_OWNER, REDIS_PASSWORD, POSTGRES_PASSWORD, INTERNAL_API_KEY, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET
+# (n'importe quelle valeur, mais les secrets JWT doivent faire au moins 32 octets : les services refusent de démarrer sinon)
 touch backend/{auth,match,prediction,notification}-service/.env
 IMAGE_TAG=test docker compose -p onzscore-production --env-file /tmp/compose.env \
   -f docker-compose.yml -f deploy/docker-compose.prod.yml -f deploy/docker-compose.images.yml config --quiet && echo OK
@@ -137,6 +140,7 @@ POSTGRES_PASSWORD=$(openssl rand -hex 24)
 POSTGRES_DB=onzscore
 JWT_ACCESS_SECRET=$(openssl rand -hex 48)
 JWT_REFRESH_SECRET=$(openssl rand -hex 48)
+INTERNAL_API_KEY=$(openssl rand -hex 32)
 ENABLE_LIVE_POLLING=$([ $e = production ] && echo true || echo false)
 ENABLE_TODAY_MATCHES_CRON=$([ $e = production ] && echo true || echo false)
 EOF
