@@ -8,7 +8,8 @@
  *     never silently stale;
  *   - Web Push: shows the notification and opens its URL on tap.
  */
-const VERSION = 'mw-v1';
+// Bumped when cached assets change (v3: the final OnzScore logo).
+const VERSION = 'mw-v3';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png'];
 

@@ -33,9 +33,9 @@ export const metadata: Metadata = {
   description: 'AI-powered football predictions: match probabilities, model-implied price, and statistical analysis. Built by ZahTech LLC.',
   applicationName: 'OnzScore',
   icons: {
-    icon: '/brand/favicon.png',
-    shortcut: '/brand/favicon.png',
-    apple: '/icons/apple-touch-icon.png',
+    icon: '/brand/favicon.png?v=3',
+    shortcut: '/brand/favicon.png?v=3',
+    apple: '/icons/apple-touch-icon.png?v=3',
   },
   appleWebApp: { capable: true, title: 'OnzScore', statusBarStyle: 'black-translucent' },
   openGraph: {
