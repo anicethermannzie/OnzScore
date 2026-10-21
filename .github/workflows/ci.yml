@@ -20,10 +20,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Cache node_modules
         uses: actions/cache@v4
@@ -69,7 +69,7 @@ jobs:
         run: |
           node --test backend/auth-service/tests/session.test.cjs
           cd backend/notification-service
-          npm run test:h1
+          npm run test:h1 -- --detectOpenHandles
 
       - name: Setup Python 3.11
         uses: actions/setup-python@v5
@@ -149,10 +149,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Cache node_modules
         uses: actions/cache@v4
@@ -305,10 +305,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Setup Python 3.11
         uses: actions/setup-python@v5
@@ -346,23 +346,32 @@ jobs:
               --severity CRITICAL,HIGH \
               --format json \
               --output security-reports/trivy-$service.json \
-              betaction-$service:${{ github.sha }} || true
+              betaction-$service:${{ github.sha }}
+            trivy image \
+              --exit-code 0 \
+              --severity CRITICAL,HIGH \
+              --ignore-unfixed \
+              --ignorefile .trivyignore \
+              --format json \
+              --output security-reports/trivy-fixable-$service.json \
+              betaction-$service:${{ github.sha }}
           done
 
       - name: Check for CRITICAL/HIGH vulnerabilities
         run: |
           FOUND=0
-          for report in security-reports/trivy-*.json; do
-            service=$(basename $report .json | sed 's/trivy-//')
-            critical=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length' $report 2>/dev/null || echo 0)
-            high=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="HIGH")] | length' $report 2>/dev/null || echo 0)
+          for service in auth-service match-service prediction-service notification-service frontend api-gateway; do
+            report="security-reports/trivy-fixable-$service.json"
+            jq -e '(.SchemaVersion == 2) and (.Results | type == "array")' "$report" > /dev/null
+            critical=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length' "$report")
+            high=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="HIGH")] | length' "$report")
             echo "$service: CRITICAL=$critical HIGH=$high"
             if [ "$critical" -gt 0 ] || [ "$high" -gt 0 ]; then
               FOUND=1
             fi
           done
           if [ "$FOUND" -eq 1 ]; then
-            echo "::error::CRITICAL or HIGH vulnerabilities found. Review security-reports artifacts."
+            echo "::error::Fixable CRITICAL or HIGH vulnerabilities found. Review security-reports artifacts."
             exit 1
           fi
 

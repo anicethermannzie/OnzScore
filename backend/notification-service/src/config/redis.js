@@ -81,4 +81,30 @@ function waitUntilReady(client) {
   });
 }
 
-module.exports = { redis, subscriber, publisher, waitUntilReady };
+// Explicit lifecycle hook: importing this module retains existing production behavior.
+// Tests and other owners can stop all three clients, including reconnect timers.
+let shutdownPromise;
+function shutdown() {
+  if (!shutdownPromise) {
+    shutdownPromise = Promise.all([redis, subscriber, publisher].map(async (client) => {
+      let timer;
+      try {
+        if (client.status === 'ready') {
+          // A broken connection must not make teardown wait indefinitely for QUIT.
+          await Promise.race([
+            Promise.resolve().then(() => client.quit()),
+            new Promise(resolve => { timer = setTimeout(resolve, 1000); }),
+          ]);
+        }
+      } catch {
+        // Always stop reconnecting even if QUIT is rejected or unavailable.
+      } finally {
+        clearTimeout(timer);
+        client.disconnect();
+      }
+    })).then(() => undefined);
+  }
+  return shutdownPromise;
+}
+
+module.exports = { redis, subscriber, publisher, waitUntilReady, shutdown };

@@ -6,11 +6,11 @@
 # =============================================================================
 
 # ── Stage 1: deps — install dependencies only ─────────────────────────────────
-FROM node:20-alpine AS deps
+FROM node:24.22.1-alpine3.24 AS deps
 
 LABEL maintainer="Matchwise Team"
 
-# libc6-compat is needed by some native Node modules on Alpine
+# gcompat is needed by some native Node modules on Alpine
 RUN apk add --no-cache libc6-compat
 
 WORKDIR /app
@@ -18,11 +18,11 @@ WORKDIR /app
 # Copy manifests first — layer cache is invalidated only when these change
 COPY package*.json ./
 
-# Use npm install until package-lock.json is committed; switch to npm ci then
-RUN npm install
+# Install the committed lockfile reproducibly
+RUN npm ci
 
 # ── Stage 2: builder — compile the Next.js application ────────────────────────
-FROM node:20-alpine AS builder
+FROM node:24.22.1-alpine3.24 AS builder
 
 LABEL maintainer="Matchwise Team"
 
@@ -48,12 +48,15 @@ RUN if [ -z "$NEXT_PUBLIC_API_URL" ]; then unset NEXT_PUBLIC_API_URL; fi; \
     npm run build
 
 # ── Stage 3: production — minimal runtime image ────────────────────────────────
-FROM node:20-alpine AS production
+FROM node:24.22.1-alpine3.24 AS production
 
 LABEL maintainer="Matchwise Team"
 
-# curl is not included in node:20-alpine — install for health checks
+# curl is not included in node:24.22.1-alpine3.24 — install for health checks
 RUN apk add --no-cache curl
+
+# Runtime starts node directly; npm/npx are build tools, not runtime dependencies.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # Create a least-privilege non-root user
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup

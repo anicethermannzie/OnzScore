@@ -60,6 +60,7 @@ const bcrypt = require('../../auth-service/node_modules/bcryptjs');
 const { io: connect } = require('../../../frontend/node_modules/socket.io-client');
 const authApp = require('../../auth-service/src/app');
 const { httpServer, io } = require('../src/app');
+const { shutdown: shutdownRedis } = require('../src/config/redis');
 const { initSocketService, emitToPredictionsRoom, emitToMatchRoom, emitToLeagueRoom } = require('../src/services/socketService');
 const { CLIENT_EVENTS, SERVER_EVENTS, ROOMS } = require('../src/services/notificationTypes');
 const { validateSession } = require('../src/services/sessionValidation');
@@ -397,10 +398,17 @@ test('critical auth HTTP routes and revocation remain responsive during introspe
   } finally { mockValidationBarrier = undefined; release(); await workload; }
 }, 10000);
 afterAll(async () => {
-  await new Promise(resolve => io.close(resolve));
-  await new Promise(resolve => authServer.close(resolve));
-  for (const [name, value] of [['JWT_ACCESS_SECRET', previous.secret], ['AUTH_SERVICE_URL', previous.url], ['INTERNAL_API_KEY', previous.key]]) {
-    if (value === undefined) delete process.env[name]; else process.env[name] = value;
+  try {
+    await new Promise(resolve => io.close(resolve));
+    await new Promise(resolve => authServer.close(resolve));
+  } finally {
+    try {
+      await shutdownRedis();
+    } finally {
+      for (const [name, value] of [['JWT_ACCESS_SECRET', previous.secret], ['AUTH_SERVICE_URL', previous.url], ['INTERNAL_API_KEY', previous.key]]) {
+        if (value === undefined) delete process.env[name]; else process.env[name] = value;
+      }
+    }
   }
 });
 
