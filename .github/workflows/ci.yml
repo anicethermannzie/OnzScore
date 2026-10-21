@@ -69,7 +69,7 @@ jobs:
         run: |
           node --test backend/auth-service/tests/session.test.cjs
           cd backend/notification-service
-          npm run test:h1
+          npm run test:h1 -- --detectOpenHandles
 
       - name: Setup Python 3.11
         uses: actions/setup-python@v5
