@@ -21,7 +21,7 @@ name: cd
 
 on:
   workflow_run:
-    workflows: ["BetAction CI"]   # = le champ "name:" de .github/workflows/ci.yml, à l'identique
+    workflows: ["Matchwise CI"]   # = le champ "name:" de .github/workflows/ci.yml, à l'identique
     types: [completed]
     branches: [develop, main]
   workflow_dispatch:
