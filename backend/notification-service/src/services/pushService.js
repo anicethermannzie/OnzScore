@@ -18,6 +18,10 @@ const axios = require('axios');
 const cron = require('node-cron');
 const webpush = require('web-push');
 const logger = require('../utils/logger');
+const { APPROVED_PROVIDERS, createEndpointPolicy, EndpointPolicyError } = require('./pushEndpointPolicy');
+const { createPushTransport } = require('./pushTransport');
+const endpointPolicy = createEndpointPolicy(APPROVED_PROVIDERS);
+const guardedTransport = createPushTransport(APPROVED_PROVIDERS);
 
 const SUBS_KEY = 'push:subscriptions';
 const DAILY_LOCK_PREFIX = 'push:daily:';
@@ -55,6 +59,7 @@ function validateSubscription(sub) {
   if (url.protocol !== 'https:') return 'endpoint must be https';
   if (!keys || typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string') return 'missing keys';
   if (keys.p256dh.length > 200 || keys.auth.length > 100) return 'invalid keys';
+  try { endpointPolicy.validateUrl(endpoint); } catch { return 'invalid endpoint'; }
   return null;
 }
 
@@ -63,12 +68,16 @@ function normalizeLocale(locale) {
 }
 
 async function saveSubscription(redis, sub, locale) {
+  if (validateSubscription(sub)) throw new EndpointPolicyError('INVALID_SUBSCRIPTION');
+  // Snapshot before awaiting DNS; never store caller mutations after validation.
+  const snapshot = { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } };
+  await endpointPolicy.validateEndpoint(snapshot.endpoint);
   const record = {
-    subscription: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } },
+    subscription: snapshot,
     locale: normalizeLocale(locale),
     createdAt: new Date().toISOString(),
   };
-  await redis.hset(SUBS_KEY, endpointId(sub.endpoint), JSON.stringify(record));
+  await redis.hset(SUBS_KEY, endpointId(snapshot.endpoint), JSON.stringify(record));
 }
 
 async function removeSubscription(redis, endpoint) {
@@ -90,7 +99,7 @@ function buildFreePickMessages(pick) {
  * Send `messages[locale]` to every stored subscription. Returns counts.
  * `send` is injectable for tests.
  */
-async function sendToAll(redis, messages, send = webpush.sendNotification) {
+async function sendToAll(redis, messages, send = guardedTransport.send) {
   const all = await redis.hgetall(SUBS_KEY);
   const entries = Object.entries(all || {});
   const counts = { sent: 0, removed: 0, failed: 0 };
@@ -99,9 +108,13 @@ async function sendToAll(redis, messages, send = webpush.sendNotification) {
     const batch = entries.slice(i, i + SEND_CONCURRENCY);
     await Promise.all(batch.map(async ([id, raw]) => {
       let record;
-      try { record = JSON.parse(raw); } catch { await redis.hdel(SUBS_KEY, id); counts.removed += 1; return; }
+      try { record = JSON.parse(raw); } catch { counts.failed += 1; return; }
+      // Retain malformed/unsafe historical data; only provider 404/410 deletes.
+      if (!record || validateSubscription(record.subscription)) { counts.failed += 1; return; }
       const message = messages[normalizeLocale(record.locale)];
       try {
+        // This gate also protects injected senders; transport resolves and pins again.
+        await endpointPolicy.validateEndpoint(record.subscription.endpoint);
         await send(record.subscription, JSON.stringify(message), { TTL: 6 * 3600 });
         counts.sent += 1;
       } catch (err) {
@@ -135,7 +148,7 @@ async function runDailyFreePick(redis, { fetchPick = fetchFreePick, send } = {})
     pick = await fetchPick();
   } catch (err) {
     await redis.del(`${DAILY_LOCK_PREFIX}${date}`); // let a later run retry
-    logger.warn('Daily push: free pick unavailable', { error: err.message });
+    logger.warn('Daily push: free pick unavailable');
     return { skipped: 'pick unavailable' };
   }
   const messages = buildFreePickMessages(pick);
@@ -152,7 +165,7 @@ function startDailyPush(redis) {
   }
   logger.info('Web Push enabled', { dailyCron: config.dailyCron });
   return cron.schedule(config.dailyCron, () => {
-    runDailyFreePick(redis).catch((err) => logger.error('Daily push failed', { error: err.message }));
+    runDailyFreePick(redis).catch(() => logger.error('Daily push failed'));
   }, { timezone: 'UTC' });
 }
 
