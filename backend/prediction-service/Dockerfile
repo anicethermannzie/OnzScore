@@ -4,7 +4,7 @@
 # =============================================================================
 
 # ── Stage 1: builder ──────────────────────────────────────────────────────────
-FROM python:3.11-slim AS builder
+FROM python:3.11.17-slim-trixie AS builder
 
 LABEL maintainer="Matchwise Team"
 
@@ -13,16 +13,19 @@ WORKDIR /app
 # Install dependencies into a user-local directory for clean copying
 COPY requirements.txt ./
 
-RUN pip install --no-cache-dir --user -r requirements.txt
+RUN pip install --no-cache-dir --upgrade setuptools==84.2.1 \
+  && pip install --no-cache-dir --user -r requirements.txt
 
 # ── Stage 2: production ───────────────────────────────────────────────────────
-FROM python:3.11-slim AS production
+FROM python:3.11.17-slim-trixie AS production
 
 LABEL maintainer="Matchwise Team"
 
-# curl for health checks (not present in python:3.11-slim by default)
+# curl for health checks (not present in python:3.11.17-slim-trixie by default)
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
   && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir --upgrade setuptools==84.2.1
 
 # Create a least-privilege non-root user
 RUN groupadd --system appgroup && useradd --system --gid appgroup appuser

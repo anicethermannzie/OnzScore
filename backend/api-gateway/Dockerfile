@@ -1,13 +1,13 @@
 # =============================================================================
 # Matchwise — API Gateway (Nginx)
-# Single-stage: nginx:alpine is already minimal; no build step required
+# Single-stage: nginx:1.30.6-alpine is already minimal; no build step required
 # =============================================================================
 
-FROM nginx:alpine
+FROM nginx:1.30.6-alpine
 
 LABEL maintainer="Matchwise Team"
 
-# curl is needed for the health check (not present in nginx:alpine by default)
+# curl is needed for the health check (not present in nginx:1.30.6-alpine by default)
 RUN apk add --no-cache curl
 
 # Remove the default welcome-page config shipped with the base image

@@ -4,7 +4,7 @@
 # =============================================================================
 
 # ── Stage 1: builder ──────────────────────────────────────────────────────────
-FROM node:20-alpine AS builder
+FROM node:24.22.1-alpine3.24 AS builder
 
 LABEL maintainer="Matchwise Team"
 
@@ -13,8 +13,8 @@ WORKDIR /app
 # Copy manifests first — layer cache is invalidated only when these change
 COPY package*.json ./
 
-# Install ALL dependencies (prod + dev) with exact lock-file versions
-RUN npm ci
+# Install only runtime dependencies with exact lock-file versions
+RUN npm ci --omit=dev
 
 # Copy application source after deps to preserve cache on source-only changes
 COPY src/ ./src/
@@ -23,11 +23,11 @@ COPY src/ ./src/
 COPY migrations/ ./migrations/
 
 # ── Stage 2: production ───────────────────────────────────────────────────────
-FROM node:20-alpine AS production
+FROM node:24.22.1-alpine3.24 AS production
 
 LABEL maintainer="Matchwise Team"
 
-# curl is not included in node:20-alpine — install for health checks
+# curl is not included in node:24.22.1-alpine3.24 — install for health checks
 RUN apk add --no-cache curl
 
 # Create a least-privilege non-root user
