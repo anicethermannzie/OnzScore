@@ -2,6 +2,7 @@
 
 const { EventEmitter } = require('node:events');
 const crypto = require('node:crypto');
+const tls = require('node:tls');
 const webpush = require('web-push');
 const { createPushTransport, DEFAULT_LIMITS } = require('../src/services/pushTransport');
 const { APPROVED_PROVIDERS } = require('../src/services/pushEndpointPolicy');
@@ -11,8 +12,13 @@ const publicAnswers = () => [{ address: '8.8.8.8', family: 4 }];
 
 class Socket extends EventEmitter {
   constructor() {
-    super(); this.authorized = true; this.remoteAddress = '8.8.8.8';
-    this.remotePort = 443; this.destroyed = false;
+    super(); this.encrypted = true; this.authorized = true;
+    // Shadow native socket accessors without constructing a real network socket.
+    Object.defineProperties(this, {
+      remoteAddress: { value: '8.8.8.8', writable: true, configurable: true },
+      remotePort: { value: 443, writable: true, configurable: true },
+      destroyed: { value: false, writable: true, configurable: true },
+    });
     this.certificate = { subjectaltname: 'DNS:fcm.googleapis.com' };
   }
   getPeerCertificate() { return this.certificate; }
@@ -20,6 +26,8 @@ class Socket extends EventEmitter {
   touch() { clearTimeout(this.idle); if (this.ms && !this.destroyed) this.idle = setTimeout(() => this.timeoutCallback(), this.ms); }
   destroy() { if (!this.destroyed) { this.destroyed = true; clearTimeout(this.idle); this.emit('close'); } return this; }
 }
+// Keep the existing network-free socket double compatible with the native TLS type check.
+Object.setPrototypeOf(Socket.prototype, tls.TLSSocket.prototype);
 class Request extends EventEmitter {
   constructor() { super(); this.end = jest.fn(); this.destroyed = false; }
   destroy() { if (!this.destroyed) { this.destroyed = true; this.emit('close'); } return this; }

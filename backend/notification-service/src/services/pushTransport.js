@@ -5,6 +5,7 @@ const tls = require('node:tls');
 const { lookup } = require('node:dns').promises;
 const { BlockList } = require('node:net');
 const webpush = require('web-push');
+const { createAuthenticatedSocketAgent } = require('./internal/authenticatedSocketAgent');
 const { createEndpointPolicy, isPublicAddress, EndpointPolicyError } = require('./pushEndpointPolicy');
 
 const DEFAULT_LIMITS = Object.freeze({ dnsMs: 2000, inactivityMs: 5000, totalMs: 10000, responseBytes: 65536 });
@@ -134,14 +135,7 @@ function createPushTransport(providerConfig, limits = {}, dependencies = {}) {
                   socket.remotePort !== 443) throw failure('PEER_MISMATCH');
               // The HTTP layer gets only the already authenticated and checked socket.
               // A private one-shot agent disallows TLS session/socket reuse.
-              agent = new https.Agent({ keepAlive: false, maxSockets: 1, maxCachedSessions: 0 });
-              let handedOut = false;
-              agent.createConnection = connectionOptions => {
-                if (settled || handedOut || connectionOptions.host !== destination.hostname ||
-                    Number(connectionOptions.port) !== 443) throw failure('INVALID_CONNECTION_REUSE');
-                handedOut = true;
-                return socket;
-              };
+              agent = createAuthenticatedSocketAgent({ socket, hostname: destination.hostname, port: 443, makeError: failure });
               req = request({ protocol: 'https:', hostname: destination.hostname, port: 443,
                 path, method: 'POST', headers, agent, servername: destination.hostname,
                 rejectUnauthorized: true });
