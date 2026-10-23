@@ -1,4 +1,4 @@
-name: Matchwise CI
+name: OnzScore CI
 
 on:
   push:
