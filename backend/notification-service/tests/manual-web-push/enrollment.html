@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>OnzScore local owner pairing</title>
+<script src="/pairing.js" defer></script>
+</head>
+<body>
+<h1>OnzScore isolated coordinator pairing</h1>
+<p>Pairing only. Credentials, enrollment and notification delivery are disabled.</p>
+<p>Exact coordinator origin: <strong id="origin"></strong></p>
+<p>Non-secret challenge: <strong id="challenge"></strong></p>
+<p>Compare this origin and challenge with your terminal before approving there.</p>
+<button id="pair" type="button">Request owner pairing</button>
+<button id="close" type="button" disabled>Close paired local session</button>
+<p id="status" role="status" aria-live="polite">Not paired.</p>
+</body>
+</html>
