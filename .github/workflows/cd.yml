@@ -21,7 +21,7 @@ name: cd
 
 on:
   workflow_run:
-    workflows: ["BetAction CI"]   # = le champ "name:" de .github/workflows/ci.yml, à l'identique
+    workflows: ["Matchwise CI"]   # = le champ "name:" de .github/workflows/ci.yml, à l'identique
     types: [completed]
     branches: [develop, main]
   workflow_dispatch:
@@ -112,6 +112,12 @@ jobs:
         with:
           ref: ${{ needs.plan.outputs.sha }}
 
+      # Le serveur de production est un Hetzner CAX21 (ARM64). Le runner est en x86 : QEMU
+      # émule l'arm64 pour exécuter les étapes RUN des Dockerfile (plus lent qu'un build natif).
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
       - uses: docker/setup-buildx-action@v3
 
       - uses: docker/login-action@v3
@@ -125,6 +131,9 @@ jobs:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
           build-args: ${{ matrix.build_args }}
+          # Images arm64 uniquement : elles ne démarrent pas sur un PC x86 (pour du local,
+          # `docker compose build` construit pour la machine courante).
+          platforms: linux/arm64
           push: true
           tags: |
             ghcr.io/${{ needs.plan.outputs.owner }}/onzscore-${{ matrix.image }}:${{ needs.plan.outputs.sha }}

@@ -1,0 +1,3 @@
+# No CVE exceptions are currently approved.
+# Unfixed findings remain in raw reports; the gate uses --ignore-unfixed.
+# Any future entry must name one CVE, package, justification and review date.
