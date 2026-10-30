@@ -271,10 +271,15 @@ jobs:
           restore-keys: |
             buildx-${{ runner.os }}-${{ matrix.service }}-
 
+      - name: Weekly package refresh key
+        id: week
+        run: echo "iso=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+
       - name: Build Docker image
         uses: docker/build-push-action@v5
         with:
           context: ${{ matrix.context }}
+          build-args: APK_REFRESH=${{ steps.week.outputs.iso }}
           push: false
           tags: |
             betaction-${{ matrix.service }}:${{ github.sha }}
