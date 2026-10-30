@@ -104,7 +104,7 @@ function TodayMatchesSection({
               setSelectedLeague(null);
             }}
             className={cn(
-              'px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg border transition-colors ',
+              'shrink-0 whitespace-nowrap px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg border transition-colors ',
               activeTab === tab
                 ? 'border-primary bg-primary/10 text-primary'
                 : 'border-border bg-card text-muted-foreground hover:text-foreground'
@@ -123,7 +123,7 @@ function TodayMatchesSection({
         <button
           onClick={() => setSelectedLeague(null)}
           className={cn(
-            'px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-colors border ',
+            'shrink-0 px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-colors border ',
             selectedLeague === null
               ? 'border-primary bg-primary/10 text-primary font-bold'
               : 'border-border bg-card text-muted-foreground hover:text-foreground'
@@ -136,7 +136,7 @@ function TodayMatchesSection({
             key={league.id}
             onClick={() => setSelectedLeague(league.id)}
             className={cn(
-              'px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-colors border ',
+              'shrink-0 px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-colors border ',
               selectedLeague === league.id
                 ? 'border-primary bg-primary/10 text-primary font-bold'
                 : 'border-border bg-card text-muted-foreground hover:text-foreground'
@@ -286,7 +286,7 @@ export function Dashboard() {
   // pick comes first, then the day's coupons, then every match, then the
   // public record that says how much to trust all of it.
   return (
-    <div className="px-4 md:px-6 py-6 max-w-7xl mx-auto space-y-10">
+    <div className="px-4 md:px-6 py-5 md:py-6 max-w-7xl mx-auto space-y-8 md:space-y-10">
       <InstallAppBanner className="-mb-4" />
       <BudgetReminder />
       {/* Mode calme hides what invites a bet: the free pick and the coupons. */}
@@ -297,17 +297,6 @@ export function Dashboard() {
         </div>
       </CalmGate>
 
-      <CouponResults days={3} compact />
-
-      <Link href="/my-picks" className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary md:p-5">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary"><Target className="h-5 w-5" aria-hidden="true" /></span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{t('Not ready to bet? Train first.')}</span>
-          <span className="block text-sm text-muted-foreground">{t('Make your picks without staking anything, earn points and compare yourself with the model.')}</span>
-        </span>
-        <ArrowRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-      </Link>
-
       <TodayMatchesSection
         fixtures={fixtures}
         predictionMap={predictionMap}
@@ -315,6 +304,17 @@ export function Dashboard() {
         hasError={loadError}
         onRetry={retry}
       />
+
+      <CouponResults days={3} compact />
+
+      <Link href="/my-picks" className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary md:p-5">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary"><Target className="h-5 w-5" aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{t('Test your read of the game.')}</span>
+          <span className="block text-sm text-muted-foreground">{t('Make your picks without staking anything, earn points and compare yourself with the model.')}</span>
+        </span>
+        <ArrowRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </Link>
 
       <div className="-mx-4 md:mx-0 overflow-hidden md:rounded-lg md:border md:border-border">
         <TrackRecordStrip />

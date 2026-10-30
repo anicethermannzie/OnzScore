@@ -554,7 +554,7 @@ export const fr: Record<string, string> = {
   'Not in Safari? Open this page in Safari first: other browsers on iPhone may not offer this option.': 'Vous n’êtes pas dans Safari ? Ouvrez d’abord cette page dans Safari : les autres navigateurs de l’iPhone ne proposent pas toujours cette option.',
   'not included': 'non inclus',
   'Not now': 'Plus tard',
-  'Not ready to bet? Train first.': 'Pas encore prêt à parier ? Entraînez-vous d’abord.',
+  'Test your read of the game.': 'Testez votre lecture des matchs.',
   'Notifications are blocked in your browser settings.': 'Les notifications sont bloquées dans les réglages de votre navigateur.',
   'Notifications are not available right now': 'Les notifications ne sont pas disponibles pour le moment',
   'Notifications are not available right now. Try again later.': 'Les notifications ne sont pas disponibles pour le moment. Réessayez plus tard.',
