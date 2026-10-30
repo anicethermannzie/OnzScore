@@ -15,7 +15,7 @@ _redis_client = None
 AUTH_FAILURE_MESSAGE = "Redis authentication failed - check REDIS_PASSWORD_FILE / REDIS_PASSWORD"
 _AUTH_REPLY_PREFIXES = ("NOAUTH", "WRONGPASS", "NOPERM", "ERR INVALID PASSWORD", "ERR AUTH", "ERR CLIENT SENT AUTH")
 _AUTH_LOG_INTERVAL_SECONDS = 60.0
-_last_auth_log = 0.0
+_last_auth_log: float | None = None  # None = never logged; 0.0 would depend on monotonic() uptime
 
 
 def _normalize_password(raw: str, source: str) -> str:
@@ -75,7 +75,7 @@ def note_redis_failure(exc: BaseException, operation: str) -> None:
         logger.debug("Redis %s failed: %s", operation, type(exc).__name__)
         return
     now = time.monotonic()
-    if now - _last_auth_log >= _AUTH_LOG_INTERVAL_SECONDS:
+    if _last_auth_log is None or now - _last_auth_log >= _AUTH_LOG_INTERVAL_SECONDS:
         _last_auth_log = now
         logger.error("%s (during %s)", AUTH_FAILURE_MESSAGE, operation)
 
