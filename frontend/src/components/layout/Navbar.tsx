@@ -267,7 +267,7 @@ export function Navbar() {
 
       {/* ── 3. APP MOBILE BOTTOM BAR ── */}
       {showAppNav && (
-        <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-card border-t border-border flex justify-around items-center h-16 px-2 select-none">
+        <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-card border-t border-border flex justify-around items-stretch px-1 pb-[env(safe-area-inset-bottom)] select-none">
           {[...APP_NAV_LINKS, { href: '/profile', label: tk('Profile'), icon: User }].map(({ href, label, icon: Icon }) => {
             const active = isActive(pathname, href);
             return (
@@ -275,13 +275,13 @@ export function Navbar() {
                 key={label}
                 href={href}
                 className={cn(
-                  'flex flex-col items-center justify-center flex-1 h-full py-2 gap-1 font-mono text-[9px] uppercase tracking-label transition-colors',
+                  'flex min-w-0 flex-1 flex-col items-center justify-center h-16 gap-1 px-0.5 text-[10px] font-medium leading-none transition-colors',
                   active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
                 )}
                 aria-current={active ? 'page' : undefined}
               >
                 <Icon className={cn('h-5 w-5', active ? 'text-primary' : 'text-muted-foreground')} />
-                <span>{t(label)}</span>
+                <span className="max-w-full truncate">{t(label)}</span>
               </Link>
             );
           })}
