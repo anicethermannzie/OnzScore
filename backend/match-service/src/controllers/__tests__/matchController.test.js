@@ -235,13 +235,13 @@ describe('searchTeams', () => {
   const searchService = require('../../services/searchService');
   const mkRes = () => ({ status: jest.fn().mockReturnThis(), json: jest.fn().mockReturnThis() });
 
-  test('rejects queries shorter than 2 letters', () => {
+  test('rejects queries shorter than 2 letters', async () => {
     const r = mkRes();
-    matchController.searchTeams({ query: { q: ' é' } }, r);
+    await matchController.searchTeams({ query: { q: ' é' } }, r);
     expect(r.status).toHaveBeenCalledWith(400);
   });
 
-  test('answers from the index without calling API-Football', () => {
+  test('answers from the index without calling API-Football', async () => {
     jest.clearAllMocks();
     searchService._state.teams = searchService.buildIndex(new Map([[135, [{
       fixture: { id: 9, date: '2099-01-01T18:00:00Z', status: { short: 'NS' } },
@@ -250,7 +250,7 @@ describe('searchTeams', () => {
     }]]]));
     searchService._state.builtAt = '2099-01-01T00:00:00Z';
     const r = mkRes();
-    matchController.searchTeams({ query: { q: 'juve' } }, r);
+    await matchController.searchTeams({ query: { q: 'juve' } }, r);
     expect(r.status).toHaveBeenCalledWith(200);
     const body = r.json.mock.calls[0][0];
     expect(body.ready).toBe(true);

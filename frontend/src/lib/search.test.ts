@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSearchable, normalize, score, searchCompetitions } from './search';
+import { isSearchable, normalize, score, searchCompetitions, todayState } from './search';
 
 describe('search helpers', () => {
   it('ignores case, accents and punctuation', () => {
@@ -16,6 +16,15 @@ describe('search helpers', () => {
   it('needs at least 2 letters', () => {
     expect(isSearchable('é')).toBe(false);
     expect(isSearchable('ju')).toBe(true);
+  });
+
+  it('tells live, finished, called-off and upcoming matches apart', () => {
+    expect(todayState('2H')).toBe('live');
+    expect(todayState('HT')).toBe('live');
+    expect(todayState('FT')).toBe('finished');
+    expect(todayState('PEN')).toBe('finished');
+    expect(todayState('PST')).toBe('off');
+    expect(todayState('NS')).toBe('upcoming');
   });
 
   it('finds competitions by name or by country in English or French', () => {

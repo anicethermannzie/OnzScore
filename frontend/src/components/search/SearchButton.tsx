@@ -7,8 +7,9 @@ import { format } from 'date-fns';
 import { Search, X } from 'lucide-react';
 import { matchApi } from '@/lib/api';
 import { competitionLogo } from '@/lib/competitions';
-import { isSearchable, searchCompetitions, type TeamSearchHit } from '@/lib/search';
+import { isSearchable, searchCompetitions, todayState, type TeamSearchHit, type TodayFixture } from '@/lib/search';
 import { useLocale } from '@/i18n/LocaleProvider';
+import { cn } from '@/lib/utils';
 
 type Status = 'idle' | 'loading' | 'done' | 'error';
 
@@ -115,6 +116,7 @@ export function SearchButton() {
                           <span className="block truncate text-xs text-muted-foreground">{team.leagues.join(' · ')}</span>
                         </span>
                       </div>
+                      {team.today && <TodayRow fixture={team.today} onOpen={() => setOpen(false)} />}
                       {team.next.length > 0 ? (
                         <ul className="mt-2 space-y-1">
                           {team.next.map((f) => (
@@ -126,7 +128,7 @@ export function SearchButton() {
                             </li>
                           ))}
                         </ul>
-                      ) : (
+                      ) : !team.today && (
                         <p className="mt-2 text-xs text-muted-foreground">{t('No upcoming match scheduled.')}</p>
                       )}
                     </li>
@@ -143,5 +145,36 @@ export function SearchButton() {
         </div>
       )}
     </>
+  );
+}
+
+/** Today's match at the top of a team: the score as soon as it has started. */
+function TodayRow({ fixture, onOpen }: { fixture: TodayFixture; onOpen: () => void }) {
+  const { t, dateLocale } = useLocale();
+  const state = todayState(fixture.status);
+  const hasScore = (state === 'live' || state === 'finished') && fixture.goals.home !== null && fixture.goals.away !== null;
+  const badge =
+    state === 'live' ? (fixture.status === 'HT' ? t('Half-time') : fixture.elapsed ? t('Live {min}′', { min: fixture.elapsed }) : t('Live'))
+    : state === 'finished' ? t('Full time')
+    : state === 'off' ? t('Postponed or cancelled')
+    : t('Today {time}', { time: format(new Date(fixture.date), 'HH:mm', { locale: dateLocale }) });
+  return (
+    <Link href={`/predictions/${fixture.id}`} onClick={onOpen}
+      className={cn('mt-3 block rounded-md border px-3 py-2.5 transition-colors hover:bg-muted/60',
+        state === 'live' ? 'border-primary/50 bg-primary/[0.06]' : 'border-border bg-background/40')}>
+      <span className={cn('flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide',
+        state === 'live' ? 'text-primary' : 'text-muted-foreground')}>
+        {state === 'live' && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" aria-hidden="true" />}
+        {badge}
+        <span className="ml-auto truncate font-normal normal-case tracking-normal">{fixture.league.name}</span>
+      </span>
+      <span className="mt-1.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-sm">
+        <span className="truncate font-medium">{fixture.home.name}</span>
+        <span className="num min-w-[3rem] text-center text-base font-bold">
+          {hasScore ? `${fixture.goals.home} – ${fixture.goals.away}` : '–'}
+        </span>
+        <span className="truncate text-right font-medium">{fixture.away.name}</span>
+      </span>
+    </Link>
   );
 }
