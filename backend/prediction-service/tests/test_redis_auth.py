@@ -166,7 +166,7 @@ class InitRedisTests(unittest.IsolatedAsyncioTestCase):
 
 class SwallowedCacheErrorTests(unittest.TestCase):
     def setUp(self):
-        redis_client._last_auth_log = 0.0
+        redis_client._last_auth_log = None
 
     def test_auth_failures_during_cache_reads_are_logged_but_throttled(self):
         with self.assertLogs(redis_client.logger, level="ERROR") as logs:
@@ -175,6 +175,13 @@ class SwallowedCacheErrorTests(unittest.TestCase):
         self.assertEqual(len(logs.output), 1)
         self.assertIn(AUTH_FAILURE_MESSAGE, logs.output[0])
         self.assertNotIn("WRONGPASS", logs.output[0])
+
+    def test_first_auth_failure_is_logged_even_when_the_clock_is_young(self):
+        # time.monotonic() counts from boot on Linux: a fresh machine can be under 60s.
+        with patch("src.config.redis_client.time.monotonic", return_value=10.0):
+            with self.assertLogs(redis_client.logger, level="ERROR") as logs:
+                note_redis_failure(ResponseError("WRONGPASS invalid username-password pair"), "prediction cache read")
+        self.assertEqual(len(logs.output), 1)
 
     def test_ordinary_failures_stay_quiet(self):
         with self.assertNoLogs(redis_client.logger, level=logging.WARNING):
