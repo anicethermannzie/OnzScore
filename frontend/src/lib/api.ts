@@ -1,6 +1,8 @@
 import axios, { type AxiosError, type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import type { Competition, MatchOutcome, User, UserCoupon, UserCouponLegInput, UserCouponsResponse, WellbeingSummary, BudgetCurrency } from '@/types';
 import { authTokens } from '@/lib/authTokens';
+import type { TeamSearchResponse } from '@/lib/search';
+
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost/api';
 export const api = axios.create({ baseURL: BASE_URL, timeout: 12000, headers: { 'Content-Type': 'application/json' } });
 const authClient = axios.create({ baseURL: '/api', withCredentials: true, timeout: 12000,
@@ -68,6 +70,8 @@ authClient.interceptors.response.use(res => res, (err: AxiosError) =>
 );
 
 export const matchApi = {
+  // Teams of every supported league, with their next fixtures (any date).
+  searchTeams: (q: string)                 => api.get<TeamSearchResponse>('/teams/search', { params: { q } }),
   live:       ()                           => api.get('/matches/live'),
   byDate:     (date: string)               => api.get(`/matches/date/${date}`),
   byId:       (id: number)                 => api.get(`/matches/${id}`),
