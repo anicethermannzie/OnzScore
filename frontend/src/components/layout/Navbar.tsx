@@ -17,6 +17,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { WordmarkText } from '@/components/common/Wordmark';
 import { useT } from '@/i18n/LocaleProvider';
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher';
+import { SearchButton } from '@/components/search/SearchButton';
 import { tk } from '@/i18n/translate';
 
 // Four destinations, the same on desktop and in the mobile bottom bar. "My
@@ -137,6 +138,7 @@ export function Navbar() {
 
           {/* Right section */}
           <div className="flex items-center gap-3 shrink-0">
+            {showAppNav && <SearchButton />}
             {mounted && <LanguageSwitcher />}
 
             {/* ── LANDING ACTIONS ── */}

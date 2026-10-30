@@ -173,6 +173,9 @@ router.get(
 
 // ── Team routes ───────────────────────────────────────────────────────────────
 
+// GET /teams/search?q=  — team search across dates (in-memory index, no cache needed)
+router.get('/teams/search', matchController.searchTeams);
+
 // GET /teams/:teamId/stats?league=ID&season=YYYY  — cache 1 hour
 router.get(
   '/teams/:teamId/stats',

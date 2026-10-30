@@ -20,6 +20,7 @@ import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { CouponResults } from '@/components/tickets/CouponResults';
 import { BudgetReminder } from '@/components/wellbeing/BudgetReminder';
 import { CalmGate } from '@/components/wellbeing/CalmGate';
+import { useFavoritesStore } from '@/stores/favoritesStore';
 
 import type { ApiFixture, Prediction } from '@/types';
 import { tk } from '@/i18n/translate';
@@ -53,6 +54,13 @@ function TodayMatchesSection({
   const dateLabel = format(new Date(), t('EEEE, MMMM d'), { locale: dateLocale });
   const [activeTab, setActiveTab] = useState<'all' | 'club' | 'international'>('all');
   const [selectedLeague, setSelectedLeague] = useState<number | null>(null);
+  const favorites = useFavoritesStore((state) => state.leagues);
+  const favoriteIds = useMemo(() => new Set(favorites.map((l) => l.id)), [favorites]);
+  // The user's own leagues lead the pill row, then the default list.
+  const pills = useMemo(() => [
+    ...favorites.map((l) => ({ id: l.id, name: l.name })),
+    ...LEAGUE_PILLS.filter((l) => !favoriteIds.has(l.id)),
+  ], [favorites, favoriteIds]);
 
   // Filtering runs on every render otherwise — four passes over the fixture list
   // each time a pill is hovered.
@@ -72,10 +80,15 @@ function TodayMatchesSection({
     return list;
   }, [fixtures, activeTab, selectedLeague]);
 
-  const { clubMatches, internationalMatches } = useMemo(() => ({
-    clubMatches: filtered.filter(f => f.competition_type === 'club' || !f.competition_type),
-    internationalMatches: filtered.filter(f => f.competition_type === 'international'),
-  }), [filtered]);
+  // Matches of the user's favourite leagues come first; the other sections skip them.
+  const { favoriteMatches, clubMatches, internationalMatches } = useMemo(() => {
+    const others = filtered.filter(f => !favoriteIds.has(f.league.id));
+    return {
+      favoriteMatches: filtered.filter(f => favoriteIds.has(f.league.id)),
+      clubMatches: others.filter(f => f.competition_type === 'club' || !f.competition_type),
+      internationalMatches: others.filter(f => f.competition_type === 'international'),
+    };
+  }, [filtered, favoriteIds]);
 
   return (
     <section className="space-y-4">
@@ -131,7 +144,7 @@ function TodayMatchesSection({
         >
           {t('All Leagues')}
         </button>
-        {LEAGUE_PILLS.map((league) => (
+        {pills.map((league) => (
           <button
             key={league.id}
             onClick={() => setSelectedLeague(league.id)}
@@ -168,6 +181,22 @@ function TodayMatchesSection({
         />
       ) : activeTab === 'all' && selectedLeague === null ? (
         <div className="space-y-6">
+          {/* Favourite leagues first */}
+          {favoriteMatches.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground pl-2 border-l-2 border-primary">{t('Your favorites')}</h3>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {favoriteMatches.slice(0, 9).map((f) => (
+                  <MatchCard
+                    key={f.fixture.id}
+                    fixture={f}
+                    prediction={predictionMap.get(f.fixture.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Club Leagues Section */}
           {clubMatches.length > 0 && (
             <div className="space-y-2">

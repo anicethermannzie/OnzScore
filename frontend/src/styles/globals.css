@@ -166,6 +166,11 @@
   .scrollbar-none::-webkit-scrollbar { display: none; }
 }
 
+/* Rows that scroll sideways (tabs, pills, dates) must never squeeze their items:
+   the global `* { min-width: 0 }` above lets flex items shrink below their text,
+   which made tab labels and league pills overlap on phones. */
+.flex.overflow-x-auto > * { flex-shrink: 0; }
+
 /* ── Motion: opt out cleanly ──────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *,
