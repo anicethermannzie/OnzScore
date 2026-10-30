@@ -11,11 +11,17 @@
  * Matching ignores case, accents and filler words ("Real de Madrid" finds
  * "Real Madrid", "atletico" finds "Atlético"), accepts the first letters of each
  * word ("man u") and one typo per word of 4 letters or more ("juventsu").
+ *
+ * Each result also carries the team's match of the day with its score (live or
+ * finished), read from the today and live caches the match jobs already refresh
+ * every 5 minutes and 30 seconds: still no API call per search.
  */
 
 const apiFootballService = require('./apiFootballService');
 const { CLUB_LEAGUES } = require('../config/leagues');
 const logger = require('../utils/logger');
+const redis = require('../config/redis');
+const cacheKeys = require('../utils/cacheKeys');
 
 const REFRESH_MS = 6 * 60 * 60 * 1000;
 const CONCURRENCY = 3;
@@ -25,6 +31,9 @@ const UPCOMING = new Set(['TBD', 'NS', 'PST', '1H', 'HT', '2H', 'ET', 'BT', 'P',
 const STOPWORDS = new Set(['de', 'del', 'des', 'da', 'do', 'di', 'la', 'le', 'les', 'el', 'the',
   'fc', 'cf', 'afc', 'sc', 'ac', 'as', 'cd', 'sd', 'ud', 'sv', 'fk', 'sk', 'club']);
 const MAX_NEXT = 3;
+// One more is kept in the index: today's match moves to `today`, the rest stay in `next`.
+const INDEX_NEXT = MAX_NEXT + 1;
+const TODAY_KEYS = ['matches:club:today', 'matches:international:today'];
 
 /** Lower case, no accents, letters and digits only. */
 function normalize(text) {
@@ -123,9 +132,59 @@ function buildIndex(fixturesByLeague, now = Date.now()) {
     entry.next = entry.next
       .filter((f) => !seen.has(f.id) && seen.add(f.id))
       .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
-      .slice(0, MAX_NEXT);
+      .slice(0, INDEX_NEXT);
   }
   return teams;
+}
+
+/** A fixture of the day, with what the team page needs: score, minute, status. */
+function todaySummary(item) {
+  return {
+    id: item.fixture.id,
+    date: item.fixture.date,
+    status: item.fixture.status?.short,
+    elapsed: item.fixture.status?.elapsed ?? null,
+    goals: { home: item.goals?.home ?? null, away: item.goals?.away ?? null },
+    league: { id: item.league?.id, name: item.league?.name, logo: item.league?.logo },
+    home: side(item.teams?.home),
+    away: side(item.teams?.away),
+  };
+}
+
+/**
+ * Put each team's match of the day first, and keep at most MAX_NEXT others.
+ * `todayFixtures` are API-Football fixtures (today's list, live list merged).
+ */
+function attachToday(hits, todayFixtures) {
+  const byTeam = new Map();
+  for (const item of todayFixtures) {
+    for (const team of [item.teams?.home, item.teams?.away]) {
+      if (team?.id && !byTeam.has(team.id)) byTeam.set(team.id, todaySummary(item));
+    }
+  }
+  return hits.map((hit) => {
+    const today = byTeam.get(hit.id) ?? null;
+    const next = hit.next.filter((f) => !today || f.id !== today.id).slice(0, MAX_NEXT);
+    return { ...hit, today, next };
+  });
+}
+
+/** Today's fixtures from the caches the match jobs keep warm; live data wins. */
+async function readTodayFixtures() {
+  const byId = new Map();
+  const read = async (key) => {
+    try {
+      const raw = await redis.get(key);
+      const body = raw ? JSON.parse(raw) : null;
+      return Array.isArray(body?.response) ? body.response : [];
+    } catch (err) {
+      logger.warn('Search: today cache unreadable', { key, error: err.message });
+      return [];
+    }
+  };
+  for (const key of TODAY_KEYS) for (const item of await read(key)) byId.set(item.fixture?.id, item);
+  for (const item of await read(cacheKeys.liveMatches())) byId.set(item.fixture?.id, item);
+  return [...byId.values()].filter((item) => item.fixture?.id);
 }
 
 function searchIndex(teams, query, limit = 8) {
@@ -170,11 +229,13 @@ async function refresh(leagues = CLUB_LEAGUES) {
   logger.info('Search index built', { leagues: state.fixturesByLeague.size, teams: state.teams.size });
 }
 
-function search(query, limit) {
+async function search(query, limit) {
+  const hits = searchIndex(state.teams, query, limit);
+  const today = hits.length ? await readTodayFixtures() : [];
   return {
     ready: state.builtAt !== null,
     builtAt: state.builtAt,
-    teams: searchIndex(state.teams, query, limit),
+    teams: attachToday(hits, today),
   };
 }
 
@@ -187,6 +248,6 @@ function startSearchIndex() {
 }
 
 module.exports = {
-  normalize, words, withinOneEdit, scoreName, currentSeason, buildIndex, searchIndex,
+  normalize, words, withinOneEdit, scoreName, currentSeason, buildIndex, searchIndex, attachToday,
   refresh, search, startSearchIndex, _state: state,
 };

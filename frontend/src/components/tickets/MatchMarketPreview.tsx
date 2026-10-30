@@ -1,7 +1,8 @@
 ﻿'use client';
 
 import React, { useState, useMemo } from 'react';
-import { predictionApi } from '@/lib/api';
+import { matchApi, predictionApi } from '@/lib/api';
+import { toBookmakerPrices, type BookmakerPrices } from '@/lib/bookOdds';
 import { logger } from '@/lib/logger';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -33,10 +34,19 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
   // fetched the first time the match is opened.
   const [loaded, setLoaded] = useState<Prediction | null>(null);
   const [loadState, setLoadState] = useState<'idle' | 'loading' | 'done'>('idle');
+  const [book, setBook] = useState<BookmakerPrices | null>(null);
+  const [bookRequested, setBookRequested] = useState(false);
 
   const toggle = () => {
     const next = !isExpanded;
     setIsExpanded(next);
+    // Bookmaker prices, once per match, only when the user opens it.
+    if (next && !bookRequested) {
+      setBookRequested(true);
+      matchApi.odds(match.fixture.id)
+        .then(({ data }) => setBook(toBookmakerPrices((data as { response?: [] })?.response)))
+        .catch((err) => logger.error('Failed to load bookmaker prices', err, { fixtureId: match.fixture.id }));
+    }
     if (next && loadState === 'idle' && !prediction?.markets) {
       setLoadState('loading');
       predictionApi.markets(match.fixture.id)
@@ -219,6 +229,7 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
                         label={ml(opt.name)}
                         odds={opt.decimalOdds}
                         probability={opt.probability}
+                        bookOdds={opt.key ? book?.prices[opt.key] : undefined}
                         recommended={picks.has(opt.name)}
                         isSelected={isSelected}
                         onClick={() => handleToggleSelection(market.name, opt.name, opt.decimalOdds)}

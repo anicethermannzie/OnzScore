@@ -94,12 +94,33 @@ export interface TeamFixture {
   away: { id: number; name: string; logo?: string };
 }
 
+/** The team's match of the day, with its score when it has started. */
+export interface TodayFixture extends TeamFixture {
+  elapsed: number | null;
+  goals: { home: number | null; away: number | null };
+}
+
 export interface TeamSearchHit {
   id: number;
   name: string;
   logo?: string;
   leagues: string[];
+  /** Match of the day (live, finished or still to come), shown first. */
+  today?: TodayFixture | null;
   next: TeamFixture[];
+}
+
+const LIVE = new Set(['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT', 'SUSP']);
+const FINISHED = new Set(['FT', 'AET', 'PEN']);
+const OFF = new Set(['PST', 'CANC', 'ABD', 'AWD', 'WO']);
+
+export type TodayState = 'live' | 'finished' | 'off' | 'upcoming';
+
+export function todayState(status: string): TodayState {
+  if (LIVE.has(status)) return 'live';
+  if (FINISHED.has(status)) return 'finished';
+  if (OFF.has(status)) return 'off';
+  return 'upcoming';
 }
 
 export interface TeamSearchResponse { success: boolean; ready: boolean; teams: TeamSearchHit[] }

@@ -68,4 +68,23 @@ describe('searchService', () => {
     expect(search.currentSeason(135, mar)).toBe(2026);
     expect(search.currentSeason(253, mar)).toBe(2027);
   });
+
+  it('puts the match of the day first, with its score, and keeps 3 others', () => {
+    const hits = search.searchIndex(index(), 'juventus');
+    const live = {
+      fixture: { id: 2, date: '2026-11-02T19:45:00Z', status: { short: '2H', elapsed: 67 } },
+      goals: { home: 1, away: 2 },
+      league: { id: 135, name: 'Serie A', logo: 'l.png' },
+      teams: { home: INTER, away: JUVE },
+    };
+    const [hit] = search.attachToday(hits, [live]);
+    expect(hit.today).toMatchObject({ id: 2, status: '2H', elapsed: 67, goals: { home: 1, away: 2 } });
+    expect(hit.next.map((f) => f.id)).toEqual([3]);
+  });
+
+  it('leaves today empty when the team does not play today', () => {
+    const [hit] = search.attachToday(search.searchIndex(index(), 'juventus'), []);
+    expect(hit.today).toBeNull();
+    expect(hit.next.map((f) => f.id)).toEqual([2, 3]);
+  });
 });

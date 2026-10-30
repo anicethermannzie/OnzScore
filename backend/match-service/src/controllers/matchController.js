@@ -291,13 +291,18 @@ const matchController = {
    * Clubs of the supported leagues whose name matches, with their next fixtures.
    * Served from an in-memory index: no upstream call per search.
    */
-  searchTeams: (req, res) => {
+  searchTeams: async (req, res) => {
     const q = String(req.query.q ?? '').slice(0, 60);
     if (searchService.normalize(q).replace(/ /g, '').length < 2) {
       return res.status(400).json({ error: 'Query param "q" needs at least 2 letters' });
     }
     const limit = Math.min(Math.max(Number(req.query.limit) || 8, 1), 20);
-    return res.status(200).json({ success: true, ...searchService.search(q, limit) });
+    try {
+      return res.status(200).json({ success: true, ...(await searchService.search(q, limit)) });
+    } catch (err) {
+      logger.error('Team search failed', { error: err.message });
+      return res.status(500).json({ error: 'Search failed' });
+    }
   },
 
   getTeamStats: async (req, res) => {

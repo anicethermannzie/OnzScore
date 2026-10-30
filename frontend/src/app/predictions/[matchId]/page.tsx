@@ -46,6 +46,7 @@ import { toH2HMatches, toMatchOdds } from '@/lib/matchDetail';
 import { logger } from '@/lib/logger';
 import { EmptyState, ErrorState } from '@/components/common/StateMessage';
 import { PredictionWorkspace } from '@/components/predictions/PredictionWorkspace';
+import { toBookmakerPrices, type BookmakerPrices } from '@/lib/bookOdds';
 import type { ApiFixture, H2HMatch, MatchOdds, Prediction, LiveScorePayload, MarketCategory } from '@/types';
 
 const COUNTRY_FLAGS: Record<string, string> = {
@@ -87,6 +88,7 @@ export default function PredictionPage() {
   const [prediction, setPrediction] = useState<Prediction | null>(null);
   const [h2h,        setH2h]        = useState<H2HMatch[]>([]);
   const [odds,       setOdds]       = useState<MatchOdds | null>(null);
+  const [bookPrices, setBookPrices] = useState<BookmakerPrices | null>(null);
   const [similar,    setSimilar]    = useState<Prediction[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
@@ -169,9 +171,11 @@ export default function PredictionPage() {
         ? toH2HMatches((h2hRes.value.data as { response?: ApiFixture[] })?.response)
         : []);
 
-      setOdds(oddsRes.status === 'fulfilled'
-        ? toMatchOdds((oddsRes.value.data as { response?: [] })?.response)
-        : null);
+      const oddsResponse = oddsRes.status === 'fulfilled'
+        ? (oddsRes.value.data as { response?: [] })?.response
+        : undefined;
+      setOdds(toMatchOdds(oddsResponse));
+      setBookPrices(toBookmakerPrices(oddsResponse));
 
       if (todayRes.status === 'fulfilled') {
         const d = todayRes.value.data;
@@ -260,6 +264,9 @@ export default function PredictionPage() {
 
   // ── Custom Render Helpers ──────────────────────────────────────────────────
 
+  // The bookmaker's price for an option, when it quotes that option.
+  const bookFor = (opt?: { key?: string }) => (opt?.key ? bookPrices?.prices[opt.key] : undefined);
+
   const renderMatchResultMarket = () => {
     const regMarket = markets.find(m => m.id === 'match_result_1x2');
     const fhMarket = markets.find(m => m.id === 'match_result_1st_half');
@@ -308,6 +315,7 @@ export default function PredictionPage() {
               key={opt.name}
               label={opt.name}
               odds={opt.decimalOdds}
+              bookOdds={bookFor(opt)}
               decimalMode={decimalMode}
               isSelected={isSelected(marketLabel, opt.name)}
               onClick={() => handleSelectionClick(marketLabel, opt.name, opt.decimalOdds)}
@@ -342,6 +350,7 @@ export default function PredictionPage() {
                     <OddsButton
                       label="Over"
                       odds={overOpt.decimalOdds}
+                      bookOdds={bookFor(overOpt)}
                       decimalMode={decimalMode}
                       isSelected={isSelected(marketName, overOpt.name)}
                       onClick={() => handleSelectionClick(marketName, overOpt.name, overOpt.decimalOdds)}
@@ -353,6 +362,7 @@ export default function PredictionPage() {
                     <OddsButton
                       label="Under"
                       odds={underOpt.decimalOdds}
+                      bookOdds={bookFor(underOpt)}
                       decimalMode={decimalMode}
                       isSelected={isSelected(marketName, underOpt.name)}
                       onClick={() => handleSelectionClick(marketName, underOpt.name, underOpt.decimalOdds)}
@@ -393,6 +403,7 @@ export default function PredictionPage() {
                       <OddsButton
                         label={`-${line}`}
                         odds={homeOpt.decimalOdds}
+                        bookOdds={bookFor(homeOpt)}
                         decimalMode={decimalMode}
                         isSelected={isSelected(marketName, homeOpt.name)}
                         onClick={() => handleSelectionClick(marketName, homeOpt.name, homeOpt.decimalOdds)}
@@ -404,6 +415,7 @@ export default function PredictionPage() {
                       <OddsButton
                         label={`Draw (-${line})`}
                         odds={tieOpt.decimalOdds}
+                        bookOdds={bookFor(tieOpt)}
                         decimalMode={decimalMode}
                         isSelected={isSelected(marketName, tieOpt.name)}
                         onClick={() => handleSelectionClick(marketName, tieOpt.name, tieOpt.decimalOdds)}
@@ -415,6 +427,7 @@ export default function PredictionPage() {
                       <OddsButton
                         label={`+${line}`}
                         odds={awayOpt.decimalOdds}
+                        bookOdds={bookFor(awayOpt)}
                         decimalMode={decimalMode}
                         isSelected={isSelected(marketName, awayOpt.name)}
                         onClick={() => handleSelectionClick(marketName, awayOpt.name, awayOpt.decimalOdds)}
@@ -446,6 +459,7 @@ export default function PredictionPage() {
           <OddsButton
             label={score}
             odds={opt.decimalOdds}
+            bookOdds={bookFor(opt)}
             decimalMode={decimalMode}
             isSelected={isSelected('Correct Score', score)}
             onClick={() => handleSelectionClick('Correct Score', score, opt.decimalOdds)}
@@ -488,6 +502,7 @@ export default function PredictionPage() {
             key={opt.name}
             label={opt.name}
             odds={opt.decimalOdds}
+            bookOdds={bookFor(opt)}
             decimalMode={decimalMode}
             isSelected={isSelected(marketName, opt.name)}
             onClick={() => handleSelectionClick(marketName, opt.name, opt.decimalOdds)}
@@ -531,6 +546,7 @@ export default function PredictionPage() {
       fixture={fixture}
       prediction={prediction}
       markets={markets}
+      bookmaker={bookPrices && Object.keys(bookPrices.prices).length > 0 ? bookPrices.bookmaker : null}
       marketsLocked={marketsLocked}
       h2h={h2h}
       odds={odds}
