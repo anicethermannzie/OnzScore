@@ -1,7 +1,7 @@
 'use strict';
 
 const { pool } = require('../config/database');
-const { getStripeClient, getPriceId, getWebhookSecret } = require('../config/stripe');
+const { getStripeClient, getPriceId, getWebhookSecret, APP_TAG, isTaxEnabled } = require('../config/stripe');
 const subscriptionModel = require('../models/subscriptionModel');
 const userModel = require('../models/userModel');
 const logger = require('../utils/logger');
@@ -52,6 +52,38 @@ function extractInvoiceSubscriptionId(invoice) {
   return typeof raw === 'string' ? raw : raw.id;
 }
 
+// A second Checkout would create a second subscription and charge twice. A
+// past_due subscription is still live: its owner fixes the card in the portal.
+const LIVE_SUBSCRIPTION_STATUSES = ['active', 'trialing', 'past_due'];
+
+/**
+ * Whether a Stripe object's metadata marks it as OnzScore's. The account is
+ * shared with other ZahTech activities. Objects created before the tag existed
+ * only carry userId, so that still counts; an explicit other `app` never does.
+ */
+function isOurs(metadata) {
+  if (metadata?.app) return metadata.app === APP_TAG;
+  return Boolean(metadata?.userId);
+}
+
+/**
+ * An event we cannot map to a user. If it is ours that is a real problem
+ * (error); if it belongs to another activity on the shared account it is
+ * expected traffic and must not drown the real alerts.
+ */
+function logUnrecognised(message, fields, metadata) {
+  if (isOurs(metadata)) {
+    logger.error(message, fields);
+  } else {
+    logger.info(`${message} - no OnzScore tag, treated as another activity on the shared Stripe account`, fields);
+  }
+}
+
+/** Metadata of the subscription an invoice belongs to (location moved across API versions). */
+function invoiceSubscriptionMetadata(invoice) {
+  return invoice.parent?.subscription_details?.metadata ?? invoice.subscription_details?.metadata;
+}
+
 // ── POST /billing/create-checkout-session ────────────────────────────────────
 
 async function createCheckoutSession(req, res) {
@@ -67,14 +99,30 @@ async function createCheckoutSession(req, res) {
     const user = await userModel.findById(req.user.id);
     if (!user) return res.status(404).json({ error: 'User not found' });
 
+    const existing = await subscriptionModel.findLatestByUserId(user.id);
+    if (existing && LIVE_SUBSCRIPTION_STATUSES.includes(existing.status)) {
+      return res.status(409).json({
+        error: 'You already have a subscription. Manage it from your profile.',
+        code: 'ALREADY_SUBSCRIBED',
+      });
+    }
+
     let customerId = await subscriptionModel.getStripeCustomerId(user.id);
     if (!customerId) {
       const customer = await stripe.customers.create({
         email: user.email,
-        metadata: { userId: String(user.id) },
+        metadata: { userId: String(user.id), app: APP_TAG },
       });
-      customerId = customer.id;
-      await subscriptionModel.setStripeCustomerId(user.id, customerId);
+      customerId = await subscriptionModel.setStripeCustomerIdIfUnset(user.id, customer.id);
+      if (!customerId) return res.status(404).json({ error: 'User not found' });
+      if (customerId !== customer.id) {
+        // A concurrent request stored its own customer first: ours is an orphan.
+        try {
+          await stripe.customers.del(customer.id);
+        } catch (err) {
+          logger.warn('Could not delete orphan Stripe customer', { error: err.message, stripeCustomerId: customer.id });
+        }
+      }
     }
 
     const session = await stripe.checkout.sessions.create({
@@ -89,8 +137,15 @@ async function createCheckoutSession(req, res) {
       // carries the customer id and, for whatever reason, that customer id
       // predates our stripe_customer_id column being set, this is a second
       // path back to the right user.
-      metadata: { userId: String(user.id) },
-      subscription_data: { metadata: { userId: String(user.id) } },
+      metadata: { userId: String(user.id), app: APP_TAG },
+      subscription_data: { metadata: { userId: String(user.id), app: APP_TAG } },
+      ...(isTaxEnabled() && {
+        automatic_tax: { enabled: true },
+        // Required with an existing customer so Stripe can store the address it collects.
+        customer_update: { address: 'auto', name: 'auto' },
+        billing_address_collection: 'required',
+        tax_id_collection: { enabled: true },
+      }),
     });
 
     return res.status(200).json({ url: session.url });
@@ -247,12 +302,13 @@ async function onCheckoutSessionCompleted(client, event) {
 
   const userId = await resolveUserId(client, {
     metadataUserId: session.metadata?.userId,
+    metadataApp: session.metadata?.app,
     stripeCustomerId: session.customer,
   });
   if (userId === null) {
-    logger.error('checkout.session.completed for an unrecognised customer', {
+    logUnrecognised('checkout.session.completed for an unrecognised customer', {
       stripeCustomerId: session.customer, sessionId: session.id,
-    });
+    }, session.metadata);
     return;
   }
 
@@ -278,12 +334,13 @@ async function onSubscriptionUpdated(client, event) {
   const userId = await subscriptionModel.findUserIdByStripeSubscriptionId(client, subscription.id)
     ?? await resolveUserId(client, {
       metadataUserId: subscription.metadata?.userId,
+      metadataApp: subscription.metadata?.app,
       stripeCustomerId: subscription.customer,
     });
   if (userId === null) {
-    logger.error('customer.subscription.updated for an unrecognised subscription', {
+    logUnrecognised('customer.subscription.updated for an unrecognised subscription', {
       stripeSubscriptionId: subscription.id,
-    });
+    }, subscription.metadata);
     return;
   }
 
@@ -304,12 +361,13 @@ async function onSubscriptionDeleted(client, event) {
   const userId = await subscriptionModel.findUserIdByStripeSubscriptionId(client, subscription.id)
     ?? await resolveUserId(client, {
       metadataUserId: subscription.metadata?.userId,
+      metadataApp: subscription.metadata?.app,
       stripeCustomerId: subscription.customer,
     });
   if (userId === null) {
-    logger.error('customer.subscription.deleted for an unrecognised subscription', {
+    logUnrecognised('customer.subscription.deleted for an unrecognised subscription', {
       stripeSubscriptionId: subscription.id,
-    });
+    }, subscription.metadata);
     return;
   }
 
@@ -330,7 +388,8 @@ async function onInvoicePaymentFailed(client, event) {
 
   const userId = await subscriptionModel.findUserIdByStripeSubscriptionId(client, stripeSubscriptionId);
   if (userId === null) {
-    logger.error('invoice.payment_failed for an unrecognised subscription', { stripeSubscriptionId });
+    logUnrecognised('invoice.payment_failed for an unrecognised subscription', { stripeSubscriptionId },
+      invoiceSubscriptionMetadata(invoice));
     return;
   }
 
@@ -348,8 +407,10 @@ async function onInvoicePaymentFailed(client, event) {
  * created outside our own checkout flow (e.g. a subscription added manually
  * in the Stripe dashboard for support purposes).
  */
-async function resolveUserId(client, { metadataUserId, stripeCustomerId }) {
-  if (metadataUserId) {
+async function resolveUserId(client, { metadataUserId, metadataApp, stripeCustomerId }) {
+  // Another activity on the shared account may use its own userId numbering:
+  // metadata explicitly tagged for a different app must never map to our users.
+  if (metadataUserId && (!metadataApp || metadataApp === APP_TAG)) {
     const parsed = Number.parseInt(metadataUserId, 10);
     if (Number.isInteger(parsed)) return parsed;
   }
