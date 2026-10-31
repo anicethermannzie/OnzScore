@@ -54,7 +54,7 @@ export function LockedMarkets({ shownMarketIds = [] }: { shownMarketIds?: string
       {!freePick && <p className="mt-2 text-xs text-white/60">{t('Every day, the free pick also shows both teams score and total goals.')} <Link href="/" className="font-semibold text-vip hover:underline">{t('See today’s free pick')}</Link></p>}
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {locked.map((name) => (
-          <Link key={name} href="/#pricing" className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2.5 text-sm text-white/55 transition hover:border-vip/50 hover:text-white">
+          <Link key={name} href="/vip" className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2.5 text-sm text-white/55 transition hover:border-vip/50 hover:text-white">
             <span className="min-w-0">
               <span className="block truncate">{t(name)}</span>
               <span className="block text-[10px] uppercase tracking-wide text-white/35">{t('Model view')} · ??%</span>
@@ -63,7 +63,7 @@ export function LockedMarkets({ shownMarketIds = [] }: { shownMarketIds?: string
           </Link>
         ))}
       </div>
-      <Link href="/#pricing" className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-vip px-4 py-3 text-sm font-semibold text-vip-foreground transition hover:brightness-110">
+      <Link href="/vip" className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-vip px-4 py-3 text-sm font-semibold text-vip-foreground transition hover:brightness-110">
         <Crown className="h-4 w-4" /> {t('Go VIP to see the model’s view on every market')}
       </Link>
     </div>

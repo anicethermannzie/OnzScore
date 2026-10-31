@@ -31,7 +31,7 @@ export function LockedTierPanel({ tier, availableToday, compact = false }: { tie
       <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
         {t('Your free account includes the Steady coupon. Switch to VIP to see the Balanced, Bold and Long Shot coupons.')}
       </p>
-      <Link href="/#pricing" className="mt-4 inline-flex items-center gap-2 rounded-lg bg-vip px-4 py-2.5 text-sm font-semibold text-vip-foreground transition hover:brightness-110">
+      <Link href="/vip" className="mt-4 inline-flex items-center gap-2 rounded-lg bg-vip px-4 py-2.5 text-sm font-semibold text-vip-foreground transition hover:brightness-110">
         <Crown className="h-4 w-4" /> {t('Go VIP to see this coupon')}
       </Link>
     </div>
