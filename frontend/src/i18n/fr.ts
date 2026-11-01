@@ -1188,4 +1188,7 @@ export const fr: Record<string, string> = {
   'All legs: {p}% chance': 'Tout le ticket : {p} % de chances',
   'EEEE d MMMM': 'EEEE d MMMM',
   'Model estimates, not a sure thing: the more matches in a ticket, the lower the chance that all of them come in.': 'Estimations du modèle, rien de sûr : plus un ticket a de matchs, plus la chance qu’ils passent tous est faible.',
+  'Share as image': 'Partager en image',
+  'Image unavailable': 'Image indisponible',
+  'Image': 'Image',
 };

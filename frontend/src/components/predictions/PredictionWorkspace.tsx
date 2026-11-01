@@ -33,6 +33,8 @@ import { LockedMarkets } from '@/components/predictions/LockedMarkets';
 import { MatchLineups } from '@/components/match/MatchLineups';
 import { CalmGate } from '@/components/wellbeing/CalmGate';
 import { VipText } from '@/components/common/VipText';
+import { ShareImageButton } from '@/components/predictions/ShareImageButton';
+import { isTodayUtc } from '@/lib/shareCard';
 
 type Tab = 'overview' | 'live' | 'insights' | 'chat' | 'lineups';
 
@@ -96,6 +98,7 @@ export function PredictionWorkspace({ fixture, prediction, markets, marketsLocke
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+          {prediction && !finished && isTodayUtc(fixture.fixture.date) && <ShareImageButton fixtureId={fixtureId} text={shareText} />}
           <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.currentTarget.href = `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${window.location.href}`)}`; }} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#25D366] px-3 text-xs font-semibold text-[#04110c] hover:opacity-90"><MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> WhatsApp</a>
           <Button variant="outline" size="sm" onClick={onShare} className="h-9 shrink-0 gap-2 border-white/15 bg-transparent text-xs text-white/75 hover:bg-white/10 hover:text-white">{copied ? <Check className="h-3.5 w-3.5 text-[#00d084]" /> : <Share2 className="h-3.5 w-3.5" />} {copied ? t('Link copied') : t('Share')}</Button>
           </div>
