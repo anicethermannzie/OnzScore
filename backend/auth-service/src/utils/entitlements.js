@@ -12,15 +12,14 @@
  * they are a cross-service contract. Any change here must ship with a matching
  * change in prediction-service/src/middleware/auth.py.
  *
- * PRODUCT DECISION (confirmed 2026-09-14): the trial does NOT grant VIP access.
- * A trial user gets the same restricted response as any free caller — 6 of 18
- * markets, no factor breakdown, 1 ticket capped at 3 legs — exactly what the
- * pricing table shows under "Free trial". VIP is the paid unlock, not something
- * a trial confers. Keep TRIAL_GRANTS_VIP false unless product explicitly
- * reverses this.
+ * PRODUCT DECISION (2026-10-31, reverses 2026-09-14): every new account gets a
+ * 3-day VIP trial, no card. During the trial the user sees everything a VIP
+ * sees; the authoritative check is sessionModel.activeForClaims. `plan` in
+ * claims and in /billing/status stays the PAID plan, so a trial user is still
+ * offered checkout.
  */
 
-const TRIAL_GRANTS_VIP = false;
+const TRIAL_GRANTS_VIP = true;
 
 /**
  * Build the entitlement half of a token payload from a user row.

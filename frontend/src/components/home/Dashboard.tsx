@@ -20,6 +20,8 @@ import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { CouponResults } from '@/components/tickets/CouponResults';
 import { BudgetReminder } from '@/components/wellbeing/BudgetReminder';
 import { CalmGate } from '@/components/wellbeing/CalmGate';
+import { WeekendTicketCard } from '@/components/tickets/WeekendTicketCard';
+import { TrialBanner } from '@/components/billing/TrialBanner';
 import { useFavoritesStore } from '@/stores/favoritesStore';
 
 import type { ApiFixture, Prediction } from '@/types';
@@ -316,12 +318,14 @@ export function Dashboard() {
   // public record that says how much to trust all of it.
   return (
     <div className="px-4 md:px-6 py-5 md:py-6 max-w-7xl mx-auto space-y-8 md:space-y-10">
+      <TrialBanner />
       <InstallAppBanner className="-mb-4" />
       <BudgetReminder />
       {/* Mode calme hides what invites a bet: the free pick and the coupons. */}
       <CalmGate>
         <div className="space-y-10">
           <FreePickCard />
+          <WeekendTicketCard />
           <TicketSummarySection />
         </div>
       </CalmGate>

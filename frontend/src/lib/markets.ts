@@ -47,7 +47,8 @@ const MODEL_MARGIN = 0.05;
 /** Longest price shown; beyond this the estimate is not meaningful. */
 const MAX_ODDS = 99.0;
 
-function toDecimal(probability: number | undefined | null): number | null {
+/** The model's price for a probability, with the same margin as every model price in the app. */
+export function toDecimal(probability: number | undefined | null): number | null {
   if (probability === undefined || probability === null) return null;
   if (!Number.isFinite(probability) || probability <= 0) return null;
 

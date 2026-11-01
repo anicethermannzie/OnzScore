@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useSubscriptionStore } from '@/stores/subscriptionStore';
 import { useT } from '@/i18n/LocaleProvider';
 import { tk } from '@/i18n/translate';
+import { VipText } from '@/components/common/VipText';
 
 /**
  * VIP upsell.
@@ -58,7 +59,7 @@ export function VIPTeaser() {
           <span className="flex items-center justify-center h-6 w-6 rounded-sm border border-vip/40 text-vip">
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
-          <span className="font-mono text-sm font-bold uppercase tracking-wide text-foreground">{t('VIP Intelligence')}</span>
+          <span className="font-mono text-sm font-bold uppercase tracking-wide text-foreground"><VipText>{t('VIP Intelligence')}</VipText></span>
         </span>
         {isVip && <span className="tick bg-vip/10 text-vip">{t('Active')}</span>}
       </div>
@@ -82,7 +83,7 @@ export function VIPTeaser() {
           {isVip ? (
             <div className="flex items-center gap-2 text-sm text-primary font-medium">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {t('You have VIP — enjoy every market and level.')}
+              <VipText>{t('You have VIP — enjoy every market and level.')}</VipText>
             </div>
           ) : isAuthenticated ? (
             <>
@@ -97,7 +98,7 @@ export function VIPTeaser() {
           ) : (
             <>
               <p className="text-sm text-muted-foreground">
-                {t('Create a free account to get started — VIP unlocks everything above.')}
+                <VipText>{t('Create a free account to get started — VIP unlocks everything above.')}</VipText>
               </p>
               <Button asChild size="sm" className="self-start">
                 <Link href="/register">{t('Create free account')}</Link>

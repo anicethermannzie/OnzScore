@@ -44,7 +44,7 @@ function getAvatarBg(name: string): string {
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 // See trialActive below: the free trial is not advertised any more.
-const SHOW_TRIAL = false as boolean;
+const SHOW_TRIAL = true as boolean;
 
 export default function ProfilePage() {
   const { t, dateLocale } = useLocale();
@@ -101,17 +101,17 @@ export default function ProfilePage() {
   // whether or not the trial has expired. "Free trial" vs "Free plan" is purely
   // a label distinction for the user, not a difference in what they can see.
   const trialEndsAt = trialEndsAtRaw ? new Date(trialEndsAtRaw) : null;
-  // The trial grants nothing beyond the free plan (TRIAL_GRANTS_VIP=false in
-  // auth-service), so it is no longer advertised: showing "Free trial" made
-  // people expect VIP for 7 days. The window is still tracked server-side.
+  // Every new account gets a 3-day VIP trial (auth-service: users.trial_ends_at,
+  // granted in sessionModel.activeForClaims). `plan` here is the PAID plan, so a
+  // trial user still sees the checkout.
   const trialActive = Boolean(SHOW_TRIAL && trialEndsAt && trialEndsAt.getTime() > mountedAt);
-  const planLabel = plan === 'vip' ? 'VIP' : trialActive ? t('Free trial') : t('Free plan');
+  const planLabel = plan === 'vip' ? 'VIP' : trialActive ? t('VIP trial') : t('Free plan');
   const restrictedDetail = t('One combo a day, three picks per combo, two markets per match (result and double chance).');
 
   const renewalNote = (() => {
     // VIP from a Mobile Money pass (no subscription, or one that is no longer live).
     if (plan === 'vip' && vipPassUntil && !(subscription && ['active', 'trialing', 'past_due'].includes(subscription.status))) {
-      return t('VIP pass (Mobile Money) valid until {date}.', { date: formatFullDate(vipPassUntil, dateLocale) });
+      return t('VIP pass valid until {date}.', { date: formatFullDate(vipPassUntil, dateLocale) });
     }
     if (plan !== 'vip' || !subscription) return null;
     if (!subscription.currentPeriodEnd) return null;
@@ -124,7 +124,7 @@ export default function ProfilePage() {
   const planDetail = plan === 'vip'
     ? `${t('Full access to every market, confidence level and analysis breakdown.')}${renewalNote ? ` ${renewalNote}` : ''}`
     : trialActive
-      ? `${restrictedDetail} ${t('Trial period ends {date}.', { date: formatFullDate(trialEndsAt!.toISOString(), dateLocale) })}`
+      ? t('Every VIP feature until {date}. No card was asked, nothing is charged when it ends.', { date: formatFullDate(trialEndsAt!.toISOString(), dateLocale) })
       : restrictedDetail;
 
   // A Stripe customer exists (billing history of some kind) whenever the

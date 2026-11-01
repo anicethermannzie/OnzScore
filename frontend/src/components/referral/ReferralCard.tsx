@@ -5,6 +5,7 @@ import { Check, Copy, Gift, MessageCircle, Share2 } from 'lucide-react';
 import { billingApi, type ReferralSummary } from '@/lib/api';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { inviteMessage } from '@/lib/referral';
+import { VipText } from '@/components/common/VipText';
 
 /**
  * Parrainage: the user's code and link, one-tap WhatsApp sharing, and the
@@ -40,9 +41,9 @@ export function ReferralCard() {
   return (
     <section className="rounded-2xl border border-vip/30 bg-gradient-to-br from-[#16130b] via-[#0e0f0d] to-[#0b0d0c] p-5 sm:p-7">
       <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-vip"><Gift className="h-3.5 w-3.5" aria-hidden="true" /> {t('Referral')}</p>
-      <h2 className="mt-2 text-xl font-semibold">{t('Invite your friends, earn VIP days')}</h2>
+      <h2 className="mt-2 text-xl font-semibold"><VipText>{t('Invite your friends, earn VIP days')}</VipText></h2>
       <p className="mt-1 text-sm text-white/55">
-        {t('{days} VIP days for you for each friend who signs up with your link and takes their first VIP.', { days: data?.rewardDays ?? 7 })}
+        <VipText>{t('{days} VIP days for you for each friend who signs up with your link and takes their first VIP.', { days: data?.rewardDays ?? 7 })}</VipText>
       </p>
 
       {data ? (
@@ -72,9 +73,9 @@ export function ReferralCard() {
           <dl className="mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10 text-center">
             <div className="bg-[#0e0f0d] p-3"><dt className="text-[10px] uppercase tracking-[0.14em] text-white/45">{t('Signed up')}</dt><dd className="mt-1 font-mono text-lg font-semibold">{data.invited}</dd></div>
             <div className="bg-[#0e0f0d] p-3"><dt className="text-[10px] uppercase tracking-[0.14em] text-white/45">{t('Paid')}</dt><dd className="mt-1 font-mono text-lg font-semibold">{data.paid}</dd></div>
-            <div className="bg-[#0e0f0d] p-3"><dt className="text-[10px] uppercase tracking-[0.14em] text-white/45">{t('VIP days earned')}</dt><dd className="mt-1 font-mono text-lg font-semibold text-vip">{data.daysEarned}</dd></div>
+            <div className="bg-[#0e0f0d] p-3"><dt className="text-[10px] uppercase tracking-[0.14em] text-white/45"><VipText>{t('VIP days earned')}</VipText></dt><dd className="mt-1 font-mono text-lg font-semibold text-vip">{data.daysEarned}</dd></div>
           </dl>
-          <p className="mt-3 text-xs text-white/40">{t('Days are added after your friend’s first payment and stack with your current VIP. Friends must be 18 or older.')}</p>
+          <p className="mt-3 text-xs text-white/40"><VipText>{t('Days are added after your friend’s first payment and stack with your current VIP. Friends must be 18 or older.')}</VipText></p>
         </>
       ) : (
         <div className="mt-5 h-24 animate-pulse rounded-lg bg-white/5" />

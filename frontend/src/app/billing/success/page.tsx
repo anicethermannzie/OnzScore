@@ -8,6 +8,7 @@ import { useSubscriptionStore } from '@/stores/subscriptionStore';
 import { useAuthStore } from '@/stores/authStore';
 import { logger } from '@/lib/logger';
 import { useT } from '@/i18n/LocaleProvider';
+import { VipText } from '@/components/common/VipText';
 
 /**
  * Landed on after Stripe Checkout succeeds (see success_url in
@@ -37,6 +38,9 @@ export default function BillingSuccessPage() {
   const plan = useSubscriptionStore((s) => s.plan);
   const [attempt, setAttempt] = useState(0);
   const [confirmed, setConfirmed] = useState(false);
+  // ?pass=1: a one-off card pass rather than the subscription. Only read for the
+  // confirmed message, which is never part of the server render.
+  const [isPass] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('pass'));
   const settling = useRef(false);
 
   useEffect(() => {
@@ -84,9 +88,11 @@ export default function BillingSuccessPage() {
             <CheckCircle2 className="h-8 w-8 text-primary" aria-hidden="true" />
           </div>
           <div className="space-y-1.5">
-            <h1 className="text-lg font-bold text-foreground">{t("You're VIP")}</h1>
+            <h1 className="text-lg font-bold text-foreground"><VipText>{t("You're VIP")}</VipText></h1>
             <p className="mx-auto max-w-[360px] text-sm text-muted-foreground">
-              {t('Payment received — every market, every confidence level, and the full analysis breakdown are unlocked.')}
+              {isPass
+                ? t('Payment received — your VIP pass is active: every market, every coupon and the weekend ticket are unlocked.')
+                : t('Payment received — every market, every confidence level, and the full analysis breakdown are unlocked.')}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
@@ -104,7 +110,7 @@ export default function BillingSuccessPage() {
           <div className="space-y-1.5">
             <h1 className="text-lg font-bold text-foreground">{t('Still finishing up')}</h1>
             <p className="mx-auto max-w-[360px] text-sm text-muted-foreground">
-              {t('Your payment went through — activation is just taking a little longer than usual. Your profile will show VIP as soon as it lands, usually within a minute.')}
+              <VipText>{t('Your payment went through — activation is just taking a little longer than usual. Your profile will show VIP as soon as it lands, usually within a minute.')}</VipText>
             </p>
           </div>
           <Button asChild size="sm" variant="outline">
@@ -115,7 +121,7 @@ export default function BillingSuccessPage() {
         <>
           <Loader2 className="h-7 w-7 animate-spin text-primary" aria-hidden="true" />
           <div className="space-y-1.5">
-            <h1 className="text-lg font-bold text-foreground">{t('Activating VIP…')}</h1>
+            <h1 className="text-lg font-bold text-foreground"><VipText>{t('Activating VIP…')}</VipText></h1>
             <p className="text-sm text-muted-foreground">{t('This only takes a moment.')}</p>
           </div>
         </>

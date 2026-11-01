@@ -118,7 +118,7 @@ export function HeroSection() {
               </a>
             </div>
 
-            <p className="label">No card required · 7-day trial</p>
+            <p className="label">No card required · 3-day VIP trial</p>
           </div>
 
           {/* Right — the signature board */}

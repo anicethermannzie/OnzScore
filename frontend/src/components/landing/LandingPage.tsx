@@ -8,6 +8,8 @@ import { TrustSection } from './TrustSection';
 import { FreePickCard } from '@/components/freepick/FreePickCard';
 import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { useT } from '@/i18n/LocaleProvider';
+import { useMobileMoneyOffer } from '@/components/billing/MobileMoneyButton';
+import { VipText } from '@/components/common/VipText';
 
 function HeroVisual() {
   return (
@@ -40,10 +42,11 @@ function HeroVisualMobile() {
 /** Three steps, in the order a new visitor actually takes them. */
 function HowItWorks() {
   const t = useT();
+  const mobileMoney = useMobileMoneyOffer()?.enabled;
   const steps = [
     { icon: Gift, title: t('1. Take the free pick'), body: t('Every day, one match is fully analysed and open to everyone, no account needed.') },
     { icon: LineChart, title: t('2. Check our results'), body: t('Every prediction is locked at kick-off and graded after the match. Wins and losses are public.') },
-    { icon: Smartphone, title: t('3. Go VIP when you want more'), body: t('All the coupons and all the markets, paid by Mobile Money or card.') },
+    { icon: Smartphone, title: t('3. Go VIP when you want more'), body: mobileMoney ? t('All the coupons and all the markets, paid by Mobile Money or card.') : t('All the coupons and all the markets, paid by card. Mobile Money is coming soon.') },
   ];
   return (
     <section id="how-it-works" className="scroll-mt-14 border-b border-border py-14 md:py-20">
@@ -66,6 +69,7 @@ function HowItWorks() {
 
 function FAQSection() {
   const t = useT();
+  const mobileMoney = useMobileMoneyOffer()?.enabled;
   const faqs = [
     {
       q: t('How accurate are the predictions?'),
@@ -77,7 +81,9 @@ function FAQSection() {
     },
     {
       q: t('How do I pay?'),
-      a: t('By Mobile Money (Orange Money, MTN MoMo, Moov, Wave) for a 30-day VIP pass with no automatic renewal, or by card for a monthly subscription.'),
+      a: mobileMoney
+        ? t('By Mobile Money (Orange Money, MTN MoMo, Moov, Wave) for a 30-day VIP pass with no automatic renewal, or by card for a monthly subscription.')
+        : t('By card, for a monthly subscription you can cancel at any time. Mobile Money (Orange Money, MTN MoMo, Moov, Wave) is coming soon.'),
     },
     {
       q: t('Is this gambling?'),
@@ -95,6 +101,7 @@ function FAQSection() {
  */
 export function LandingPage() {
   const t = useT();
+  const mobileMoney = useMobileMoneyOffer()?.enabled;
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <section className="relative overflow-hidden border-b border-border lg:flex lg:min-h-[560px] lg:items-center">
@@ -105,7 +112,9 @@ export function LandingPage() {
               {t('Today’s best picks,')}<br /><span className="text-primary">{t('analysed by AI.')}</span>
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-8 text-muted-foreground">
-              {t('One free pick every day, ready-made coupons, and every result published, wins and losses. Pay by Mobile Money.')}
+              {mobileMoney
+                ? t('One free pick every day, ready-made coupons, and every result published, wins and losses. Pay by Mobile Money.')
+                : t('One free pick every day, ready-made coupons, and every result published, wins and losses. 3 days of VIP when you sign up.')}
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a href="#free-pick" className="inline-flex h-12 items-center justify-center gap-2 rounded bg-primary px-6 text-sm font-semibold uppercase tracking-wider text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
@@ -115,6 +124,7 @@ export function LandingPage() {
                 {t('Create a free account')} <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
+            <p className="mt-3 text-sm"><VipText>{t('3 days of VIP free when you sign up, no card.')}</VipText></p>
             <p className="mt-5 text-sm text-muted-foreground">{t('No “100 % sure” coupons: honest probabilities and every result published, even the bad ones.')}</p>
             <p className="mt-2 label">{t('18+ · Statistical analysis, no prediction is guaranteed')}</p>
           </div>

@@ -284,6 +284,7 @@ async def recent_ticket_results(days: int = 7) -> Optional[list[dict]]:
           FROM ticket_ledger
          WHERE ticket_date < (now() AT TIME ZONE 'UTC')::date
            AND ticket_date >= (now() AT TIME ZONE 'UTC')::date - $1::int
+           AND tier <> 'weekend'
          ORDER BY ticket_date DESC
         """,
         days,
@@ -297,3 +298,81 @@ async def recent_ticket_results(days: int = 7) -> Optional[list[dict]]:
             leg["result"] = legs.get(str(leg["fixture_id"]), "pending")
         out.append({"date": row["ticket_date"].isoformat(), "status": row["status"], "ticket": ticket})
     return out
+
+
+
+# ── Weekend ticket ─────────────────────────────────────────────────────────
+
+WEEKEND_TIER = "weekend"
+WEEKEND_WEEKDAYS = (4, 5, 6)  # Friday, Saturday, Sunday (UTC)
+
+
+def weekend_dates(today: date) -> list[date]:
+    """Friday to Sunday of the current weekend, or of the last one from Monday to Thursday."""
+    friday = today - timedelta(days=(today.weekday() - 4) % 7)
+    return [friday + timedelta(days=i) for i in range(3)]
+
+
+def day_status(row_status: Optional[str], day: date, today: date) -> str:
+    """won / lost / void / pending for a stored day; upcoming or none without one."""
+    if row_status is not None:
+        return row_status
+    return "upcoming" if day >= today else "none"
+
+
+def weekend_status(day_statuses: list[str]) -> str:
+    """
+    lost as soon as one day is lost; won once no day is still open and at least
+    one was won; on_track while every settled day is won and some are still to
+    play; pending before the first day settles; none when no day had a coupon.
+    """
+    if "lost" in day_statuses:
+        return "lost"
+    if all(s == "none" for s in day_statuses):
+        return "none"
+    won = "won" in day_statuses
+    if not any(s in ("pending", "upcoming") for s in day_statuses):
+        return "won" if won else "void"
+    return "on_track" if won else "pending"
+
+
+async def weekend_view(today: date) -> Optional[dict]:
+    """The weekend's three days with their coupon, results and the overall status."""
+    pool = get_pool()
+    if pool is None:
+        return None
+    dates = weekend_dates(today)
+    try:
+        rows = await pool.fetch(
+            "SELECT ticket_date, ticket::text AS t, status, leg_results::text AS r "
+            "FROM ticket_ledger WHERE tier = $1 AND ticket_date = ANY($2::date[])",
+            WEEKEND_TIER, dates,
+        )
+    except Exception:
+        logger.warning("Weekend ticket read failed", exc_info=True)
+        return None
+    by_day = {r["ticket_date"]: r for r in rows}
+    days = []
+    legs_total = legs_won = 0
+    combined = 1.0
+    for d in dates:
+        row = by_day.get(d)
+        ticket = json.loads(row["t"]) if row else None
+        results = json.loads(row["r"]) if row and row["r"] else {}
+        if ticket:
+            for leg in ticket.get("legs", []):
+                leg["result"] = results.get(str(leg["fixture_id"]), "pending")
+                legs_total += 1
+                legs_won += leg["result"] == "won"
+                combined *= leg.get("probability", 1.0)
+        days.append({"date": d.isoformat(), "status": day_status(row["status"] if row else None, d, today),
+                     "ticket": ticket})
+    return {
+        "weekend_start": dates[0].isoformat(),
+        "weekend_end": dates[-1].isoformat(),
+        "status": weekend_status([x["status"] for x in days]),
+        "legs_total": legs_total,
+        "legs_won": legs_won,
+        "combined_probability": round(combined, 4) if legs_total else None,
+        "days": days,
+    }

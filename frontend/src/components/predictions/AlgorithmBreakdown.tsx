@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/tooltip';
 import type { Prediction } from '@/types';
 import { useT } from '@/i18n/LocaleProvider';
+import { VipText } from '@/components/common/VipText';
 
 // ── Factor config ─────────────────────────────────────────────────────────────
 
@@ -46,7 +47,7 @@ export function AlgorithmBreakdown({ prediction, className }: AlgorithmBreakdown
         )}
       >
         <Lock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-        <p className="text-sm font-semibold text-foreground">{t('Factor breakdown is a VIP feature')}</p>
+        <p className="text-sm font-semibold text-foreground"><VipText>{t('Factor breakdown is a VIP feature')}</VipText></p>
         <p className="text-xs text-muted-foreground max-w-[280px]">
           {t('See exactly how form, head-to-head, venue, expected goals and market consensus combine into this prediction.')}
         </p>
