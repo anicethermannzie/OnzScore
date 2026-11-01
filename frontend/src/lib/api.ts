@@ -213,6 +213,9 @@ export const billingApi = {
   status:                () => api.get('/auth/billing/status'),
   // Mobile Money (CinetPay): a one-off payment buys a VIP pass. The offer is public.
   mobileMoneyOffer:      () => api.get<MobileMoneyOffer>('/auth/billing/mobile-money/offer'),
+  // Card VIP pass: a one-off Stripe payment for a few days of VIP. The offer is public.
+  passOffer:             () => api.get<CardPassOffer>('/auth/billing/pass/offer'),
+  createPassCheckoutSession: () => api.post<{ url: string }>('/auth/billing/pass/checkout'),
   mobileMoneyCheckout:   (lang: string) =>
     api.post<{ url: string; transactionId: string }>('/auth/billing/mobile-money/checkout', { lang }, { timeout: 20000 }),
   // Referral (parrainage): code, invite link, results.
@@ -231,6 +234,7 @@ export interface ReferralSummary {
 }
 
 export type MobileMoneyOffer = { enabled: false } | { enabled: true; amount: number; currency: string; days: number };
+export type CardPassOffer = { enabled: false } | { enabled: true; amount: number; currency: string; days: number };
 export interface MobileMoneyPayment {
   transactionId: string;
   status: 'pending' | 'accepted' | 'refused';

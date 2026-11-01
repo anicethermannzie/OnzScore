@@ -38,6 +38,9 @@ export default function BillingSuccessPage() {
   const plan = useSubscriptionStore((s) => s.plan);
   const [attempt, setAttempt] = useState(0);
   const [confirmed, setConfirmed] = useState(false);
+  // ?pass=1: a one-off card pass rather than the subscription. Only read for the
+  // confirmed message, which is never part of the server render.
+  const [isPass] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('pass'));
   const settling = useRef(false);
 
   useEffect(() => {
@@ -87,7 +90,9 @@ export default function BillingSuccessPage() {
           <div className="space-y-1.5">
             <h1 className="text-lg font-bold text-foreground"><VipText>{t("You're VIP")}</VipText></h1>
             <p className="mx-auto max-w-[360px] text-sm text-muted-foreground">
-              {t('Payment received — every market, every confidence level, and the full analysis breakdown are unlocked.')}
+              {isPass
+                ? t('Payment received — your VIP pass is active: every market, every coupon and the weekend ticket are unlocked.')
+                : t('Payment received — every market, every confidence level, and the full analysis breakdown are unlocked.')}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">

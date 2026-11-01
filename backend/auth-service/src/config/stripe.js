@@ -69,4 +69,18 @@ function warnIfUnconfigured() {
   }
 }
 
-module.exports = { getStripeClient, getPriceId, getWebhookSecret, warnIfUnconfigured };
+/**
+ * One-off Price of the card VIP pass (STRIPE_PASS_PRICE_ID, e.g. $2.99), or
+ * null when the pass is not offered. Like getPriceId, never taken from a client.
+ */
+function getPassPriceId() {
+  return process.env.STRIPE_PASS_PRICE_ID || null;
+}
+
+/** Length of the card VIP pass in days (STRIPE_PASS_DAYS, default 3). */
+function getPassDays() {
+  const days = Number(process.env.STRIPE_PASS_DAYS || 3);
+  return Number.isInteger(days) && days >= 1 && days <= 31 ? days : 3;
+}
+
+module.exports = { getStripeClient, getPriceId, getWebhookSecret, getPassPriceId, getPassDays, warnIfUnconfigured };

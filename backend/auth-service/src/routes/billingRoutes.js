@@ -22,6 +22,8 @@ router.use(authenticate);
 router.post('/create-checkout-session', billingController.createCheckoutSession);
 router.post('/create-portal-session', billingController.createPortalSession);
 router.get('/status', billingController.getStatus);
+// Card VIP pass (one-off payment). Its public offer is mounted in app.js.
+router.post('/pass/checkout', billingController.createPassCheckoutSession);
 // Mobile Money (CinetPay): a one-off payment buys a VIP pass. The public
 // offer and CinetPay's notification URL are mounted in app.js, before this
 // authenticated router.

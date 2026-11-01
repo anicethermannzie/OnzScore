@@ -9,6 +9,7 @@ import { useSubscriptionStore } from '@/stores/subscriptionStore';
 import { useLocale, useT } from '@/i18n/LocaleProvider';
 import { tk } from '@/i18n/translate';
 import { MobileMoneyButton, useMobileMoneyOffer } from '@/components/billing/MobileMoneyButton';
+import { CardPassButton } from '@/components/billing/CardPassButton';
 
 type Row = { label: string; free: boolean | string; vip: boolean | string };
 
@@ -148,8 +149,11 @@ export function PricingSection() {
             </div>
           )}
           {!isVip && (
-            // No card? A one-off Mobile Money payment buys a VIP pass instead.
-            <div className="flex justify-end border-t border-border p-4">
+            // Not ready for a subscription? A one-off payment buys a few days of
+            // VIP: by card now, by Mobile Money once it is live. Each button
+            // hides itself while its offer is not configured.
+            <div className="flex flex-col items-end gap-4 border-t border-border p-4">
+              <CardPassButton className="items-end text-right" />
               <MobileMoneyButton className="items-end text-right" />
             </div>
           )}

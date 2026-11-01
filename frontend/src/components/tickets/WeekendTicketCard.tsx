@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { CalendarDays, Check, Clock3, Crown, Lock, Minus, X } from 'lucide-react';
 import { VipText } from '@/components/common/VipText';
+import { CardPassButton } from '@/components/billing/CardPassButton';
 import { ticketApi, type WeekendDayStatus, type WeekendLeg, type WeekendTicket } from '@/lib/api';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { useSelectionLabel } from '@/i18n/selections';
@@ -104,6 +105,7 @@ export function WeekendTicketCard() {
             <Link href="/vip" className="mt-3 inline-flex items-center gap-2 rounded-lg bg-vip px-4 py-2.5 text-sm font-semibold text-vip-foreground transition hover:brightness-110">
               <Crown className="h-4 w-4" aria-hidden="true" /> {t('See the weekend ticket')}
             </Link>
+            <CardPassButton className="mt-3" />
           </div>
         )}
       </div>

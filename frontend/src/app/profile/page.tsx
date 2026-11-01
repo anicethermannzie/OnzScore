@@ -111,7 +111,7 @@ export default function ProfilePage() {
   const renewalNote = (() => {
     // VIP from a Mobile Money pass (no subscription, or one that is no longer live).
     if (plan === 'vip' && vipPassUntil && !(subscription && ['active', 'trialing', 'past_due'].includes(subscription.status))) {
-      return t('VIP pass (Mobile Money) valid until {date}.', { date: formatFullDate(vipPassUntil, dateLocale) });
+      return t('VIP pass valid until {date}.', { date: formatFullDate(vipPassUntil, dateLocale) });
     }
     if (plan !== 'vip' || !subscription) return null;
     if (!subscription.currentPeriodEnd) return null;

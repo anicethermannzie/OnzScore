@@ -1158,6 +1158,10 @@ export const fr: Record<string, string> = {
   'Unlocked for everyone today: both teams score, total goals and the factor breakdown.': 'Ouvert à tous aujourd’hui : les deux équipes marquent, le total de buts et le détail des facteurs.',
   'Free pick of the day: both teams score, total goals and the factor breakdown are unlocked for everyone on this match.': 'Prono gratuit du jour : les deux équipes marquent, le total de buts et le détail des facteurs sont ouverts à tous sur ce match.',
   // VIP trial and payments
+  '{days}-day VIP pass · {price}': 'Pass VIP {days} jours · {price}',
+  'One payment by card, no subscription, nothing renews.': 'Un seul paiement par carte, sans abonnement, rien ne se renouvelle.',
+  'VIP pass valid until {date}.': 'Pass VIP valable jusqu’au {date}.',
+  'Payment received — your VIP pass is active: every market, every coupon and the weekend ticket are unlocked.': 'Paiement reçu : votre pass VIP est actif. Tous les marchés, tous les coupons et le ticket du week-end sont débloqués.',
   'Your free VIP trial ends in {left}.': 'Votre essai VIP gratuit se termine dans {left}.',
   'Free VIP trial: {left} left, every feature included.': 'Essai VIP gratuit : encore {left}, avec toutes les fonctions.',
   'Keep VIP': 'Garder le VIP',

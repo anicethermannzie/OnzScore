@@ -35,6 +35,8 @@ jest.mock('../src/config/stripe', () => ({
   getStripeClient: jest.fn(() => mockStripeClient),
   getPriceId: () => 'price_test_vip_monthly',
   getWebhookSecret: () => 'whsec_test_secret',
+  getPassPriceId: () => null,
+  getPassDays: () => 3,
 }));
 
 jest.mock('../src/config/database', () => ({

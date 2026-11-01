@@ -86,6 +86,7 @@ app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 // is never trusted — the controller re-checks every transaction with CinetPay.
 const notifyLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false });
 app.get('/api/auth/billing/mobile-money/offer', mobileMoneyController.getOffer);
+app.get('/api/auth/billing/pass/offer', billingController.getPassOffer);
 app.get('/api/auth/billing/mobile-money/notify', notifyLimiter, mobileMoneyController.notify);
 app.post('/api/auth/billing/mobile-money/notify', notifyLimiter, mobileMoneyController.notify);
 
