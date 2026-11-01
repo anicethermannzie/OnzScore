@@ -71,7 +71,7 @@ export default function RegisterPage() {
   return (
     <AuthForm
       title={t('Create Account')}
-      subtitle={t('Create your free OnzScore intelligence account.')}
+      subtitle={t('Create your free account: 3 days of VIP included, no card.')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {referralCode && (

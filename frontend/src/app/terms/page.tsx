@@ -25,6 +25,7 @@ const fr: LegalDoc = {
         'par carte bancaire (paiement traité par Stripe) : abonnement mensuel renouvelé automatiquement, résiliable à tout moment depuis votre profil ; l’accès VIP reste actif jusqu’à la fin de la période payée ;',
         'par Mobile Money (paiement traité par CinetPay) : pass VIP d’une durée fixe indiquée avant le paiement, sans renouvellement automatique.',
       ],
+      'Chaque nouveau compte bénéficie une seule fois d’un essai VIP gratuit de 3 jours, sans carte bancaire. Rien n’est prélevé à la fin de l’essai : le compte repasse simplement à l’offre gratuite.',
       'Les prix applicables sont ceux affichés au moment de l’achat.',
     ] },
     { title: 'Remboursements', body: [
@@ -73,6 +74,7 @@ const en: LegalDoc = {
         'by card (payment processed by Stripe): a monthly subscription that renews automatically and can be cancelled at any time from your profile; VIP stays active until the end of the paid period;',
         'by Mobile Money (payment processed by CinetPay): a VIP pass of a fixed length shown before payment, with no automatic renewal.',
       ],
+      'Each new account gets a free 3-day VIP trial once, with no card. Nothing is charged when it ends: the account simply returns to the free plan.',
       'The prices that apply are those shown at the time of purchase.',
     ] },
     { title: 'Refunds', body: [

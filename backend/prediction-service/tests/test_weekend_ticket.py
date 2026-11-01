@@ -173,3 +173,18 @@ def test_free_viewers_see_progress_but_not_the_matches():
     assert "A vs B" not in str(free)
     vip, limited = limit_weekend(view, "vip")
     assert limited is False and vip["days"][0]["ticket"]["legs"][0]["match"] == "A vs B"
+
+
+def test_settled_days_are_shown_to_everyone():
+    from src.services.entitlements import limit_weekend
+    legs = [{"fixture_id": 1, "match": "A vs B", "selection": "A", "result": "won"}]
+    view = {"weekend_start": "2026-10-30", "weekend_end": "2026-11-01", "status": "on_track",
+            "legs_total": 2, "legs_won": 1, "combined_probability": 0.5,
+            "days": [{"date": "2026-10-30", "status": "won", "ticket": {"id": "a", "legs": legs}},
+                     {"date": "2026-10-31", "status": "pending", "ticket": {"id": "b", "legs": [
+                         {"fixture_id": 2, "match": "C vs D", "selection": "D", "result": "pending"}]}}]}
+    free, limited = limit_weekend(view, "free")
+    assert limited is True
+    assert free["days"][0]["ticket"]["legs"][0]["match"] == "A vs B"   # Friday is over: shown
+    assert free["days"][1]["ticket"]["legs"] == []                     # Saturday still to play: hidden
+    assert "C vs D" not in str(free)

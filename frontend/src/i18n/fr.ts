@@ -1157,6 +1157,17 @@ export const fr: Record<string, string> = {
   'Every day, the free pick also shows both teams score and total goals.': 'Chaque jour, le prono gratuit montre aussi « Les deux équipes marquent » et le total de buts.',
   'Unlocked for everyone today: both teams score, total goals and the factor breakdown.': 'Ouvert à tous aujourd’hui : les deux équipes marquent, le total de buts et le détail des facteurs.',
   'Free pick of the day: both teams score, total goals and the factor breakdown are unlocked for everyone on this match.': 'Prono gratuit du jour : les deux équipes marquent, le total de buts et le détail des facteurs sont ouverts à tous sur ce match.',
+  // VIP trial and payments
+  'Your free VIP trial ends in {left}.': 'Votre essai VIP gratuit se termine dans {left}.',
+  'Free VIP trial: {left} left, every feature included.': 'Essai VIP gratuit : encore {left}, avec toutes les fonctions.',
+  'Keep VIP': 'Garder le VIP',
+  'VIP trial': 'Essai VIP',
+  'Every VIP feature until {date}. No card was asked, nothing is charged when it ends.': 'Toutes les fonctions VIP jusqu’au {date}. Aucune carte demandée, rien n’est prélevé à la fin.',
+  'Create your free account: 3 days of VIP included, no card.': 'Créez votre compte gratuit : 3 jours de VIP offerts, sans carte.',
+  'All the coupons and all the markets, paid by card. Mobile Money is coming soon.': 'Tous les coupons et tous les marchés, payés par carte. Mobile Money arrive bientôt.',
+  'By card, for a monthly subscription you can cancel at any time. Mobile Money (Orange Money, MTN MoMo, Moov, Wave) is coming soon.': 'Par carte, avec un abonnement mensuel résiliable à tout moment. Mobile Money (Orange Money, MTN MoMo, Moov, Wave) arrive bientôt.',
+  'One free pick every day, ready-made coupons, and every result published, wins and losses. 3 days of VIP when you sign up.': 'Un prono gratuit chaque jour, des coupons prêts, et chaque résultat publié, gagné ou perdu. 3 jours de VIP à l’inscription.',
+  '3 days of VIP free when you sign up, no card.': '3 jours de VIP offerts à l’inscription, sans carte.',
   // Weekend ticket
   '{n} matches · {won} won so far': '{n} matchs · {won} passés pour l’instant',
   'The matches and picks of the weekend ticket are reserved for VIP.': 'Les matchs et les choix du ticket du week-end sont réservés au VIP.',

@@ -83,13 +83,13 @@ export function WeekendTicketCard() {
                   <span className="text-sm font-semibold first-letter:uppercase">{format(parseISO(day.date), t('EEEE d MMMM'), { locale: dateLocale })}</span>
                   <span className={cn('text-xs font-medium', ds.cls)}>{t(ds.label)}</span>
                 </div>
-                {day.ticket && data.limited && (
+                {day.ticket && data.limited && day.ticket.legs.length === 0 && (
                   <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Lock className="h-3.5 w-3.5 text-vip" aria-hidden="true" />
                     {t('{n} matches · {won} won so far', { n: day.ticket.leg_count ?? 0, won: day.ticket.legs_won ?? 0 })}
                   </p>
                 )}
-                {day.ticket && !data.limited && (
+                {day.ticket && day.ticket.legs.length > 0 && (
                   <ul className="mt-2 space-y-1.5">
                     {day.ticket.legs.map((leg) => <LegRow key={leg.fixture_id} leg={leg} selection={selection(leg.selection)} />)}
                   </ul>
