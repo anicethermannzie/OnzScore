@@ -5,6 +5,7 @@ import { Lightbulb, Lock } from 'lucide-react';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { FORM_MAX_POINTS, headToHead, type WhyReason } from '@/lib/whyThisPick';
 import type { H2HMatch, Prediction } from '@/types';
+import { VipText } from '@/components/common/VipText';
 
 /**
  * "Why this pick?" in a few plain sentences a beginner can check: recent
@@ -43,8 +44,8 @@ export function WhyThisPick({ prediction, h2h, home, away }: { prediction: Predi
       </ul>
       {!f && (
         <p className="mt-3 flex items-center gap-2 text-xs text-white/50">
-          <Lock className="h-3.5 w-3.5 text-vip" aria-hidden="true" /> {t('Form, home/away record and goals expected are in VIP.')}{' '}
-          <Link href="/#pricing" className="font-semibold text-vip hover:underline">{t('See VIP')}</Link>
+          <Lock className="h-3.5 w-3.5 text-vip" aria-hidden="true" /> <VipText>{t('Form, home/away record and goals expected are in VIP.')}</VipText>{' '}
+          <Link href="/vip" className="font-semibold text-vip hover:underline"><VipText>{t('See VIP')}</VipText></Link>
         </p>
       )}
       <p className="mt-3 text-xs text-white/40">{t('Check it yourself: these are the same numbers the model uses.')}</p>

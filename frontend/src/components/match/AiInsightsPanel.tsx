@@ -12,6 +12,7 @@ import { AlgorithmBreakdown } from '@/components/predictions/AlgorithmBreakdown'
 import type { DeepAnalysisData, DeepAnalysisResponse, Prediction } from '@/types';
 import { useT } from '@/i18n/LocaleProvider';
 import { tk } from '@/i18n/translate';
+import { VipText } from '@/components/common/VipText';
 
 /**
  * AI Insights tab.
@@ -47,10 +48,10 @@ function ConfidenceBar({ value }: { value: number }) {
 function UpgradeLock({ label }: { label: string }) {
   const t = useT();
   return (
-    <Link href="/#pricing" className="flex items-center gap-2.5 rounded-lg border border-dashed border-vip/40 bg-vip/[0.04] p-3 transition hover:border-vip">
+    <Link href="/vip" className="flex items-center gap-2.5 rounded-lg border border-dashed border-vip/40 bg-vip/[0.04] p-3 transition hover:border-vip">
       <Lock className="h-3.5 w-3.5 text-vip shrink-0" aria-hidden="true" />
       <p className="flex-1 text-xs text-muted-foreground">{t(label)}</p>
-      <span className="shrink-0 text-xs font-semibold text-vip">{t('See VIP')}</span>
+      <span className="shrink-0 text-xs font-semibold text-vip"><VipText>{t('See VIP')}</VipText></span>
     </Link>
   );
 }
@@ -151,7 +152,7 @@ export function AiInsightsPanel({ fixtureId, prediction }: AiInsightsPanelProps)
                 {data.odds_analysis.anomaly_reasons.map((reason) => <li key={reason}>{reason}</li>)}
               </ul>
             ) : !isVip ? (
-              <p className="text-xs text-amber-200/80">{t('Upgrade to VIP to see why this match was flagged.')}</p>
+              <p className="text-xs text-amber-200/80"><VipText>{t('Upgrade to VIP to see why this match was flagged.')}</VipText></p>
             ) : null}
           </div>
         </section>

@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { useT } from '@/i18n/LocaleProvider';
 import { TIER_META } from '@/components/tickets/TierSelector';
 import type { TicketTierKey } from '@/types';
+import { VipText } from '@/components/common/VipText';
 
 /** Tiers a free plan never receives (prediction-service entitlements.FREE_TIERS). */
 export const VIP_TIERS: TicketTierKey[] = ['safe', 'moderate', 'risky'];
@@ -29,9 +30,9 @@ export function LockedTierPanel({ tier, availableToday, compact = false }: { tie
         {availableToday ? t('The {name} coupon for today is ready.', { name }) : t('The {name} coupon is reserved for VIP.', { name })}
       </p>
       <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
-        {t('Your free account includes the Steady coupon. Switch to VIP to see the Balanced, Bold and Long Shot coupons.')}
+        <VipText>{t('Your free account includes the Steady coupon. Switch to VIP to see the Balanced, Bold and Long Shot coupons.')}</VipText>
       </p>
-      <Link href="/#pricing" className="mt-4 inline-flex items-center gap-2 rounded-lg bg-vip px-4 py-2.5 text-sm font-semibold text-vip-foreground transition hover:brightness-110">
+      <Link href="/vip" className="mt-4 inline-flex items-center gap-2 rounded-lg bg-vip px-4 py-2.5 text-sm font-semibold text-vip-foreground transition hover:brightness-110">
         <Crown className="h-4 w-4" /> {t('Go VIP to see this coupon')}
       </Link>
     </div>

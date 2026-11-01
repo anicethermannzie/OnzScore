@@ -38,7 +38,7 @@ function Cell({ v }: { v: boolean | string }) {
 export function PricingSection() {
   const { t, intlLocale, locale } = useLocale();
   const { isAuthenticated } = useAuth();
-  const { plan, loaded, isRedirecting, fetchStatus, startCheckout } = useSubscriptionStore();
+  const { plan, loaded, isRedirecting, fetchStatus, startCheckout, error, clearError } = useSubscriptionStore();
 
   // Only a signed-in visitor has a plan to check — an anonymous one always
   // sees the sign-up CTA regardless of store state.
@@ -140,6 +140,13 @@ export function PricingSection() {
               </Link>
             )}
           </div>
+          {error && (
+            // A failed checkout used to fail silently: the button just came back.
+            <div role="alert" className="flex items-start justify-between gap-3 border-t border-down/30 bg-down/10 p-4 text-sm text-down">
+              <span>{t(error)}</span>
+              <button type="button" onClick={clearError} className="shrink-0 text-xs underline">{t('Dismiss')}</button>
+            </div>
+          )}
           {!isVip && (
             // No card? A one-off Mobile Money payment buys a VIP pass instead.
             <div className="flex justify-end border-t border-border p-4">

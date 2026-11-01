@@ -20,6 +20,7 @@ import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { CouponResults } from '@/components/tickets/CouponResults';
 import { BudgetReminder } from '@/components/wellbeing/BudgetReminder';
 import { CalmGate } from '@/components/wellbeing/CalmGate';
+import { WeekendTicketCard } from '@/components/tickets/WeekendTicketCard';
 import { useFavoritesStore } from '@/stores/favoritesStore';
 
 import type { ApiFixture, Prediction } from '@/types';
@@ -322,6 +323,7 @@ export function Dashboard() {
       <CalmGate>
         <div className="space-y-10">
           <FreePickCard />
+          <WeekendTicketCard />
           <TicketSummarySection />
         </div>
       </CalmGate>

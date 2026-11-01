@@ -162,7 +162,29 @@ export interface CouponResult {
   ticket: { id: string; tier: string; name: string; combined_odds: number; legs: CouponResultLeg[] };
 }
 
+export interface WeekendLeg extends CouponResultLeg { league: string; kickoff: string | null; market: string }
+export type WeekendDayStatus = 'won' | 'lost' | 'void' | 'pending' | 'upcoming' | 'none';
+export interface WeekendDay {
+  date: string;
+  status: WeekendDayStatus;
+  /** For a free viewer `legs` is empty and only the counts are sent (the ticket is VIP). */
+  ticket: { id: string; legs: WeekendLeg[]; combined_probability?: number; leg_count?: number; legs_won?: number } | null;
+}
+export interface WeekendTicket {
+  weekend_start: string;
+  weekend_end: string;
+  status: 'pending' | 'on_track' | 'won' | 'lost' | 'void' | 'none';
+  legs_total: number;
+  legs_won: number;
+  combined_probability: number | null;
+  days: WeekendDay[];
+  plan: 'free' | 'vip';
+  limited: boolean;
+}
+
 export const ticketApi = {
+  // Public: Friday-to-Sunday ticket, 3 matches a day, each day graded.
+  weekend: () => api.get<WeekendTicket>('/predictions/tickets/weekend'),
   // Public: past days' coupons with their outcome, wins and losses alike.
   results: (days = 7) => api.get<{ days: number; results: CouponResult[] }>('/predictions/tickets/results', { params: { days } }),
   today:  ()              => api.get('/predictions/tickets/today'),

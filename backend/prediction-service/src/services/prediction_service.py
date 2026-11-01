@@ -25,7 +25,7 @@ from src.config.redis_client import get_redis, note_redis_failure
 from src.config.settings import settings
 from src.models.prediction import FullPredictionResult, MatchWinnerPrediction, PredictionResult, Ticket
 from src.services.match_data_service import MatchDataService, MatchServiceError, match_data_service
-from src.services.ticket_generator import ticket_generator
+from src.services.ticket_generator import build_weekend_day_ticket, ticket_generator
 from src.services.track_record import read_frozen, record_prediction
 from src.services import ticket_record
 
@@ -447,9 +447,15 @@ async def generate_today_tickets() -> list[Ticket]:
     fixtures = _upcoming(_extract_date_fixtures(envelope), now)
     full_predictions = await _gather_predictions(fixtures, predict_fixture_with_markets)
     fresh = [t for t in ticket_generator.generate_daily_tickets(full_predictions) if t.tier not in locked]
-    await ticket_record.store_tickets(now.date(), fresh)
+    # Friday to Sunday: the day's part of the weekend ticket, stored (and frozen,
+    # graded) like the daily coupons but served by /tickets/weekend only.
+    weekend_day = None
+    if now.weekday() in ticket_record.WEEKEND_WEEKDAYS and ticket_record.WEEKEND_TIER not in locked:
+        weekend_day = build_weekend_day_ticket(full_predictions)
+    await ticket_record.store_tickets(now.date(), [*fresh, *([weekend_day] if weekend_day else [])])
 
-    tickets = ticket_record.order_tickets([*locked.values(), *fresh])
+    daily_locked = [t for tier, t in locked.items() if tier != ticket_record.WEEKEND_TIER]
+    tickets = ticket_record.order_tickets([*daily_locked, *fresh])
     # Only cache a real result. Caching an empty list would hide a recovered
     # upstream for the next 30 minutes.
     if tickets:

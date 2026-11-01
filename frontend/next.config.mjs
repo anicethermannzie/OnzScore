@@ -1,5 +1,10 @@
+// One value per build, inlined into both the browser bundle and the server: the
+// app compares the two to notice a new release (see components/pwa/VersionWatcher).
+const APP_VERSION = process.env.APP_VERSION || `${Date.now().toString(36)}`;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: { NEXT_PUBLIC_APP_VERSION: APP_VERSION },
   // Required for the Docker standalone build (copies only what's needed to run)
   output: 'standalone',
   // /tickets was renamed /picks; keep old links, bookmarks and shared URLs working.
