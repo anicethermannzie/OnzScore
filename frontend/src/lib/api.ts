@@ -2,6 +2,7 @@ import axios, { type AxiosError, type AxiosInstance, type AxiosResponse, type In
 import type { Competition, MatchOutcome, User, UserCoupon, UserCouponLegInput, UserCouponsResponse, WellbeingSummary, BudgetCurrency } from '@/types';
 import { authTokens } from '@/lib/authTokens';
 import type { TeamSearchResponse } from '@/lib/search';
+import { cached, seedFixtures } from '@/lib/apiCache';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost/api';
 export const api = axios.create({ baseURL: BASE_URL, timeout: 12000, headers: { 'Content-Type': 'application/json' } });
@@ -73,11 +74,14 @@ export const matchApi = {
   // Teams of every supported league, with their next fixtures (any date).
   searchTeams: (q: string)                 => api.get<TeamSearchResponse>('/teams/search', { params: { q } }),
   live:       ()                           => api.get('/matches/live'),
-  byDate:     (date: string)               => api.get(`/matches/date/${date}`),
+  // Read by the home screen, the match list and the picks page at once: one
+  // shared request, kept for a minute. Every match it returns is remembered so
+  // that opening a match can draw its header immediately.
+  byDate:     (date: string)               => cached(`byDate:${date}`, 60_000, () => api.get(`/matches/date/${date}`).then((res) => { seedFixtures(res.data); return res; })),
   byId:       (id: number)                 => api.get(`/matches/${id}`),
-  odds:       (id: number)                 => api.get(`/matches/${id}/odds`),
+  odds:       (id: number)                 => cached(`odds:${id}`, 60_000, () => api.get(`/matches/${id}/odds`)),
   statistics: (id: number)                 => api.get(`/matches/${id}/statistics`),
-  h2h:        (t1: number, t2: number)     => api.get(`/matches/h2h/${t1}/${t2}`),
+  h2h:        (t1: number, t2: number)     => cached(`h2h:${t1}:${t2}`, 10 * 60_000, () => api.get(`/matches/h2h/${t1}/${t2}`)),
   // Current season's tables + knockout bracket (cup formats).
   competition: (leagueId: number) => api.get<Competition>(`/leagues/${leagueId}/competition`),
   standings:  (leagueId: number, season?: number) =>
@@ -103,7 +107,9 @@ export const matchApi = {
 
 export const predictionApi = {
   forMatch:  (fixtureId: number) => api.get(`/predictions/${fixtureId}`),
-  today:     ()                  => api.get('/predictions/today'),
+  // Depends on who is signed in (VIP sees more), so the key follows the session:
+  // any login, logout or token refresh starts a fresh copy.
+  today:     ()                  => cached(`today:${authTokens.getVersion()}`, 30_000, () => api.get('/predictions/today')),
   forLeague: (leagueId: number)  => api.get(`/predictions/league/${leagueId}`),
   markets:   (fixtureId: number) => api.get(`/predictions/${fixtureId}/markets`),
   getMatchMarkets: (fixtureId: number, category?: string) =>

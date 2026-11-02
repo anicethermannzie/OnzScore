@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import { matchApi, predictionApi }  from '@/lib/api';
+import { peekSeedFixture } from '@/lib/apiCache';
 import { useLiveScores }            from '@/hooks/useLiveScores';
 import { getSocket }                from '@/lib/socket';
 import { useBetSlipStore }          from '@/stores/betSlipStore';
@@ -78,13 +79,21 @@ function PageSkeleton() {
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
+// One instance per match: moving to another match starts from clean state, so
+// the previous match's prediction can never sit under the new match's header.
 export default function PredictionPage() {
+  const { matchId } = useParams<{ matchId: string }>();
+  return <PredictionPageInner key={matchId} />;
+}
+
+function PredictionPageInner() {
   const { matchId } = useParams<{ matchId: string }>();
   const goBack      = useGoBack('/matches');
   const t           = useT();
   const fixtureId   = parseInt(matchId, 10);
 
-  const [fixture,    setFixture]    = useState<ApiFixture | null>(null);
+  // A match already seen in a list opens with its header at once.
+  const [fixture,    setFixture]    = useState<ApiFixture | null>(() => peekSeedFixture(fixtureId));
   const [prediction, setPrediction] = useState<Prediction | null>(null);
   const [h2h,        setH2h]        = useState<H2HMatch[]>([]);
   const [odds,       setOdds]       = useState<MatchOdds | null>(null);
@@ -92,7 +101,8 @@ export default function PredictionPage() {
   const [similar,    setSimilar]    = useState<Prediction[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
-  const [loadedKey, setLoadedKey] = useState<number | null>(null);
+  const [loadedKey, setLoadedKey] = useState<number | null>(() => (peekSeedFixture(fixtureId) ? fixtureId : null));
+  const [predLoadedKey, setPredLoadedKey] = useState<number | null>(null);
   const isLoading = loadedKey !== fixtureId;
   const [copied,     setCopied]     = useState(false);
   const [activeTab,  setActiveTab]  = useState<MarketCategory>('All');
@@ -118,17 +128,23 @@ export default function PredictionPage() {
   // the click handler because an effect must not set state synchronously.
   const retry = useCallback(() => {
     setLoadedKey(null);
+    setPredLoadedKey(null);
     setLoadFailed(false);
     setReloadToken((n) => n + 1);
   }, []);
 
   useEffect(() => {
     let cancelled = false;
+    const settle = <T,>(promise: Promise<T>) => Promise.allSettled([promise]).then(([result]) => result);
 
-    void Promise.allSettled([
-      matchApi.byId(fixtureId),
-      predictionApi.markets(fixtureId),
-    ]).then(async ([fixRes, predRes]) => {
+    // Everything the page needs is requested at once, and each part is drawn
+    // as soon as it arrives instead of waiting for the slowest one.
+    const fixtureReq = settle(matchApi.byId(fixtureId));
+    const predictionReq = settle(predictionApi.markets(fixtureId));
+    const oddsReq = settle(matchApi.odds(fixtureId));
+    const todayReq = settle(predictionApi.today());
+
+    void fixtureReq.then((fixRes) => {
       if (cancelled) return;
       setLoadFailed(false);
 
@@ -139,11 +155,24 @@ export default function PredictionPage() {
         loadedFixture = d?.response?.[0] ?? null;
         setFixture(loadedFixture);
       } else {
+        // A match seen in a list stays on screen; otherwise the retry panel shows.
         logger.error('Failed to load fixture', fixRes.reason, { fixtureId });
-        setFixture(null);
         setLoadFailed(true);
       }
+      setLoadedKey(fixtureId);
+      if (!loadedFixture) return;
 
+      // Head-to-head needs the team ids, so it is the one call that waits.
+      void settle(matchApi.h2h(loadedFixture.teams.home.id, loadedFixture.teams.away.id)).then((h2hRes) => {
+        if (cancelled) return;
+        setH2h(h2hRes.status === 'fulfilled'
+          ? toH2HMatches((h2hRes.value.data as { response?: ApiFixture[] })?.response)
+          : []);
+      });
+    });
+
+    void predictionReq.then((predRes) => {
+      if (cancelled) return;
       if (predRes.status === 'fulfilled') {
         const d = predRes.value.data as { data?: Prediction } | Prediction;
         setPrediction(('data' in d ? d.data : (d as Prediction)) ?? null);
@@ -156,27 +185,20 @@ export default function PredictionPage() {
         setPrediction(null);
         setMarketsLocked(false);
       }
+      setPredLoadedKey(fixtureId);
+    });
 
-      if (cancelled || !loadedFixture) return;
-
-      // Supporting detail — each is optional and independent.
-      const [h2hRes, oddsRes, todayRes] = await Promise.allSettled([
-        matchApi.h2h(loadedFixture.teams.home.id, loadedFixture.teams.away.id),
-        matchApi.odds(fixtureId),
-        predictionApi.today(),
-      ]);
+    void oddsReq.then((oddsRes) => {
       if (cancelled) return;
-
-      setH2h(h2hRes.status === 'fulfilled'
-        ? toH2HMatches((h2hRes.value.data as { response?: ApiFixture[] })?.response)
-        : []);
-
       const oddsResponse = oddsRes.status === 'fulfilled'
         ? (oddsRes.value.data as { response?: [] })?.response
         : undefined;
       setOdds(toMatchOdds(oddsResponse));
       setBookPrices(toBookmakerPrices(oddsResponse));
+    });
 
+    void todayReq.then((todayRes) => {
+      if (cancelled) return;
       if (todayRes.status === 'fulfilled') {
         const d = todayRes.value.data;
         const list: Prediction[] = Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : [];
@@ -184,7 +206,7 @@ export default function PredictionPage() {
       } else {
         setSimilar([]);
       }
-    }).finally(() => { if (!cancelled) setLoadedKey(fixtureId); });
+    });
 
     return () => { cancelled = true; };
   }, [fixtureId, reloadToken]);
@@ -545,6 +567,7 @@ export default function PredictionPage() {
     <PredictionWorkspace
       fixture={fixture}
       prediction={prediction}
+      predictionPending={predLoadedKey !== fixtureId}
       markets={markets}
       bookmaker={bookPrices && Object.keys(bookPrices.prices).length > 0 ? bookPrices.bookmaker : null}
       marketsLocked={marketsLocked}
