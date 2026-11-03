@@ -12,7 +12,7 @@ const fr: LegalDoc = {
     { title: 'Nature du service', body: [
       'OnzScore est un outil d’analyse statistique du football : probabilités, pronostics, coupons et analyses de matchs produits par un modèle informatique.',
       'OnzScore n’est pas un opérateur de paris. Nous ne prenons aucun pari, ne détenons aucun fonds de joueur et ne versons aucun gain.',
-      'Aucun pronostic n’est garanti. Les probabilités sont des estimations ; même les pronostics les plus confiants perdent régulièrement, comme le montre notre historique public. Toute décision de parier est prise sous votre seule responsabilité.',
+      'Aucun pronostic n’est garanti. Les probabilités sont des estimations ; même les pronostics les plus confiants perdent régulièrement, comme le montre notre historique public. Toute décision de parier est prise sous votre seule responsabilité. Les analyses sont fournies à titre indicatif et ne constituent pas un conseil de pari.',
     ] },
     { title: 'Accès au service', body: [
       'Le service est réservé aux personnes âgées de 18 ans ou plus. En vous inscrivant, vous confirmez avoir 18 ans ou plus.',
@@ -62,7 +62,7 @@ const en: LegalDoc = {
     { title: 'What the service is', body: [
       'OnzScore is a football statistical analysis tool: probabilities, predictions, coupons and match analyses produced by a computer model.',
       'OnzScore is not a betting operator. We do not take bets, hold player funds or pay out winnings.',
-      'No prediction is guaranteed. Probabilities are estimates; even the most confident predictions lose regularly, as our public track record shows. Any decision to bet is yours alone.',
+      'No prediction is guaranteed. Probabilities are estimates; even the most confident predictions lose regularly, as our public track record shows. Any decision to bet is yours alone. Analyses are indicative only and are not betting advice.',
     ] },
     { title: 'Access', body: [
       'The service is for people aged 18 or over. By signing up you confirm you are 18 or older.',
