@@ -79,7 +79,7 @@ export function PricingSection() {
               {mmPrice && locale === 'en' ? (
                 // English readers think in dollars: card price first, Mobile Money second.
                 <>
-                  <p className="num text-base font-bold leading-tight text-foreground">$9.99<span className="text-[11px] text-muted-foreground"> / {t('mo')}</span></p>
+                  <p className="num text-base font-bold leading-tight text-foreground">$5.99<span className="text-[11px] text-muted-foreground"> / {t('mo')}</span></p>
                   <p className="text-[10px] text-muted-foreground">{t('by card')}</p>
                   <p className="mt-0.5 text-[10px] text-muted-foreground">{t('or {price} · {days} days by Mobile Money', { price: mmPrice, days: mmDays })}</p>
                 </>
@@ -87,10 +87,10 @@ export function PricingSection() {
                 <>
                   <p className="num text-base font-bold leading-tight text-foreground">{mmPrice}</p>
                   <p className="text-[10px] text-muted-foreground">{t('{days} days · Mobile Money', { days: mmDays })}</p>
-                  <p className="mt-0.5 text-[10px] text-muted-foreground">{t('or $9.99/mo by card')}</p>
+                  <p className="mt-0.5 text-[10px] text-muted-foreground">{t('or $5.99/mo by card')}</p>
                 </>
               ) : (
-                <p className="num text-lg font-bold text-foreground">$9.99<span className="text-[11px] text-muted-foreground"> / {t('mo')}</span></p>
+                <p className="num text-lg font-bold text-foreground">$5.99<span className="text-[11px] text-muted-foreground"> / {t('mo')}</span></p>
               )}
             </div>
           </div>

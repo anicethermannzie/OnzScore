@@ -4,7 +4,7 @@
  * the code has no French entry here.
  */
 export const fr: Record<string, string> = {
-  '$9.99/month, cancel anytime. Saved sets remain on this device.': '9,99 $/mois, résiliable à tout moment. Les sélections enregistrées restent sur cet appareil.',
+  '$5.99/month, cancel anytime. Saved sets remain on this device.': '5,99 $/mois, résiliable à tout moment. Les sélections enregistrées restent sur cet appareil.',
   '+{n} more': '+{n} de plus',
   '+{n} more pick': '+{n} autre choix',
   '+{n} more picks': '+{n} autres choix',
@@ -603,7 +603,7 @@ export const fr: Record<string, string> = {
   'Opening checkout…': 'Ouverture du paiement…',
   'Opening portal…': 'Ouverture du portail…',
   'or': 'ou',
-  'or $9.99/mo by card': 'ou 9,99 $/mois par carte',
+  'or $5.99/mo by card': 'ou 5,99 $/mois par carte',
   'Our last free picks': 'Nos derniers pronos gratuits',
   'Our model needs enough recent data for both teams before it can analyze this match.': 'Notre modèle a besoin de données récentes suffisantes pour les deux équipes avant d\'analyser ce match.',
   'Our pick': 'Notre prono',

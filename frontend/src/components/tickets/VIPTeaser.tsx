@@ -87,7 +87,7 @@ export function VIPTeaser() {
             </div>
           ) : isAuthenticated ? (
             <>
-              <p className="text-sm text-muted-foreground">{t('$9.99/month, cancel anytime. Saved sets remain on this device.')}</p>
+              <p className="text-sm text-muted-foreground">{t('$5.99/month, cancel anytime. Saved sets remain on this device.')}</p>
               <Button size="sm" className="self-start bg-vip text-vip-foreground hover:bg-vip hover:brightness-110" onClick={() => void startCheckout()} disabled={isRedirecting}>
                 {isRedirecting
                   ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" aria-hidden="true" />
