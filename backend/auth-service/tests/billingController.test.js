@@ -275,6 +275,24 @@ describe('webhook', () => {
     expect(res.statusCode).toBe(200);
   });
 
+  test('a cancellation scheduled through cancel_at (flexible billing) is recorded as cancelAtPeriodEnd', async () => {
+    const client = makeTxClient();
+    pool.connect.mockResolvedValue(client);
+    subscriptionModel.claimWebhookEvent.mockResolvedValue(true);
+    subscriptionModel.findUserIdByStripeSubscriptionId.mockResolvedValue(7);
+    const flagFor = async (fields) => {
+      subscriptionModel.applyBillingEvent.mockClear();
+      await billingController.webhook(signedRequest({ id: 'evt_' + Math.random(), created: 1_700_000_000, type: 'customer.subscription.updated',
+        data: { object: { id: 'sub_123', customer: 'cus_1', status: 'active', ...fields } } }), makeRes());
+      return subscriptionModel.applyBillingEvent.mock.calls[0][1].cancelAtPeriodEnd;
+    };
+    expect(await flagFor({ cancel_at_period_end: false, cancel_at: 1_800_000_000 })).toBe(true);
+    expect(await flagFor({ cancel_at_period_end: true, cancel_at: null })).toBe(true);
+    expect(await flagFor({ cancel_at_period_end: false, cancel_at: null })).toBe(false);
+    expect(await flagFor({ cancel_at_period_end: false })).toBe(false);
+    expect(await flagFor({ cancel_at_period_end: false, cancel_at: 'x' })).toBe(false);
+  });
+
   test('current period end is read from the verified API-version location and never guessed', async () => {
     const client = makeTxClient();
     pool.connect.mockResolvedValue(client);
