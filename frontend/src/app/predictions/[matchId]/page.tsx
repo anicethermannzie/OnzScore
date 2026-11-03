@@ -4,6 +4,7 @@ import { useGoBack } from '@/lib/navigation';
 import { useT } from '@/i18n/LocaleProvider';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useParams } from 'next/navigation';
+import { useAuthStore } from '@/stores/authStore';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -140,7 +141,13 @@ function PredictionPageInner() {
     // Everything the page needs is requested at once, and each part is drawn
     // as soon as it arrives instead of waiting for the slowest one.
     const fixtureReq = settle(matchApi.byId(fixtureId));
-    const predictionReq = settle(predictionApi.markets(fixtureId));
+    // The server shapes this response by caller: a request sent before the session is
+    // restored is anonymous and comes back "limited". initialize() is idempotent and
+    // resolves once the session (or its absence) is known, so VIP viewers are not
+    // shown the locked state after a full page load.
+    const predictionReq = settle(
+      useAuthStore.getState().initialize().then(() => predictionApi.markets(fixtureId)),
+    );
     const oddsReq = settle(matchApi.odds(fixtureId));
     const todayReq = settle(predictionApi.today());
 
