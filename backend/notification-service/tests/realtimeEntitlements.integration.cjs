@@ -20,6 +20,7 @@ const jwt = require('jsonwebtoken');
 const { io: connect } = require('../../../frontend/node_modules/socket.io-client');
 const authRoutes = require('../../auth-service/src/routes/sessionStatusRoutes');
 const { httpServer, io } = require('../src/app');
+const { shutdown: shutdownRedis } = require('../src/config/redis');
 const { initSocketService } = require('../src/services/socketService');
 const { validateEntitlement, createSessionValidator } = require('../src/services/sessionValidation');
 const { forwardRedisMessage } = require('../src/services/redisForwarding');
@@ -90,9 +91,16 @@ beforeEach(async () => {
 });
 afterEach(async () => { for (const client of clients) client.disconnect(); clients.clear(); await waitFor(() => io.sockets.sockets.size === 0); });
 afterAll(async () => {
-  await new Promise(resolve => io.close(resolve)); await new Promise(resolve => authServer.close(resolve));
-  for (const [name, value] of [['JWT_ACCESS_SECRET', previous.secret], ['INTERNAL_API_KEY', previous.key], ['AUTH_SERVICE_URL', previous.url]]) {
-    if (value === undefined) delete process.env[name]; else process.env[name] = value;
+  try {
+    await new Promise(resolve => io.close(resolve)); await new Promise(resolve => authServer.close(resolve));
+  } finally {
+    try {
+      await shutdownRedis();
+    } finally {
+      for (const [name, value] of [['JWT_ACCESS_SECRET', previous.secret], ['INTERNAL_API_KEY', previous.key], ['AUTH_SERVICE_URL', previous.url]]) {
+        if (value === undefined) delete process.env[name]; else process.env[name] = value;
+      }
+    }
   }
 });
 

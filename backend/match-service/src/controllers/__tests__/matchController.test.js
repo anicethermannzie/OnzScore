@@ -230,3 +230,31 @@ describe('getCompetition', () => {
     spy.mockRestore();
   });
 });
+
+describe('searchTeams', () => {
+  const searchService = require('../../services/searchService');
+  const mkRes = () => ({ status: jest.fn().mockReturnThis(), json: jest.fn().mockReturnThis() });
+
+  test('rejects queries shorter than 2 letters', async () => {
+    const r = mkRes();
+    await matchController.searchTeams({ query: { q: ' é' } }, r);
+    expect(r.status).toHaveBeenCalledWith(400);
+  });
+
+  test('answers from the index without calling API-Football', async () => {
+    jest.clearAllMocks();
+    searchService._state.teams = searchService.buildIndex(new Map([[135, [{
+      fixture: { id: 9, date: '2099-01-01T18:00:00Z', status: { short: 'NS' } },
+      league: { id: 135, name: 'Serie A', logo: 'l.png' },
+      teams: { home: { id: 496, name: 'Juventus', logo: 'j.png' }, away: { id: 505, name: 'Inter', logo: 'i.png' } },
+    }]]]));
+    searchService._state.builtAt = '2099-01-01T00:00:00Z';
+    const r = mkRes();
+    await matchController.searchTeams({ query: { q: 'juve' } }, r);
+    expect(r.status).toHaveBeenCalledWith(200);
+    const body = r.json.mock.calls[0][0];
+    expect(body.ready).toBe(true);
+    expect(body.teams[0]).toMatchObject({ id: 496, name: 'Juventus', next: [expect.objectContaining({ id: 9 })] });
+    expect(apiFootballService.getLeagueFixtures).not.toHaveBeenCalled();
+  });
+});

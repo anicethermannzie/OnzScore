@@ -8,6 +8,7 @@ import { BetSlip } from '../betslip/BetSlip';
 import { ToastHost } from '@/components/common/ToastHost';
 import { useAuth } from '@/hooks/useAuth';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { SwipeNavigator } from './SwipeNavigator';
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -22,6 +23,7 @@ export function MainLayout({ children }: MainLayoutProps) {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
+      {showAppShell && <SwipeNavigator />}
       <div className="flex flex-1 overflow-hidden">
         {showAppShell && <Sidebar />}
         <main className="flex-1 overflow-y-auto relative pb-28 md:pb-20">

@@ -4,6 +4,7 @@ const app = require('./app');
 const redis = require('./config/redis');
 const { startLiveMatchesJob } = require('./jobs/liveMatchesJob');
 const { startTodayMatchesJob } = require('./jobs/todayMatchesJob');
+const { startSearchIndex } = require('./services/searchService');
 
 const PORT = process.env.PORT || 3002;
 
@@ -14,6 +15,7 @@ async function start() {
 
     startLiveMatchesJob();
     startTodayMatchesJob();
+    startSearchIndex();
 
     app.listen(PORT, () => {
       logger.info('Listening', { port: PORT });

@@ -41,9 +41,11 @@ before(async () => {
 });
 after(() => { if (created) execFileSync('docker', ['rm', '-f', name], { stdio: 'pipe' }); });
 async function plan() { return (await activeForClaims([{ sid, id: 7 }]))[0]?.plan; }
-test('VIP requires a current authoritative paid subscription; a registration trial is free', async () => {
+test('the 3-day registration trial is VIP while it lasts, then free; a paid subscription is VIP', async () => {
   assert.equal(await plan(), 'free');
-  sql("UPDATE users SET trial_ends_at=NOW()+INTERVAL '7 days' WHERE id=7;");
+  sql("UPDATE users SET trial_ends_at=NOW()+INTERVAL '3 days' WHERE id=7;");
+  assert.equal(await plan(), 'vip');
+  sql("UPDATE users SET trial_ends_at=NOW()-INTERVAL '1 minute' WHERE id=7;");
   assert.equal(await plan(), 'free');
   sql("INSERT INTO subscriptions (user_id,stripe_customer_id,stripe_subscription_id,status,current_period_end) VALUES (7,'synthetic-customer','synthetic-subscription','active',NOW()+INTERVAL '1 hour');");
   assert.equal(await plan(), 'vip');

@@ -3,6 +3,7 @@ const logger = require('../utils/logger');
 const { calculateMomentum } = require('../services/momentumCalculator');
 const { trackOddsSnapshot } = require('../services/oddsTracker');
 const competitionService = require('../services/competitionService');
+const searchService = require('../services/searchService');
 const { CLUB_LEAGUES, INTERNATIONAL_COMPETITIONS, ALL_LEAGUES } = require('../config/leagues');
 
 /**
@@ -285,6 +286,25 @@ const matchController = {
    * GET /teams/:teamId/stats
    * Query params: ?league=39&season=2024  (season defaults to current year)
    */
+  /**
+   * GET /teams/search?q=juve
+   * Clubs of the supported leagues whose name matches, with their next fixtures.
+   * Served from an in-memory index: no upstream call per search.
+   */
+  searchTeams: async (req, res) => {
+    const q = String(req.query.q ?? '').slice(0, 60);
+    if (searchService.normalize(q).replace(/ /g, '').length < 2) {
+      return res.status(400).json({ error: 'Query param "q" needs at least 2 letters' });
+    }
+    const limit = Math.min(Math.max(Number(req.query.limit) || 8, 1), 20);
+    try {
+      return res.status(200).json({ success: true, ...(await searchService.search(q, limit)) });
+    } catch (err) {
+      logger.error('Team search failed', { error: err.message });
+      return res.status(500).json({ error: 'Search failed' });
+    }
+  },
+
   getTeamStats: async (req, res) => {
     try {
       const { teamId } = req.params;

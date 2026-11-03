@@ -87,6 +87,7 @@ test('authoritative plans override stale JWT and registration-trial claims', asy
   const [sql] = pool.query.mock.calls[0];
   expect(sql).toMatch(/u.plan='vip'/);
   expect(sql).toMatch(/status IN \('active','trialing'\)/);
+  expect(sql).toMatch(/u.trial_ends_at>NOW\(\)/);
   expect(sql).toMatch(/subscription.current_period_end>NOW\(\)/);
 });
 

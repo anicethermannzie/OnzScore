@@ -44,13 +44,13 @@ variable "server_name" {
 }
 
 variable "server_type" {
-  description = "cx33 = 4 vCPU / 8 Go x86 (cost-optimized). Vérifie dispo et prix dans la console avant apply."
+  description = "cax21 = 4 vCPU / 8 Go ARM64 (Ampere). Les images du CD sont construites pour linux/arm64 : un type x86 (cx*, cpx*) ne les fait pas démarrer. Vérifie dispo et prix dans la console avant apply."
   type        = string
-  default     = "cx33"
+  default     = "cax21"
 }
 
 variable "location" {
-  description = "fsn1/nbg1/hel1 (UE). ash/hil (USA) si tu vises surtout les US."
+  description = "fsn1/nbg1/hel1 (UE). Les serveurs ARM (cax*) ne sont proposés qu'en Europe : vérifie la disponibilité dans la console avant d'envisager ash/hil (USA)."
   type        = string
   default     = "nbg1"
 }

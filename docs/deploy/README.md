@@ -35,6 +35,51 @@ Le serveur **n'ouvre aucun port web** : seul SSH (clé uniquement + fail2ban) es
 
 ---
 
+## Serveur ARM64 (Hetzner CAX21)
+
+Le serveur de production est un **Hetzner CAX21** : 4 vCPU Ampere (ARM64), 8 Go. Les serveurs ARM de Hetzner ne
+sont proposés qu'en Europe (`nbg1` par défaut). Vérifie le type, le prix et la disponibilité dans la console avant
+`terraform apply` : ces points n'ont pas pu être contrôlés depuis le dépôt.
+
+**Ce que ça change**
+
+- Le job `build` de `cd.yml` construit les 6 images en **`linux/arm64`** (`platforms: linux/arm64`, QEMU installé par
+  `docker/setup-qemu-action`). Le runner GitHub est en x86 : les étapes `RUN` des Dockerfile sont **émulées**, donc
+  plus lentes qu'un build natif. Le cache GHA est conservé.
+- **Ces images ne démarrent pas sur un PC x86.** En local, `docker compose build` construit pour ta machine ; seules
+  les images publiées sur GHCR sont en arm64. Si tu passes un jour à un serveur x86, mets
+  `platforms: linux/amd64` (ou les deux) dans `cd.yml` et un `server_type` x86 dans Terraform.
+- cloud-init n'a rien de propre à x86 (Docker, rclone, fail2ban viennent des dépôts Ubuntu 24.04, qui existent en
+  arm64) et l'image `ubuntu-24.04` de Hetzner est choisie selon l'architecture du type de serveur.
+
+**Ce qui a été vérifié**
+
+| Point | Résultat |
+|---|---|
+| Images de base : `node:20-alpine`, `python:3.11-slim`, `nginx:alpine`, `postgres:16-alpine`, `redis:7-alpine`, `cloudflare/cloudflared` | toutes publient `linux/arm64` |
+| Dépendances Python (prediction-service) | 47 paquets résolus en wheels précompilées aarch64, dont 11 natives (numpy, pydantic_core, asyncpg, uvloop, orjson…) : rien à compiler |
+| Dépendances Node | aucun module natif dans les services (auth-service utilise `bcryptjs`, en JavaScript) ; le frontend a ses variantes Alpine arm64 (`@next/swc-linux-arm64-musl`, `@img/sharp-linuxmusl-arm64`) |
+| Build des 6 images en arm64 | réussi ; chaque image lancée une fois sous émulation (les bibliothèques natives Python se chargent) |
+
+**Temps de build mesurés** en local (émulation QEMU, 8 cœurs, sans cache, téléchargement des images de base compris),
+un build après l'autre :
+
+| Image | Durée |
+|---|---|
+| api-gateway | 10 s |
+| auth-service | 2 min 02 |
+| match-service | 1 min 38 |
+| notification-service | 1 min 40 |
+| prediction-service | 4 min 41 |
+| frontend | 12 min 15 |
+| **Total en série** | **≈ 22 min** |
+
+Dans le CD les 6 builds sont une matrice qui s'exécute en parallèle : la durée du job `build` est proche de celle
+du plus long, le frontend. **Elle sera probablement plus longue que sur cette machine** : un runner `ubuntu-latest`
+d'un dépôt privé est plus petit que 8 cœurs (2 vCPU, 7 Go d'après la documentation GitHub, à vérifier) et un
+`next build` émulé est gourmand en mémoire. Mesure le premier vrai CD. Si c'est trop lent, un runner arm64 natif
+(`runs-on: ubuntu-24.04-arm`, disponibilité et coût à vérifier selon ton plan GitHub) supprime l'émulation.
+
 ## A. Dans le dépôt (avant de créer le serveur)
 
 Ces points sont **déjà faits** dans le dépôt ; ils sont listés pour que tu saches pourquoi :

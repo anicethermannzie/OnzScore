@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, BarChart3, Gift, Target, Ticket } from 'lucide-react';
+import { ArrowLeft, BarChart3, Check, Gift, Target, Ticket } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { tk } from '@/i18n/translate';
 import { competitionLogo } from '@/lib/competitions';
 import { destinationFor, saveOnboarding, type Goal } from '@/lib/onboarding';
+import { useFavoritesStore } from '@/stores/favoritesStore';
 
 // The competitions OnzScore users in Côte d'Ivoire follow most, CL first.
 const LEAGUES: { id: number; name: string }[] = [
@@ -38,17 +39,33 @@ export default function WelcomePage() {
   const router = useRouter();
   const { user, isAuthenticated, initialized } = useAuth();
   const [step, setStep] = useState<1 | 2>(1);
-  const [league, setLeague] = useState<number | null>(null);
+  const [leagues, setLeagues] = useState<number[]>([]);
+  const favorites = useFavoritesStore((state) => state.leagues);
+  const toggleFavorite = useFavoritesStore((state) => state.toggleLeague);
 
   // Only for signed-in users; anyone else goes to the home page.
   useEffect(() => {
     if (initialized && !isAuthenticated) router.replace('/');
   }, [initialized, isAuthenticated, router]);
 
-  const pickLeague = (id: number | null) => { setLeague(id); setStep(2); };
+  const toggle = (id: number) =>
+    setLeagues((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
+
+  // The chosen leagues become favourites, so their matches come first on the home
+  // and matches pages. Saved at this step, so skipping step 2 keeps them.
+  const confirmLeagues = (chosen: number[]) => {
+    setLeagues(chosen);
+    for (const id of chosen) {
+      const league = LEAGUES.find((l) => l.id === id);
+      if (league && !favorites.some((f) => f.id === id)) {
+        toggleFavorite({ id, name: league.name, logo: competitionLogo(id) });
+      }
+    }
+    setStep(2);
+  };
   const finish = (goal: Goal) => {
-    saveOnboarding({ league, goal });
-    router.replace(destinationFor(goal, league));
+    saveOnboarding({ leagues, goal });
+    router.replace(destinationFor(goal, leagues));
   };
   const skip = () => router.replace('/');
 
@@ -70,19 +87,33 @@ export default function WelcomePage() {
             <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
               {user?.username ? t('Welcome, {name}!', { name: user.username }) : t('Welcome!')}
             </h1>
-            <p className="mt-2 text-base text-foreground/80">{t('Which competition do you follow the most?')}</p>
+            <p className="mt-2 text-base text-foreground/80">{t('Which competitions do you follow?')}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{t('Pick as many as you like: their matches will show first.')}</p>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              {LEAGUES.map((l) => (
-                <button key={l.id} type="button" onClick={() => pickLeague(l.id)}
-                  className="flex items-center gap-3 rounded-lg border border-border bg-card p-4 text-left transition hover:border-primary/60 active:scale-[.99]">
-                  <Image src={competitionLogo(l.id)} alt="" width={32} height={32} className="h-8 w-8 object-contain" />
-                  <span className="font-medium">{t(l.name)}</span>
-                </button>
-              ))}
-              <button type="button" onClick={() => pickLeague(null)}
-                className="flex items-center gap-3 rounded-lg border border-dashed border-border bg-card/50 p-4 text-left text-muted-foreground transition hover:border-primary/60 hover:text-foreground">
-                <span className="flex h-8 w-8 items-center justify-center text-lg" aria-hidden="true">⚽</span>
-                <span className="font-medium">{t('A bit of everything')}</span>
+              {LEAGUES.map((l) => {
+                const selected = leagues.includes(l.id);
+                return (
+                  <button key={l.id} type="button" onClick={() => toggle(l.id)} aria-pressed={selected}
+                    className={cn('flex items-center gap-3 rounded-lg border bg-card p-4 text-left transition active:scale-[.99]',
+                      selected ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/60')}>
+                    <Image src={competitionLogo(l.id)} alt="" width={32} height={32} className="h-8 w-8 object-contain" />
+                    <span className="min-w-0 flex-1 font-medium">{t(l.name)}</span>
+                    <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded border',
+                      selected ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/40')} aria-hidden="true">
+                      {selected && <Check className="h-3.5 w-3.5" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="sticky bottom-0 mt-6 flex flex-col gap-3 bg-background py-4 sm:flex-row sm:items-center">
+              <button type="button" onClick={() => confirmLeagues(leagues)} disabled={leagues.length === 0}
+                className="inline-flex h-11 items-center justify-center rounded-lg bg-primary px-6 font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40">
+                {leagues.length > 0 ? t('Continue ({n} selected)', { n: leagues.length }) : t('Continue')}
+              </button>
+              <button type="button" onClick={() => confirmLeagues([])}
+                className="h-11 rounded-lg border border-dashed border-border px-4 text-sm text-muted-foreground transition hover:border-primary/60 hover:text-foreground">
+                {t('A bit of everything')}
               </button>
             </div>
           </section>

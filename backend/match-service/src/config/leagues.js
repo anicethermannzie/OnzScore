@@ -9,7 +9,30 @@ const CLUB_LEAGUES = [
   { id: 253, name: 'MLS', country: 'USA' },
   { id: 88, name: 'Eredivisie', country: 'Netherlands' },
   { id: 94, name: 'Liga Portugal', country: 'Portugal' },
-  { id: 71, name: 'Brazilian Serie A', country: 'Brazil' }
+  { id: 71, name: 'Brazilian Serie A', country: 'Brazil' },
+  // Added after beta feedback: the European leagues the v2 engine rates, plus Saudi Arabia.
+  { id: 848, name: 'UEFA Conference League', country: 'World' },
+  { id: 40, name: 'Championship', country: 'England' },
+  { id: 141, name: 'La Liga 2', country: 'Spain' },
+  { id: 136, name: 'Serie B', country: 'Italy' },
+  { id: 79, name: '2. Bundesliga', country: 'Germany' },
+  { id: 62, name: 'Ligue 2', country: 'France' },
+  { id: 144, name: 'Jupiler Pro League', country: 'Belgium' },
+  { id: 203, name: 'Süper Lig', country: 'Turkey' },
+  { id: 179, name: 'Scottish Premiership', country: 'Scotland' },
+  { id: 218, name: 'Austrian Bundesliga', country: 'Austria' },
+  { id: 207, name: 'Swiss Super League', country: 'Switzerland' },
+  { id: 197, name: 'Greek Super League', country: 'Greece' },
+  { id: 119, name: 'Danish Superliga', country: 'Denmark' },
+  { id: 345, name: 'Czech First League', country: 'Czech-Republic' },
+  { id: 106, name: 'Ekstraklasa', country: 'Poland' },
+  { id: 283, name: 'Liga I', country: 'Romania' },
+  { id: 210, name: 'HNL', country: 'Croatia' },
+  { id: 286, name: 'Serbian SuperLiga', country: 'Serbia' },
+  { id: 333, name: 'Ukrainian Premier League', country: 'Ukraine' },
+  { id: 113, name: 'Allsvenskan', country: 'Sweden' },
+  { id: 103, name: 'Eliteserien', country: 'Norway' },
+  { id: 307, name: 'Saudi Pro League', country: 'Saudi-Arabia' }
 ];
 
 const INTERNATIONAL_COMPETITIONS = [

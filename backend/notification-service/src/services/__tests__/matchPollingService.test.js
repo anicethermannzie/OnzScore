@@ -8,6 +8,13 @@
  */
 
 jest.mock('axios');
+// Replace the config module before the poller imports it; never construct ioredis.
+jest.mock('../../config/redis', () => ({
+  redis: {
+    get: jest.fn().mockResolvedValue(null),
+    setex: jest.fn().mockResolvedValue('OK'),
+  },
+}));
 const axios = require('axios');
 const { pollOnce } = require('../matchPollingService');
 

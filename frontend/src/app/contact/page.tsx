@@ -3,6 +3,7 @@
 import { Mail, MessageCircle } from 'lucide-react';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { COMPANY_LOCATION, COMPANY_NAME, CONTACT_EMAIL, whatsappLink } from '@/lib/contact';
+import { VipText } from '@/components/common/VipText';
 
 export default function ContactPage() {
   const { t } = useLocale();
@@ -11,7 +12,7 @@ export default function ContactPage() {
     <main className="min-h-screen bg-background">
       <div className="mx-auto max-w-2xl px-4 py-10 md:px-6 md:py-14">
         <h1 className="font-display text-3xl font-bold tracking-tight md:text-4xl">{t('Contact us')}</h1>
-        <p className="mt-3 text-sm leading-7 text-muted-foreground">{t('A problem with a payment, your account or VIP? Write to us, we answer within 24 hours.')}</p>
+        <p className="mt-3 text-sm leading-7 text-muted-foreground"><VipText>{t('A problem with a payment, your account or VIP? Write to us, we answer within 24 hours.')}</VipText></p>
         <div className="mt-8 grid gap-3">
           {wa && (
             <a href={wa} target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 rounded-xl border border-border bg-card p-5 hover:border-primary">

@@ -20,6 +20,9 @@ import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { CouponResults } from '@/components/tickets/CouponResults';
 import { BudgetReminder } from '@/components/wellbeing/BudgetReminder';
 import { CalmGate } from '@/components/wellbeing/CalmGate';
+import { WeekendTicketCard } from '@/components/tickets/WeekendTicketCard';
+import { TrialBanner } from '@/components/billing/TrialBanner';
+import { useFavoritesStore } from '@/stores/favoritesStore';
 
 import type { ApiFixture, Prediction } from '@/types';
 import { tk } from '@/i18n/translate';
@@ -53,6 +56,13 @@ function TodayMatchesSection({
   const dateLabel = format(new Date(), t('EEEE, MMMM d'), { locale: dateLocale });
   const [activeTab, setActiveTab] = useState<'all' | 'club' | 'international'>('all');
   const [selectedLeague, setSelectedLeague] = useState<number | null>(null);
+  const favorites = useFavoritesStore((state) => state.leagues);
+  const favoriteIds = useMemo(() => new Set(favorites.map((l) => l.id)), [favorites]);
+  // The user's own leagues lead the pill row, then the default list.
+  const pills = useMemo(() => [
+    ...favorites.map((l) => ({ id: l.id, name: l.name })),
+    ...LEAGUE_PILLS.filter((l) => !favoriteIds.has(l.id)),
+  ], [favorites, favoriteIds]);
 
   // Filtering runs on every render otherwise — four passes over the fixture list
   // each time a pill is hovered.
@@ -72,10 +82,15 @@ function TodayMatchesSection({
     return list;
   }, [fixtures, activeTab, selectedLeague]);
 
-  const { clubMatches, internationalMatches } = useMemo(() => ({
-    clubMatches: filtered.filter(f => f.competition_type === 'club' || !f.competition_type),
-    internationalMatches: filtered.filter(f => f.competition_type === 'international'),
-  }), [filtered]);
+  // Matches of the user's favourite leagues come first; the other sections skip them.
+  const { favoriteMatches, clubMatches, internationalMatches } = useMemo(() => {
+    const others = filtered.filter(f => !favoriteIds.has(f.league.id));
+    return {
+      favoriteMatches: filtered.filter(f => favoriteIds.has(f.league.id)),
+      clubMatches: others.filter(f => f.competition_type === 'club' || !f.competition_type),
+      internationalMatches: others.filter(f => f.competition_type === 'international'),
+    };
+  }, [filtered, favoriteIds]);
 
   return (
     <section className="space-y-4">
@@ -104,7 +119,7 @@ function TodayMatchesSection({
               setSelectedLeague(null);
             }}
             className={cn(
-              'px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg border transition-colors ',
+              'shrink-0 whitespace-nowrap px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg border transition-colors ',
               activeTab === tab
                 ? 'border-primary bg-primary/10 text-primary'
                 : 'border-border bg-card text-muted-foreground hover:text-foreground'
@@ -123,7 +138,7 @@ function TodayMatchesSection({
         <button
           onClick={() => setSelectedLeague(null)}
           className={cn(
-            'px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-colors border ',
+            'shrink-0 px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-colors border ',
             selectedLeague === null
               ? 'border-primary bg-primary/10 text-primary font-bold'
               : 'border-border bg-card text-muted-foreground hover:text-foreground'
@@ -131,12 +146,12 @@ function TodayMatchesSection({
         >
           {t('All Leagues')}
         </button>
-        {LEAGUE_PILLS.map((league) => (
+        {pills.map((league) => (
           <button
             key={league.id}
             onClick={() => setSelectedLeague(league.id)}
             className={cn(
-              'px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-colors border ',
+              'shrink-0 px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-colors border ',
               selectedLeague === league.id
                 ? 'border-primary bg-primary/10 text-primary font-bold'
                 : 'border-border bg-card text-muted-foreground hover:text-foreground'
@@ -168,6 +183,22 @@ function TodayMatchesSection({
         />
       ) : activeTab === 'all' && selectedLeague === null ? (
         <div className="space-y-6">
+          {/* Favourite leagues first */}
+          {favoriteMatches.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground pl-2 border-l-2 border-primary">{t('Your favorites')}</h3>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {favoriteMatches.slice(0, 9).map((f) => (
+                  <MatchCard
+                    key={f.fixture.id}
+                    fixture={f}
+                    prediction={predictionMap.get(f.fixture.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Club Leagues Section */}
           {clubMatches.length > 0 && (
             <div className="space-y-2">
@@ -286,27 +317,18 @@ export function Dashboard() {
   // pick comes first, then the day's coupons, then every match, then the
   // public record that says how much to trust all of it.
   return (
-    <div className="px-4 md:px-6 py-6 max-w-7xl mx-auto space-y-10">
+    <div className="px-4 md:px-6 py-5 md:py-6 max-w-7xl mx-auto space-y-8 md:space-y-10">
+      <TrialBanner />
       <InstallAppBanner className="-mb-4" />
       <BudgetReminder />
       {/* Mode calme hides what invites a bet: the free pick and the coupons. */}
       <CalmGate>
         <div className="space-y-10">
           <FreePickCard />
+          <WeekendTicketCard />
           <TicketSummarySection />
         </div>
       </CalmGate>
-
-      <CouponResults days={3} compact />
-
-      <Link href="/my-picks" className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary md:p-5">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary"><Target className="h-5 w-5" aria-hidden="true" /></span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{t('Not ready to bet? Train first.')}</span>
-          <span className="block text-sm text-muted-foreground">{t('Make your picks without staking anything, earn points and compare yourself with the model.')}</span>
-        </span>
-        <ArrowRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-      </Link>
 
       <TodayMatchesSection
         fixtures={fixtures}
@@ -315,6 +337,17 @@ export function Dashboard() {
         hasError={loadError}
         onRetry={retry}
       />
+
+      <CouponResults days={3} compact />
+
+      <Link href="/my-picks" className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary md:p-5">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary"><Target className="h-5 w-5" aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{t('Test your read of the game.')}</span>
+          <span className="block text-sm text-muted-foreground">{t('Make your picks without staking anything, earn points and compare yourself with the model.')}</span>
+        </span>
+        <ArrowRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </Link>
 
       <div className="-mx-4 md:mx-0 overflow-hidden md:rounded-lg md:border md:border-border">
         <TrackRecordStrip />

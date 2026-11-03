@@ -1,6 +1,9 @@
 import axios, { type AxiosError, type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import type { Competition, MatchOutcome, User, UserCoupon, UserCouponLegInput, UserCouponsResponse, WellbeingSummary, BudgetCurrency } from '@/types';
 import { authTokens } from '@/lib/authTokens';
+import type { TeamSearchResponse } from '@/lib/search';
+import { cached, seedFixtures } from '@/lib/apiCache';
+
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost/api';
 export const api = axios.create({ baseURL: BASE_URL, timeout: 12000, headers: { 'Content-Type': 'application/json' } });
 const authClient = axios.create({ baseURL: '/api', withCredentials: true, timeout: 12000,
@@ -68,12 +71,17 @@ authClient.interceptors.response.use(res => res, (err: AxiosError) =>
 );
 
 export const matchApi = {
+  // Teams of every supported league, with their next fixtures (any date).
+  searchTeams: (q: string)                 => api.get<TeamSearchResponse>('/teams/search', { params: { q } }),
   live:       ()                           => api.get('/matches/live'),
-  byDate:     (date: string)               => api.get(`/matches/date/${date}`),
+  // Read by the home screen, the match list and the picks page at once: one
+  // shared request, kept for a minute. Every match it returns is remembered so
+  // that opening a match can draw its header immediately.
+  byDate:     (date: string)               => cached(`byDate:${date}`, 60_000, () => api.get(`/matches/date/${date}`).then((res) => { seedFixtures(res.data); return res; })),
   byId:       (id: number)                 => api.get(`/matches/${id}`),
-  odds:       (id: number)                 => api.get(`/matches/${id}/odds`),
+  odds:       (id: number)                 => cached(`odds:${id}`, 60_000, () => api.get(`/matches/${id}/odds`)),
   statistics: (id: number)                 => api.get(`/matches/${id}/statistics`),
-  h2h:        (t1: number, t2: number)     => api.get(`/matches/h2h/${t1}/${t2}`),
+  h2h:        (t1: number, t2: number)     => cached(`h2h:${t1}:${t2}`, 10 * 60_000, () => api.get(`/matches/h2h/${t1}/${t2}`)),
   // Current season's tables + knockout bracket (cup formats).
   competition: (leagueId: number) => api.get<Competition>(`/leagues/${leagueId}/competition`),
   standings:  (leagueId: number, season?: number) =>
@@ -99,7 +107,9 @@ export const matchApi = {
 
 export const predictionApi = {
   forMatch:  (fixtureId: number) => api.get(`/predictions/${fixtureId}`),
-  today:     ()                  => api.get('/predictions/today'),
+  // Depends on who is signed in (VIP sees more), so the key follows the session:
+  // any login, logout or token refresh starts a fresh copy.
+  today:     ()                  => cached(`today:${authTokens.getVersion()}`, 30_000, () => api.get('/predictions/today')),
   forLeague: (leagueId: number)  => api.get(`/predictions/league/${leagueId}`),
   markets:   (fixtureId: number) => api.get(`/predictions/${fixtureId}/markets`),
   getMatchMarkets: (fixtureId: number, category?: string) =>
@@ -158,7 +168,29 @@ export interface CouponResult {
   ticket: { id: string; tier: string; name: string; combined_odds: number; legs: CouponResultLeg[] };
 }
 
+export interface WeekendLeg extends CouponResultLeg { league: string; kickoff: string | null; market: string }
+export type WeekendDayStatus = 'won' | 'lost' | 'void' | 'pending' | 'upcoming' | 'none';
+export interface WeekendDay {
+  date: string;
+  status: WeekendDayStatus;
+  /** For a free viewer `legs` is empty and only the counts are sent (the ticket is VIP). */
+  ticket: { id: string; legs: WeekendLeg[]; combined_probability?: number; leg_count?: number; legs_won?: number } | null;
+}
+export interface WeekendTicket {
+  weekend_start: string;
+  weekend_end: string;
+  status: 'pending' | 'on_track' | 'won' | 'lost' | 'void' | 'none';
+  legs_total: number;
+  legs_won: number;
+  combined_probability: number | null;
+  days: WeekendDay[];
+  plan: 'free' | 'vip';
+  limited: boolean;
+}
+
 export const ticketApi = {
+  // Public: Friday-to-Sunday ticket, 3 matches a day, each day graded.
+  weekend: () => api.get<WeekendTicket>('/predictions/tickets/weekend'),
   // Public: past days' coupons with their outcome, wins and losses alike.
   results: (days = 7) => api.get<{ days: number; results: CouponResult[] }>('/predictions/tickets/results', { params: { days } }),
   today:  ()              => api.get('/predictions/tickets/today'),
@@ -187,6 +219,9 @@ export const billingApi = {
   status:                () => api.get('/auth/billing/status'),
   // Mobile Money (CinetPay): a one-off payment buys a VIP pass. The offer is public.
   mobileMoneyOffer:      () => api.get<MobileMoneyOffer>('/auth/billing/mobile-money/offer'),
+  // Card VIP pass: a one-off Stripe payment for a few days of VIP. The offer is public.
+  passOffer:             () => api.get<CardPassOffer>('/auth/billing/pass/offer'),
+  createPassCheckoutSession: () => api.post<{ url: string }>('/auth/billing/pass/checkout'),
   mobileMoneyCheckout:   (lang: string) =>
     api.post<{ url: string; transactionId: string }>('/auth/billing/mobile-money/checkout', { lang }, { timeout: 20000 }),
   // Referral (parrainage): code, invite link, results.
@@ -205,6 +240,7 @@ export interface ReferralSummary {
 }
 
 export type MobileMoneyOffer = { enabled: false } | { enabled: true; amount: number; currency: string; days: number };
+export type CardPassOffer = { enabled: false } | { enabled: true; amount: number; currency: string; days: number };
 export interface MobileMoneyPayment {
   transactionId: string;
   status: 'pending' | 'accepted' | 'refused';

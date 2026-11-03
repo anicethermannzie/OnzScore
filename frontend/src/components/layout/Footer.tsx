@@ -18,7 +18,7 @@ const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] =
       { label: tk('Coupons'), href: '/picks' },
       { label: tk('Competitions'), href: '/leagues' },
       { label: tk('Track record'), href: '/track-record' },
-      { label: tk('Pricing'), href: '/#pricing' },
+      { label: tk('Pricing'), href: '/vip' },
     ],
   },
   {

@@ -663,5 +663,69 @@ class TicketGenerator:
         )
 
 
+# ── Weekend ticket ─────────────────────────────────────────────────────────
+#
+# Three legs a day on Friday, Saturday and Sunday (UTC), nine in all. Each day
+# is its own row in ticket_ledger (tier "weekend"), so it is frozen at that
+# day's first kick-off and graded like the daily coupons; the weekend view
+# (ticket_record.weekend_view) puts the three days together.
+#
+# Per day: the model's most likely option on each match, among markets anyone
+# can read (result, double chance, goals, both teams score, draw no bet),
+# between 60% and 92% (above that the leg says nothing), at most 2 legs of the
+# same market, 3 different matches.
+
+WEEKEND_TIER = "weekend"
+WEEKEND_LEGS_PER_DAY = 3
+WEEKEND_MIN_PROBABILITY = 0.60
+WEEKEND_MAX_PROBABILITY = 0.92
+_WEEKEND_GROUPS = frozenset({"1x2", "double_chance", "over_under", "btts", "draw_no_bet"})
+
+
+def build_weekend_day_ticket(match_predictions: list[FullPredictionResult]) -> Optional[Ticket]:
+    """The day's 3 weekend legs, or None when fewer than 3 matches qualify."""
+    eligible = [
+        o for o in _flatten(match_predictions)
+        if o.market_group in _WEEKEND_GROUPS
+        and o.market not in _NEVER_IN_TICKETS
+        and WEEKEND_MIN_PROBABILITY <= o.probability <= WEEKEND_MAX_PROBABILITY
+    ]
+    best_per_match: dict[int, _BetOption] = {}
+    for opt in sorted(eligible, key=lambda o: o.probability, reverse=True):
+        best_per_match.setdefault(opt.fixture_id, opt)
+
+    selected: list[_BetOption] = []
+    per_group: dict[str, int] = {}
+    for opt in sorted(best_per_match.values(), key=lambda o: o.probability, reverse=True):
+        if per_group.get(opt.market_group, 0) >= 2:
+            continue
+        selected.append(opt)
+        per_group[opt.market_group] = per_group.get(opt.market_group, 0) + 1
+        if len(selected) == WEEKEND_LEGS_PER_DAY:
+            break
+    if len(selected) < WEEKEND_LEGS_PER_DAY:
+        return None
+
+    selected.sort(key=lambda o: (o.kickoff or datetime.max, o.fixture_id))
+    combined_odds = 1.0
+    combined_prob = 1.0
+    for opt in selected:
+        combined_odds *= opt.odds
+        combined_prob *= opt.probability
+    return Ticket(
+        id=str(uuid.uuid4()),
+        tier=WEEKEND_TIER,
+        name="Weekend ticket",
+        emoji="🗓️",
+        description="3 matches a day, Friday to Sunday.",
+        legs=[opt.to_leg() for opt in selected],
+        combined_odds=round(combined_odds, 2),
+        combined_probability=round(combined_prob, 4),
+        potential_return_per_unit=round(combined_odds, 2),
+        confidence=_confidence_label(combined_prob),
+        generated_at=datetime.utcnow(),
+    )
+
+
 # Module-level singleton
 ticket_generator = TicketGenerator()

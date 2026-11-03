@@ -9,6 +9,7 @@ import { useSubscriptionStore } from '@/stores/subscriptionStore';
 import { useLocale, useT } from '@/i18n/LocaleProvider';
 import { tk } from '@/i18n/translate';
 import { MobileMoneyButton, useMobileMoneyOffer } from '@/components/billing/MobileMoneyButton';
+import { CardPassButton } from '@/components/billing/CardPassButton';
 
 type Row = { label: string; free: boolean | string; vip: boolean | string };
 
@@ -38,7 +39,7 @@ function Cell({ v }: { v: boolean | string }) {
 export function PricingSection() {
   const { t, intlLocale, locale } = useLocale();
   const { isAuthenticated } = useAuth();
-  const { plan, loaded, isRedirecting, fetchStatus, startCheckout } = useSubscriptionStore();
+  const { plan, loaded, isRedirecting, fetchStatus, startCheckout, error, clearError } = useSubscriptionStore();
 
   // Only a signed-in visitor has a plan to check — an anonymous one always
   // sees the sign-up CTA regardless of store state.
@@ -78,7 +79,7 @@ export function PricingSection() {
               {mmPrice && locale === 'en' ? (
                 // English readers think in dollars: card price first, Mobile Money second.
                 <>
-                  <p className="num text-base font-bold leading-tight text-foreground">$9.99<span className="text-[11px] text-muted-foreground"> / {t('mo')}</span></p>
+                  <p className="num text-base font-bold leading-tight text-foreground">$5.99<span className="text-[11px] text-muted-foreground"> / {t('mo')}</span></p>
                   <p className="text-[10px] text-muted-foreground">{t('by card')}</p>
                   <p className="mt-0.5 text-[10px] text-muted-foreground">{t('or {price} · {days} days by Mobile Money', { price: mmPrice, days: mmDays })}</p>
                 </>
@@ -86,10 +87,10 @@ export function PricingSection() {
                 <>
                   <p className="num text-base font-bold leading-tight text-foreground">{mmPrice}</p>
                   <p className="text-[10px] text-muted-foreground">{t('{days} days · Mobile Money', { days: mmDays })}</p>
-                  <p className="mt-0.5 text-[10px] text-muted-foreground">{t('or $9.99/mo by card')}</p>
+                  <p className="mt-0.5 text-[10px] text-muted-foreground">{t('or $5.99/mo by card')}</p>
                 </>
               ) : (
-                <p className="num text-lg font-bold text-foreground">$9.99<span className="text-[11px] text-muted-foreground"> / {t('mo')}</span></p>
+                <p className="num text-lg font-bold text-foreground">$5.99<span className="text-[11px] text-muted-foreground"> / {t('mo')}</span></p>
               )}
             </div>
           </div>
@@ -140,9 +141,19 @@ export function PricingSection() {
               </Link>
             )}
           </div>
+          {error && (
+            // A failed checkout used to fail silently: the button just came back.
+            <div role="alert" className="flex items-start justify-between gap-3 border-t border-down/30 bg-down/10 p-4 text-sm text-down">
+              <span>{t(error)}</span>
+              <button type="button" onClick={clearError} className="shrink-0 text-xs underline">{t('Dismiss')}</button>
+            </div>
+          )}
           {!isVip && (
-            // No card? A one-off Mobile Money payment buys a VIP pass instead.
-            <div className="flex justify-end border-t border-border p-4">
+            // Not ready for a subscription? A one-off payment buys a few days of
+            // VIP: by card now, by Mobile Money once it is live. Each button
+            // hides itself while its offer is not configured.
+            <div className="flex flex-col items-end gap-4 border-t border-border p-4">
+              <CardPassButton className="items-end text-right" />
               <MobileMoneyButton className="items-end text-right" />
             </div>
           )}
