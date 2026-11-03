@@ -70,9 +70,17 @@ export default function ProfilePage() {
   // GET /billing/status hits the database directly, so it reflects a just-
   // completed checkout or a just-failed payment sooner than user.plan (a JWT
   // claim, only as fresh as the last login/token refresh).
+  // Re-read on every visit and whenever the app comes back to the foreground, not
+  // only the first time: an installed (home-screen) app is never "reloaded", so
+  // a cancellation or renewal done in the Stripe portal would otherwise stay
+  // invisible until the app process is killed.
   useEffect(() => {
-    if (isAuthenticated && !billingLoaded) void fetchStatus();
-  }, [isAuthenticated, billingLoaded, fetchStatus]);
+    if (!isAuthenticated) return;
+    void fetchStatus();
+    const refresh = () => { if (document.visibilityState === 'visible') void fetchStatus(); };
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, [isAuthenticated, fetchStatus]);
 
   // Auth state is still resolving: show the skeleton rather than a blank page.
   if (!initialized && !user) {
@@ -104,7 +112,8 @@ export default function ProfilePage() {
   // Every new account gets a 3-day VIP trial (auth-service: users.trial_ends_at,
   // granted in sessionModel.activeForClaims). `plan` here is the PAID plan, so a
   // trial user still sees the checkout.
-  const trialActive = Boolean(SHOW_TRIAL && trialEndsAt && trialEndsAt.getTime() > mountedAt);
+  // A paying (VIP) account never shows the free-trial wording, even if its trial window is still open.
+  const trialActive = Boolean(SHOW_TRIAL && plan !== 'vip' && trialEndsAt && trialEndsAt.getTime() > mountedAt);
   const planLabel = plan === 'vip' ? 'VIP' : trialActive ? t('VIP trial') : t('Free plan');
   const restrictedDetail = t('One combo a day, three picks per combo, two markets per match (result and double chance).');
 
