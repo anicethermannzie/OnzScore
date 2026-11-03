@@ -46,6 +46,8 @@ interface Props {
   markets: Market[];
   /** True when the server withheld the VIP-only markets for this viewer. */
   marketsLocked?: boolean;
+  /** True when the server applied the VIP plan to this viewer's response: the upsell card is hidden. */
+  viewerIsVip?: boolean;
   h2h: H2HMatch[];
   odds: MatchOdds | null;
   /** Bookmaker whose prices sit under the model prices; null when none quoted. */
@@ -70,7 +72,7 @@ const marketGroups = [
   { id: 'All', label: tk('Additional signals'), hint: tk('Clean sheet, comeback and lead data') },
 ] as const;
 
-export function PredictionWorkspace({ fixture, prediction, predictionPending = false, markets, marketsLocked = false, h2h, odds, bookmaker = null, fixtureId, copied, decimalMode, tab, onShare, onDecimalMode, onTab, isSelected, onSelect }: Props) {
+export function PredictionWorkspace({ fixture, prediction, predictionPending = false, markets, marketsLocked = false, viewerIsVip = false, h2h, odds, bookmaker = null, fixtureId, copied, decimalMode, tab, onShare, onDecimalMode, onTab, isSelected, onSelect }: Props) {
   const goBack = useGoBack('/matches');
   const { t, dateLocale, intlLocale } = useLocale();
   const ml = useMarketLabel();
@@ -146,7 +148,7 @@ export function PredictionWorkspace({ fixture, prediction, predictionPending = f
           <aside className="space-y-6 xl:sticky xl:top-24 xl:self-start">
             {h2h.length > 0 && <section className="rounded-2xl border border-white/10 bg-[#0b1714] p-5"><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('Evidence')}</p><h2 className="mt-2 text-lg font-semibold">{t('Head to head')}</h2><div className="mt-4"><H2HDisplay homeTeam={fixture.teams.home.name} awayTeam={fixture.teams.away.name} h2h={h2h} /></div></section>}
             {odds && prediction && <section className="rounded-2xl border border-white/10 bg-[#0b1714] p-5"><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('Context')}</p><h2 className="mt-2 text-lg font-semibold">{t('Bookmaker comparison')}</h2><p className="mt-1 text-xs text-white/40">{t('External market prices are shown separately from model probabilities.')}</p><div className="mt-4"><OddsComparison odds={odds} prediction={prediction} /></div></section>}
-            <section className="rounded-2xl border border-vip/30 bg-vip/[0.04] p-5"><div className="flex items-center gap-2"><Lock className="h-4 w-4 text-vip" /><h2 className="text-lg font-semibold"><VipText>{t('VIP analysis')}</VipText></h2></div><p className="mt-2 text-sm leading-relaxed text-white/50">{t('Unlock the full factor breakdown, deeper reasoning and all model-returned markets when available.')}</p><Link href="/vip" className="mt-4 inline-flex items-center gap-2 rounded-lg bg-vip px-4 py-2.5 text-sm font-semibold text-vip-foreground transition hover:brightness-110">{t('View access options')} <ExternalLink className="h-3.5 w-3.5" /></Link></section>
+            {!viewerIsVip && <section className="rounded-2xl border border-vip/30 bg-vip/[0.04] p-5"><div className="flex items-center gap-2"><Lock className="h-4 w-4 text-vip" /><h2 className="text-lg font-semibold"><VipText>{t('VIP analysis')}</VipText></h2></div><p className="mt-2 text-sm leading-relaxed text-white/50">{t('Unlock the full factor breakdown, deeper reasoning and all model-returned markets when available.')}</p><Link href="/vip" className="mt-4 inline-flex items-center gap-2 rounded-lg bg-vip px-4 py-2.5 text-sm font-semibold text-vip-foreground transition hover:brightness-110">{t('View access options')} <ExternalLink className="h-3.5 w-3.5" /></Link></section>}
           </aside>
         </div>}
 

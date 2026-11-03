@@ -4,6 +4,7 @@ import { useGoBack } from '@/lib/navigation';
 import { useT } from '@/i18n/LocaleProvider';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useParams } from 'next/navigation';
+import { useAuthStore } from '@/stores/authStore';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -109,6 +110,7 @@ function PredictionPageInner() {
   // Decimal by default: the format readers in Côte d'Ivoire use (2.27, not +127).
   const [decimalMode, setDecimalMode] = useState(true);
   const [marketsLocked, setMarketsLocked] = useState(false);
+  const [viewerIsVip, setViewerIsVip] = useState(false);
   const [matchResultTab, setMatchResultTab] = useState<'reg' | '1h'>('reg');
   // Top-level Details|Commentary|AI Insights|Lineups navigation — distinct
   // from `activeTab` above (the SGP/Totals/Corners/etc. market category tabs
@@ -140,7 +142,13 @@ function PredictionPageInner() {
     // Everything the page needs is requested at once, and each part is drawn
     // as soon as it arrives instead of waiting for the slowest one.
     const fixtureReq = settle(matchApi.byId(fixtureId));
-    const predictionReq = settle(predictionApi.markets(fixtureId));
+    // The server shapes this response by caller: a request sent before the session is
+    // restored is anonymous and comes back "limited". initialize() is idempotent and
+    // resolves once the session (or its absence) is known, so VIP viewers are not
+    // shown the locked state after a full page load.
+    const predictionReq = settle(
+      useAuthStore.getState().initialize().then(() => predictionApi.markets(fixtureId)),
+    );
     const oddsReq = settle(matchApi.odds(fixtureId));
     const todayReq = settle(predictionApi.today());
 
@@ -178,12 +186,14 @@ function PredictionPageInner() {
         setPrediction(('data' in d ? d.data : (d as Prediction)) ?? null);
         // The server says when it withheld VIP markets; never guess it client-side.
         setMarketsLocked(Boolean((predRes.value.data as { limited?: boolean })?.limited));
+        setViewerIsVip((predRes.value.data as { plan?: string })?.plan === 'vip');
       } else {
         // A missing prediction is not fatal: the fixture header and score still
         // render, the market grid simply stays empty.
         logger.error('Failed to load prediction', predRes.reason, { fixtureId });
         setPrediction(null);
         setMarketsLocked(false);
+        setViewerIsVip(false);
       }
       setPredLoadedKey(fixtureId);
     });
@@ -571,6 +581,7 @@ function PredictionPageInner() {
       markets={markets}
       bookmaker={bookPrices && Object.keys(bookPrices.prices).length > 0 ? bookPrices.bookmaker : null}
       marketsLocked={marketsLocked}
+      viewerIsVip={viewerIsVip}
       h2h={h2h}
       odds={odds}
       fixtureId={fixtureId}
