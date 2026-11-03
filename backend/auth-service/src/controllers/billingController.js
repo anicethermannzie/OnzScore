@@ -43,6 +43,19 @@ function extractCurrentPeriodEnd(subscription) {
 }
 
 /**
+ * Whether the subscription is scheduled to end (cancelled but still active until
+ * the period closes). Classic billing mode flags this with cancel_at_period_end;
+ * under Stripe's "flexible" billing mode (the default on current API versions,
+ * and what the Customer Portal uses) cancelling at period end sets `cancel_at`
+ * to the period end and leaves cancel_at_period_end false. Either means the
+ * subscription will not renew.
+ */
+function isCancellationScheduled(subscription) {
+  if (subscription.cancel_at_period_end) return true;
+  return Number.isSafeInteger(subscription.cancel_at) && subscription.cancel_at > 0;
+}
+
+/**
  * Stripe's Invoice → Subscription link has moved at least once across API
  * versions (a top-level `subscription` string vs. a nested
  * `parent.subscription_details.subscription`). Same caveat as above: checked
@@ -372,7 +385,7 @@ async function onCheckoutSessionCompleted(client, event) {
     stripeSubscriptionId: subscription.id,
     status: subscription.status,
     currentPeriodEnd: extractCurrentPeriodEnd(subscription),
-    cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+    cancelAtPeriodEnd: isCancellationScheduled(subscription),
   });
 }
 
@@ -397,7 +410,7 @@ async function onSubscriptionUpdated(client, event) {
     stripeSubscriptionId: subscription.id,
     status: subscription.status,
     currentPeriodEnd: extractCurrentPeriodEnd(subscription),
-    cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+    cancelAtPeriodEnd: isCancellationScheduled(subscription),
   });
 
 }
@@ -423,7 +436,7 @@ async function onSubscriptionDeleted(client, event) {
     stripeSubscriptionId: subscription.id,
     status: 'canceled',
     currentPeriodEnd: extractCurrentPeriodEnd(subscription),
-    cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+    cancelAtPeriodEnd: isCancellationScheduled(subscription),
   });
 }
 
@@ -464,7 +477,8 @@ async function resolveUserId(client, { metadataUserId, stripeCustomerId }) {
   return null;
 }
 
-module.exports = { createCheckoutSession, createPortalSession, getStatus, webhook, getPassOffer, createPassCheckoutSession };// Signed paid-invoice evidence plus current subscription state ends retry grace.
+module.exports = { createCheckoutSession, createPortalSession, getStatus, webhook, getPassOffer, createPassCheckoutSession };
+// Signed paid-invoice evidence plus current subscription state ends retry grace.
 /**
  * Current Stripe invoices report payment as status === 'paid' (no boolean);
  * older API versions send paid === true. Either is accepted, but a payload
@@ -491,7 +505,7 @@ async function onInvoicePaid(client, event) {
     userId, stripeSubscriptionId, created: event.created, kind: 'paid',
     stripeCustomerId: invoice.customer, invoiceId: invoice.id, billingReason: invoice.billing_reason,
     status: subscription.status, currentPeriodEnd: extractCurrentPeriodEnd(subscription),
-    cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+    cancelAtPeriodEnd: isCancellationScheduled(subscription),
   });
 }
 
