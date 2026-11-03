@@ -96,17 +96,20 @@ app.use('/api/auth/register', credentialLimiter);
 // login/register keeps it from being used to spam a victim's inbox.
 app.use('/api/auth/forgot-password', credentialLimiter);
 app.use('/api/auth/reset-password', credentialLimiter);
-app.use('/api/auth', authRoutes);
-// Bearer-token-authenticated billing endpoints (create-checkout-session,
-// create-portal-session, status). Deliberately NOT nested under authRoutes:
-// that router's CSRF guard (utils/sessionCookie.protect) exists for the
-// cookie-based session flow login/refresh/logout rely on, which these routes
-// do not use — a Bearer token is never sent automatically by a browser the
-// way a cookie is, so the cross-site-request-forgery it guards against does
-// not apply here. authenticate() (in billingRoutes.js) is the real guard.
+// Bearer-token-authenticated routers (billing, wellbeing) are mounted BEFORE
+// authRoutes on purpose. authRoutes starts with router.use(sessionCookie.protect),
+// a CSRF guard for the cookie-based session flow (login/refresh/logout). Express
+// runs that router-level middleware for EVERY request under /api/auth, including
+// ones the router has no route for, so mounting these routers after it made
+// every POST (e.g. /billing/pass/checkout) fail with 403 "Invalid request origin".
+// A Bearer token is never sent automatically by a browser the way a cookie is, so
+// the CSRF guard does not apply to them; authenticate() (in each router) is the
+// real guard.
+// create-checkout-session, create-portal-session, pass/checkout, status, ...
 app.use('/api/auth/billing', billingRoutes);
 // Monthly budget reminder and self-chosen pause ("mode calme").
 app.use('/api/auth/wellbeing', require('./routes/wellbeingRoutes'));
+app.use('/api/auth', authRoutes);
 
 // ── 404 handler ──────────────────────────────────────────────────────────────
 app.use((req, res) => {
