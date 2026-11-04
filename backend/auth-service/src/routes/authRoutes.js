@@ -6,6 +6,7 @@ const {
   validateRegister,
   validateLogin,
   validateDeleteAccount,
+  validateChangePassword,
   validateForgotPassword,
   validateResetPassword,
 } = require('../validators/authValidator');
@@ -29,6 +30,9 @@ router.get('/profile', authenticate, authController.getProfile);
 
 // DELETE /api/auth/account  (protected)
 router.delete('/account', authenticate, validateDeleteAccount, authController.deleteAccount);
+
+// POST /api/auth/change-password  (protected)
+router.post('/change-password', authenticate, validateChangePassword, authController.changePassword);
 
 // POST /api/auth/forgot-password
 router.post('/forgot-password', validateForgotPassword, passwordResetController.forgotPassword);
