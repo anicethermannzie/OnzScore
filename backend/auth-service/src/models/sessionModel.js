@@ -51,6 +51,13 @@ async function revoke(token) {
 async function revokeAllForUser(userId) {
   await pool.query('UPDATE auth_sessions SET revoked=TRUE WHERE user_id=$1', [userId]);
 }
+/**
+ * Revoke every session for a user except one — used after a password change,
+ * where the session that made the change must stay signed in.
+ */
+async function revokeOthers(userId, keepSessionId) {
+  await pool.query('UPDATE auth_sessions SET revoked=TRUE WHERE user_id=$1 AND id<>$2', [userId, keepSessionId]);
+}
 async function active(id) {
   const { rows } = await pool.query('SELECT id FROM auth_sessions WHERE id=$1 AND revoked=FALSE AND expires_at>NOW()', [id]);
   return rows.length > 0;
@@ -91,4 +98,4 @@ async function activeForClaims(claims) {
   [claims.map(c => c.sid), claims.map(c => c.id)]);
   return rows;
 }
-module.exports = { create, resolve, revoke, revokeAllForUser, active, activeForClaims };
+module.exports = { create, resolve, revoke, revokeAllForUser, revokeOthers, active, activeForClaims };

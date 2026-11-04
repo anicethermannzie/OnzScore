@@ -10,6 +10,7 @@
 jest.mock('../src/models/userModel');
 jest.mock('../src/models/passwordResetModel');
 jest.mock('../src/models/sessionModel');
+jest.mock('../src/models/authAttemptModel');
 jest.mock('../src/config/email', () => ({ sendPasswordResetEmail: jest.fn() }));
 jest.mock('bcryptjs', () => ({ hash: jest.fn() }));
 
@@ -17,6 +18,7 @@ const bcrypt = require('bcryptjs');
 const userModel = require('../src/models/userModel');
 const passwordResetModel = require('../src/models/passwordResetModel');
 const sessions = require('../src/models/sessionModel');
+const attempts = require('../src/models/authAttemptModel');
 const { sendPasswordResetEmail } = require('../src/config/email');
 const passwordResetController = require('../src/controllers/passwordResetController');
 
@@ -31,6 +33,7 @@ function makeRes() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  attempts.hit.mockResolvedValue(1);
 });
 
 describe('forgotPassword', () => {
@@ -67,6 +70,47 @@ describe('forgotPassword', () => {
 
     expect(passwordResetModel.createToken).toHaveBeenCalledWith(42);
     expect(sendPasswordResetEmail).toHaveBeenCalledWith('real@example.com', expect.stringContaining('a-raw-token'));
+  });
+
+  test('answers before doing any lookup, token write or e-mail send', async () => {
+    let answeredBeforeWork = null;
+    const res = makeRes();
+    const json = res.json.bind(res);
+    res.json = (body) => {
+      answeredBeforeWork = userModel.findByEmail.mock.calls.length === 0 && attempts.hit.mock.calls.length === 0;
+      return json(body);
+    };
+    userModel.findByEmail.mockResolvedValue({ id: 1, email: 'real@example.com' });
+    passwordResetModel.createToken.mockResolvedValue('tok');
+
+    await passwordResetController.forgotPassword({ body: { email: 'real@example.com' } }, res);
+
+    expect(answeredBeforeWork).toBe(true);
+    expect(sendPasswordResetEmail).toHaveBeenCalledTimes(1);
+  });
+
+  test('counts requests per address, with a one hour window', async () => {
+    userModel.findByEmail.mockResolvedValue(null);
+
+    await passwordResetController.forgotPassword({ body: { email: 'nobody@example.com' } }, makeRes());
+
+    expect(attempts.hit).toHaveBeenCalledWith('forgot:nobody@example.com', 3600);
+  });
+
+  test('sends up to 3 e-mails per hour for an address and none after that, with the same response', async () => {
+    userModel.findByEmail.mockResolvedValue({ id: 1, email: 'real@example.com' });
+    passwordResetModel.createToken.mockResolvedValue('tok');
+
+    const bodies = [];
+    for (const count of [1, 2, 3, 4, 5]) {
+      attempts.hit.mockResolvedValueOnce(count);
+      const res = makeRes();
+      await passwordResetController.forgotPassword({ body: { email: 'real@example.com' } }, res);
+      bodies.push(res.body);
+    }
+
+    expect(sendPasswordResetEmail).toHaveBeenCalledTimes(3);
+    expect(new Set(bodies.map((b) => JSON.stringify(b))).size).toBe(1);
   });
 
   test('does not touch the token model or mailer when the email does not exist', async () => {
