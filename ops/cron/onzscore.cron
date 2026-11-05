@@ -14,3 +14,7 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 # Nettoyage Docker hebdomadaire (images orphelines de plus de 7 jours)
 30 5 * * 1  docker image prune -af --filter "until=168h" >> /var/log/onzscore/prune.log 2>&1
+
+# Rapport quotidien des inscriptions -> Discord, 8h à New York.
+# 12:00 et 13:00 UTC : la garde --at-ny-hour 8 du script ne laisse passer que celui qui tombe à 8h New York (heure d'été ou d'hiver).
+0 12,13 * * * /opt/onzscore/ops/scripts/daily-signups-report.sh --at-ny-hour 8 >> /var/log/onzscore/daily-signups-report.log 2>&1
