@@ -8,7 +8,7 @@ import { percentagesOf, type CompetitionGroup } from './homeModel';
 import type { ApiFixture, Prediction } from '@/types';
 
 /** One match: kick-off time, both teams, and the three probabilities. The whole row is the link. */
-export function MatchRow({ fixture, prediction }: { fixture: ApiFixture; prediction?: Prediction }) {
+export function MatchRow({ fixture, prediction, href }: { fixture: ApiFixture; prediction?: Prediction; href: string }) {
   const t = useT();
   const { home, away } = fixture.teams;
   const status = fixture.fixture.status;
@@ -19,7 +19,7 @@ export function MatchRow({ fixture, prediction }: { fixture: ApiFixture; predict
   return (
     <li className="border-b border-chalk last:border-b-0">
       <Link
-        href={`/predictions/${fixture.fixture.id}`}
+        href={href}
         aria-label={t('{home} vs {away}, {time}', { home: home.name, away: away.name, time })}
         className="flex min-h-[72px] items-center gap-3 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-pitch"
       >
@@ -42,7 +42,7 @@ export function MatchRow({ fixture, prediction }: { fixture: ApiFixture; predict
 }
 
 /** Matches grouped by competition: a header (flag, name, country), then plain rows separated by a chalk line. */
-export function MatchList({ groups, predictions }: { groups: CompetitionGroup[]; predictions: Map<number, Prediction> }) {
+export function MatchList({ groups, predictions, hrefFor }: { groups: CompetitionGroup[]; predictions: Map<number, Prediction>; hrefFor: (fixtureId: number) => string }) {
   const t = useT();
   return (
     <div className="px-5 pb-6">
@@ -57,7 +57,7 @@ export function MatchList({ groups, predictions }: { groups: CompetitionGroup[];
           </div>
           <ul className="border-t border-chalk">
             {group.fixtures.map((fixture) => (
-              <MatchRow key={fixture.fixture.id} fixture={fixture} prediction={predictions.get(fixture.fixture.id)} />
+              <MatchRow key={fixture.fixture.id} fixture={fixture} prediction={predictions.get(fixture.fixture.id)} href={hrefFor(fixture.fixture.id)} />
             ))}
           </ul>
         </section>

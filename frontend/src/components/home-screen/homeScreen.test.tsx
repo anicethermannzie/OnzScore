@@ -74,7 +74,7 @@ describe('DayTabs', () => {
 
 describe('MatchHero', () => {
   const hero = pickHero(data.fixtures, predictions, data.freePick)!;
-  const out = fr(<MatchHero hero={hero} />);
+  const out = fr(<MatchHero href="/predictions/1001" hero={hero} />);
 
   it('is a single link to the match page, with the label above', () => {
     expect(out).toContain('Le match à suivre');
@@ -105,17 +105,17 @@ describe('MatchHero', () => {
   });
   it('shows no analysis sentence unless the data carries one', () => {
     expect(out).not.toContain('leading-snug');
-    expect(fr(<MatchHero hero={hero} analysis="Une phrase venue des données." />)).toContain('Une phrase venue des données.');
+    expect(fr(<MatchHero href="/predictions/1001" hero={hero} analysis="Une phrase venue des données." />)).toContain('Une phrase venue des données.');
   });
   it('has no figures when the model has no prediction', () => {
-    const bare = fr(<MatchHero hero={{ fixture: fixture(1005), prediction: null }} />);
+    const bare = fr(<MatchHero href="/predictions/1001" hero={{ fixture: fixture(1005), prediction: null }} />);
     expect(bare).not.toContain('text-[34px]');
     expect(bare).toContain('>Girona<');
   });
   it('says live for a match in progress and gives the date for another day', () => {
-    expect(fr(<MatchHero hero={{ fixture: fixture(1003), prediction: null }} />)).toContain('En direct');
+    expect(fr(<MatchHero href="/predictions/1001" hero={{ fixture: fixture(1003), prediction: null }} />)).toContain('En direct');
     const other = { ...fixture(1001), fixture: { ...fixture(1001).fixture, date: '2031-03-14T20:45:00' } };
-    expect(fr(<MatchHero hero={{ fixture: other, prediction: null }} />)).toMatch(/14 mars/);
+    expect(fr(<MatchHero href="/predictions/1001" hero={{ fixture: other, prediction: null }} />)).toMatch(/14 mars/);
   });
 });
 
@@ -137,7 +137,7 @@ describe('HomeFilters', () => {
 });
 
 describe('MatchRow and MatchList', () => {
-  const row = (id: number) => fr(<ul><MatchRow fixture={fixture(id)} prediction={predictions.get(id)} /></ul>);
+  const row = (id: number) => fr(<ul><MatchRow fixture={fixture(id)} prediction={predictions.get(id)} href={`/predictions/${id}`} /></ul>);
 
   it('makes the whole row one link, at least 72px, labelled with teams and time', () => {
     const out = row(1001);
@@ -164,12 +164,12 @@ describe('MatchRow and MatchList', () => {
     expect(out).toMatch(/tabular-nums text-ink">1</);
   });
   it('separates rows with a chalk line and uses no card', () => {
-    const out = fr(<MatchList groups={groupByCompetition(data.fixtures)} predictions={predictions} />);
+    const out = fr(<MatchList groups={groupByCompetition(data.fixtures)} predictions={predictions} hrefFor={(id) => `/predictions/${id}`} />);
     expect(out).toContain('border-b border-chalk');
     expect(out).not.toMatch(/rounded-(lg|xl|block)|shadow|bg-card/);
   });
   it('heads each competition with a 22px flag, a bold name and the country', () => {
-    const out = fr(<MatchList groups={groupByCompetition(data.fixtures)} predictions={predictions} />);
+    const out = fr(<MatchList groups={groupByCompetition(data.fixtures)} predictions={predictions} hrefFor={(id) => `/predictions/${id}`} />);
     expect(out.match(/<h2/g)).toHaveLength(4);
     expect(out).toContain('width:22px');
     expect(out).toContain('text-[16px] font-bold');
@@ -181,7 +181,7 @@ describe('BottomBar', () => {
   it('has four 56px destinations and marks the active one', () => {
     const out = fr(<BottomBar active="matches" />);
     expect(out).toContain('aria-label="Navigation principale"');
-    for (const [href, label] of [['/', 'Matchs'], ['/predictions', 'Analyses'], ['/vip', 'VIP'], ['/profile', 'Profil']]) {
+    for (const [href, label] of [['/', 'Matchs'], ['/analyses', 'Analyses'], ['/vip', 'VIP'], ['/profile', 'Profil']]) {
       const tag = anchorTags(out).find((a) => a.includes(`href="${href}"`));
       expect(tag, href).toBeDefined();
       expect(out).toContain(`${label}</a>`);
@@ -225,10 +225,14 @@ describe('states', () => {
 });
 
 describe('rules for this screen (source scan)', () => {
-  const dir = __dirname;
-  const sources = readdirSync(dir)
-    .filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))
-    .map((f) => [f, readFileSync(join(dir, f), 'utf8')] as const);
+  const dirs = [__dirname, join(__dirname, '..', 'analyses-screen')];
+  const sources = dirs.flatMap((dir) =>
+    readdirSync(dir)
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))
+      .map((f) => [f, readFileSync(join(dir, f), 'utf8')] as const));
+  // The legal line states that OnzScore is not a betting service: the rule bans betting vocabulary
+  // in the interface, not in the legal notice.
+  const LEGAL_NOTICE = 'HomeLegal.tsx';
 
   it('has no upper-case labels', () => {
     for (const [file, text] of sources) expect(text, file).not.toMatch(/\buppercase\b|tracking-label|font-mono/);
@@ -239,12 +243,15 @@ describe('rules for this screen (source scan)', () => {
       expect(text, file).not.toMatch(/\b(bg|text|border)-(black|slate|gray|zinc|neutral|stone)\b/);
     }
   });
-  it('uses no betting vocabulary', () => {
-    for (const [file, text] of sources) expect(text, file).not.toMatch(/\b(pari|paris|cote|cotes|mise|bet|bets|betting|stake|odds)\b/i);
+  it('uses no betting vocabulary in the interface', () => {
+    for (const [file, text] of sources.filter(([f]) => f !== LEGAL_NOTICE)) {
+      expect(text, file).not.toMatch(/\b(pari|paris|cote|cotes|mise|bet|bets|betting|stake|odds)\b/i);
+    }
   });
   it('keeps gold for VIP only', () => {
+    const vipOnly = ['HomeFilters.tsx', 'TrialLine.tsx', 'CouponRows.tsx'];
     for (const [file, text] of sources) {
-      if (/gold/.test(text)) expect(file).toBe('HomeFilters.tsx');
+      if (/gold/.test(text)) expect(vipOnly, file).toContain(file);
     }
   });
 });

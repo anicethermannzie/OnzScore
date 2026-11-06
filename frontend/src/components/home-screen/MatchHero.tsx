@@ -23,7 +23,7 @@ function Figure({ value, top }: { value: number; top: boolean }) {
  * the competition and the three probabilities. The whole block is one link to the match page.
  * `analysis` is only shown when the data carries a sentence; nothing is invented.
  */
-export function MatchHero({ hero, analysis }: { hero: HeroPick; analysis?: string | null }) {
+export function MatchHero({ hero, href, analysis }: { hero: HeroPick; href: string; analysis?: string | null }) {
   const { t, dateLocale } = useLocale();
   const { fixture, prediction } = hero;
   const { home, away } = fixture.teams;
@@ -41,7 +41,7 @@ export function MatchHero({ hero, analysis }: { hero: HeroPick; analysis?: strin
     <section aria-label={t('Match to watch')} className="px-5 pt-4">
       <p className="mb-2 text-[13.5px] text-ink-muted">{t('Match to watch')}</p>
       <Link
-        href={`/predictions/${fixture.fixture.id}`}
+        href={href}
         className="block rounded-hero focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch"
       >
         <PitchBackground className="h-[178px] rounded-hero shadow-hero">

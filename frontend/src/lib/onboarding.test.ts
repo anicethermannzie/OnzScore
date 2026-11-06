@@ -8,6 +8,6 @@ describe('destinationFor', () => {
     expect(destinationFor('analyse', [])).toBe('/matches');
     expect(destinationFor('train', [39])).toBe('/my-picks');
     expect(destinationFor('coupon')).toBe('/picks#signal-set-builder');
-    expect(destinationFor('free_pick')).toBe('/#free-pick');
+    expect(destinationFor('free_pick')).toBe('/');
   });
 });

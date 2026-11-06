@@ -20,9 +20,9 @@ export function MainLayout({ children }: MainLayoutProps) {
   const mounted = useHydrated();
 
   const showAppShell = mounted && isAuthenticated;
-  // The signed-in home draws its own header and bottom bar (components/home-screen).
+  // The home and the Analyses tab draw their own header and bottom bar, for visitors and members.
   const pathname = usePathname();
-  const ownChrome = showAppShell && pathname === '/';
+  const ownChrome = pathname === '/' || pathname === '/analyses';
 
   return (
     <div className="min-h-screen flex flex-col bg-background">

@@ -20,13 +20,13 @@ function PitchIcon({ className }: { className?: string }) {
 
 const ITEMS: { id: BottomTab; href: string; label: string }[] = [
   { id: 'matches', href: '/', label: 'Matches' },
-  { id: 'analyses', href: '/predictions', label: 'Analyses' },
+  { id: 'analyses', href: '/analyses', label: 'Analyses' },
   { id: 'vip', href: '/vip', label: 'VIP' },
   { id: 'profile', href: '/profile', label: 'Profile' },
 ];
 
 /** 56px bottom bar. Active tab: pitch and bold; the others are secondary text. */
-export function BottomBar({ active }: { active: BottomTab }) {
+export function BottomBar({ active, signedIn = true }: { active: BottomTab; signedIn?: boolean }) {
   const t = useT();
   return (
     <nav
@@ -44,7 +44,7 @@ export function BottomBar({ active }: { active: BottomTab }) {
           return (
             <li key={id}>
               <Link
-                href={href}
+                href={id === 'profile' && !signedIn ? '/login' : href}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   'flex h-14 flex-col items-center justify-center gap-0.5 text-[12px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-pitch',

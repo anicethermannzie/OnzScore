@@ -102,7 +102,7 @@ export function Navbar() {
               {LANDING_NAV_LINKS.map(({ id, label }) => (
                 <Link
                   key={id}
-                  href={`/#${id}`}
+                  href={`/decouvrir#${id}`}
                   onClick={(e) => handleNavClick(e, id)}
                   className="font-mono text-[11px] uppercase tracking-label text-muted-foreground hover:text-foreground transition-colors"
                 >
@@ -233,7 +233,7 @@ export function Navbar() {
                       {LANDING_NAV_LINKS.map(({ id, label }) => (
                         <Link
                           key={id}
-                          href={`/#${id}`}
+                          href={`/decouvrir#${id}`}
                           onClick={(e) => handleNavClick(e, id)}
                           className="font-mono text-xs uppercase tracking-label text-muted-foreground hover:text-foreground transition-colors block"
                         >

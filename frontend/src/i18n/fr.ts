@@ -1206,5 +1206,10 @@ export const fr: Record<string, string> = {
   'We could not load the matches.': 'Impossible de charger les matchs.',
   '{home} vs {away}, {time}': '{home} contre {away}, {time}',
   'Home win {h} %, draw {d} %, away win {a} %': 'Victoire domicile {h} %, nul {d} %, victoire extérieur {a} %',
-  'Statistical analysis only. No outcome is guaranteed. 18+': 'Analyse statistique uniquement. Aucun résultat n’est garanti. 18+',
+  'Statistics for information only. OnzScore is not a betting service. 18+ only.': 'Statistiques fournies à titre informatif. OnzScore n’est pas un service de paris. Réservé aux 18 ans et plus.',
+  'VIP trial: {left} left': 'Essai VIP : {left} restants',
+  'Try VIP': 'Essayer le VIP',
+  'See my tracking': 'Voir mon suivi',
+  'all picks together': 'tous ensemble',
+  "All of today's analyses": 'Toutes les analyses du jour',
 };
