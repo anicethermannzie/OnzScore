@@ -87,7 +87,7 @@ export default function LoginPage() {
         {/* Submit */}
         <Button
           type="submit"
-          className="w-full bg-primary hover:bg-primary text-foreground font-semibold h-10"
+          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold h-11"
           disabled={isLoading}
         >
           {isLoading ? (

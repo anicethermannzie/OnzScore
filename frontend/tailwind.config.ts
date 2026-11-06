@@ -66,6 +66,7 @@ const config: Config = {
         // (== --muted-foreground). Values are mirrored in globals.css and
         // checked by src/styles/tokens.test.ts.
         ink:       { DEFAULT: '#10231C', muted: '#54645E' },
+        'chalk-strong': '#BFD0C8',   // outline of a quiet (non-VIP) offer
         chalk:     '#E3ECE7',
         pitch:     { DEFAULT: '#0A4F3A', 2: '#0C5A43' },
         mint:      '#12C892',

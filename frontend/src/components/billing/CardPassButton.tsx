@@ -19,14 +19,10 @@ function loadOffer(): Promise<CardPassOffer> {
 }
 
 /**
- * A few days of VIP for a one-off card payment (Stripe Checkout), no
- * subscription. Hidden until the server says the pass is offered
- * (STRIPE_PASS_PRICE_ID set): price and length come from the server, never
- * from this file. Signed-out visitors go to registration first.
+ * The card VIP pass: the server's offer (null while loading) and the call that starts its Stripe
+ * Checkout. Shared by the button below and by the VIP page's own layout.
  */
-export function CardPassButton({ className }: { className?: string }) {
-  const { t, intlLocale } = useLocale();
-  const { isAuthenticated } = useAuth();
+export function useCardPass() {
   const [offer, setOffer] = useState<CardPassOffer | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,12 +32,6 @@ export function CardPassButton({ className }: { className?: string }) {
     void loadOffer().then((o) => { if (alive) setOffer(o); });
     return () => { alive = false; };
   }, []);
-
-  if (!offer?.enabled) return null;
-
-  const price = new Intl.NumberFormat(intlLocale, { style: 'currency', currency: offer.currency }).format(offer.amount);
-  const label = t('{days}-day VIP pass · {price}', { days: offer.days, price });
-  const base = 'inline-flex items-center justify-center gap-2 rounded border border-vip/60 px-4 h-11 text-sm font-semibold text-vip transition-colors hover:border-vip hover:bg-vip/10 disabled:opacity-60';
 
   const start = async () => {
     setBusy(true);
@@ -55,6 +45,26 @@ export function CardPassButton({ className }: { className?: string }) {
       setBusy(false);
     }
   };
+
+  return { offer, busy, error, start };
+}
+
+/**
+ * A few days of VIP for a one-off card payment (Stripe Checkout), no
+ * subscription. Hidden until the server says the pass is offered
+ * (STRIPE_PASS_PRICE_ID set): price and length come from the server, never
+ * from this file. Signed-out visitors go to registration first.
+ */
+export function CardPassButton({ className }: { className?: string }) {
+  const { t, intlLocale } = useLocale();
+  const { isAuthenticated } = useAuth();
+  const { offer, busy, error, start } = useCardPass();
+
+  if (!offer?.enabled) return null;
+
+  const price = new Intl.NumberFormat(intlLocale, { style: 'currency', currency: offer.currency }).format(offer.amount);
+  const label = t('{days}-day VIP pass · {price}', { days: offer.days, price });
+  const base = 'inline-flex items-center justify-center gap-2 rounded border border-vip/60 px-4 h-11 text-sm font-semibold text-gold-text transition-colors hover:border-vip hover:bg-vip/10 disabled:opacity-60';
 
   return (
     <div className={cn('flex flex-col gap-1', className)}>

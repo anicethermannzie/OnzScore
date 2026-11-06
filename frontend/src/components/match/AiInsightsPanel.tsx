@@ -49,9 +49,9 @@ function UpgradeLock({ label }: { label: string }) {
   const t = useT();
   return (
     <Link href="/vip" className="flex items-center gap-2.5 rounded-lg border border-dashed border-vip/40 bg-vip/[0.04] p-3 transition hover:border-vip">
-      <Lock className="h-3.5 w-3.5 text-vip shrink-0" aria-hidden="true" />
+      <Lock className="h-3.5 w-3.5 text-gold-text shrink-0" aria-hidden="true" />
       <p className="flex-1 text-xs text-muted-foreground">{t(label)}</p>
-      <span className="shrink-0 text-xs font-semibold text-vip"><VipText>{t('See VIP')}</VipText></span>
+      <span className="shrink-0 text-xs font-semibold text-gold-text"><VipText>{t('See VIP')}</VipText></span>
     </Link>
   );
 }

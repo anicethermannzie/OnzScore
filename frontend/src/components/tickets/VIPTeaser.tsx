@@ -56,12 +56,12 @@ export function VIPTeaser() {
     <div className="panel overflow-hidden border-vip/30">
       <div className="flex items-center justify-between border-b border-border px-6 py-3">
         <span className="flex items-center gap-2">
-          <span className="flex items-center justify-center h-6 w-6 rounded-sm border border-vip/40 text-vip">
+          <span className="flex items-center justify-center h-6 w-6 rounded-sm border border-vip/40 text-gold-text">
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
           <span className="font-mono text-sm font-bold uppercase tracking-wide text-foreground"><VipText>{t('VIP Intelligence')}</VipText></span>
         </span>
-        {isVip && <span className="tick bg-vip/10 text-vip">{t('Active')}</span>}
+        {isVip && <span className="tick bg-vip/10 text-gold-text">{t('Active')}</span>}
       </div>
 
       <div className="px-6 py-6 grid sm:grid-cols-2 gap-6">

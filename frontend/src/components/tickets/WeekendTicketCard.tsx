@@ -61,7 +61,7 @@ export function WeekendTicketCard() {
     <section className="space-y-3" id="weekend-ticket">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="section-title flex items-center gap-2"><CalendarDays className="h-4 w-4 text-vip" aria-hidden="true" />{t('Weekend ticket')}<span className="rounded bg-vip/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-vip">VIP</span></h2>
+          <h2 className="section-title flex items-center gap-2"><CalendarDays className="h-4 w-4 text-gold-text" aria-hidden="true" />{t('Weekend ticket')}<span className="rounded bg-vip/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-gold-text">VIP</span></h2>
           <p className="mt-1 text-xs text-muted-foreground">{t('3 matches a day, Friday to Sunday. Come back each day to follow it.')}</p>
         </div>
         <span className={cn('shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide', overall.cls)}>{t(overall.label)}</span>
@@ -86,7 +86,7 @@ export function WeekendTicketCard() {
                 </div>
                 {day.ticket && data.limited && day.ticket.legs.length === 0 && (
                   <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Lock className="h-3.5 w-3.5 text-vip" aria-hidden="true" />
+                    <Lock className="h-3.5 w-3.5 text-gold-text" aria-hidden="true" />
                     {t('{n} matches · {won} won so far', { n: day.ticket.leg_count ?? 0, won: day.ticket.legs_won ?? 0 })}
                   </p>
                 )}

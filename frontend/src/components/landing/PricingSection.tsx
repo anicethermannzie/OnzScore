@@ -75,7 +75,7 @@ export function PricingSection() {
               <p className="num text-lg font-bold text-foreground">0<span className="text-[11px] text-muted-foreground"> · {t('forever')}</span></p>
             </div>
             <div className="w-24 text-center">
-              <p className="label mb-1 text-vip">VIP</p>
+              <p className="label mb-1 text-gold-text">VIP</p>
               {mmPrice && locale === 'en' ? (
                 // English readers think in dollars: card price first, Mobile Money second.
                 <>
@@ -116,7 +116,7 @@ export function PricingSection() {
               {t('Try free')}
             </Link>
             {isVip ? (
-              <span className="w-24 inline-flex items-center justify-center h-11 bg-vip/10 text-vip border border-vip/40 font-semibold text-[10px] uppercase tracking-wider rounded">
+              <span className="w-24 inline-flex items-center justify-center h-11 bg-vip/10 text-gold-text border border-vip/40 font-semibold text-[10px] uppercase tracking-wider rounded">
                 {t('Current plan')}
               </span>
             ) : isAuthenticated ? (

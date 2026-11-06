@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useHydrated } from '@/hooks/useHydrated';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { User, LogOut, ChevronDown, Trophy, CalendarDays, Menu, X as CloseIcon, Home, Ticket, Target, BarChart3, LifeBuoy } from 'lucide-react';
+import { User, LogOut, ChevronDown, Trophy, CalendarDays, Menu, X as CloseIcon, Ticket, Target, BarChart3, LifeBuoy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -20,14 +20,14 @@ import { LanguageSwitcher } from '@/i18n/LanguageSwitcher';
 import { SearchButton } from '@/components/search/SearchButton';
 import { tk } from '@/i18n/translate';
 
-// Four destinations, the same on desktop and in the mobile bottom bar. "My
-// picks" and "Track record" live in the profile menu: they matter after the
-// first visit, not before it.
+// Desktop navigation: the same destinations as the phone's bottom bar (home-screen/BottomBar), plus
+// Competitions, which the phone reaches from the profile menu. "My picks" and "Track record" live in
+// the profile menu: they matter after the first visit, not before it.
 const APP_NAV_LINKS = [
-  { href: '/', label: tk('Today'), icon: Home },
-  { href: '/matches', label: tk('Matches'), icon: CalendarDays },
-  { href: '/picks', label: tk('Coupons'), icon: Ticket },
-  { href: '/leagues', label: tk('Competitions'), icon: Trophy },
+  { href: '/', label: tk('Matches') },
+  { href: '/analyses', label: tk('Analyses') },
+  { href: '/vip', label: tk('VIP') },
+  { href: '/leagues', label: tk('Competitions') },
 ];
 
 const isActive = (pathname: string, href: string) =>
@@ -77,7 +77,7 @@ export function Navbar() {
       {/* ── 1. PROMO STRIP — thin hairline, not a billboard ── */}
       {showLandingNav && isBannerVisible && (
         <div className="bg-card border-b border-border py-1.5 px-4 flex items-center justify-center relative select-none">
-          <p className="font-mono text-[10px] uppercase tracking-label text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {t('A free pick every day')} <span className="text-primary">/</span> {t('no card required')}
           </p>
           <button
@@ -104,7 +104,7 @@ export function Navbar() {
                   key={id}
                   href={`/decouvrir#${id}`}
                   onClick={(e) => handleNavClick(e, id)}
-                  className="font-mono text-[11px] uppercase tracking-label text-muted-foreground hover:text-foreground transition-colors"
+                  className="text-[14px] font-medium text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {t(label)}
                 </Link>
@@ -122,7 +122,7 @@ export function Navbar() {
                     key={href}
                     href={href}
                     className={cn(
-                      'relative flex items-center gap-1.5 px-3 h-14 font-mono text-[11px] uppercase tracking-label transition-colors',
+                      'relative flex items-center gap-1.5 px-3 h-14 text-[14px] font-medium transition-colors',
                       'border-b-2',
                       active
                         ? 'text-primary border-b-primary'
@@ -146,13 +146,13 @@ export function Navbar() {
               <div className="hidden md:flex items-center gap-4">
                 <Link
                   href="/login"
-                  className="font-mono text-[11px] uppercase tracking-label text-muted-foreground hover:text-foreground transition-colors"
+                  className="text-[14px] font-medium text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {t('Log in')}
                 </Link>
                 <Link
                   href="/register"
-                  className="inline-flex items-center justify-center px-4 h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold uppercase tracking-wider text-[11px] rounded transition-colors"
+                  className="inline-flex items-center justify-center px-4 h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-[14px] rounded transition-colors"
                 >
                   {t('Sign up')}
                 </Link>
@@ -164,8 +164,8 @@ export function Navbar() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="flex items-center gap-2 h-9 px-2">
-                    <Avatar className="h-7 w-7 rounded-sm border border-border">
-                      <AvatarFallback className="rounded-sm text-[10px] font-mono bg-muted text-foreground font-bold">
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback className="bg-pitch text-[12px] font-bold text-white">
                         {getInitials(user.username)}
                       </AvatarFallback>
                     </Avatar>
@@ -175,31 +175,43 @@ export function Navbar() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-44 bg-popover border border-border">
                   <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
-                    <Link href="/profile" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
+                    <Link href="/profile" className="flex items-center gap-2 text-[14px] font-medium">
                       <User className="h-3.5 w-3.5 text-primary" />
                       {t('Profile')}
                     </Link>
                   </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer md:hidden">
+                    <Link href="/leagues" className="flex items-center gap-2 text-[14px] font-medium">
+                      <Trophy className="h-3.5 w-3.5 text-primary" />
+                      {t('Competitions')}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer md:hidden">
+                    <Link href="/matches" className="flex items-center gap-2 text-[14px] font-medium">
+                      <CalendarDays className="h-3.5 w-3.5 text-primary" />
+                      {t('All matches')}
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
-                    <Link href="/my-picks" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
+                    <Link href="/my-picks" className="flex items-center gap-2 text-[14px] font-medium">
                       <Target className="h-3.5 w-3.5 text-primary" />
                       {t('My picks')}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
-                    <Link href="/my-coupons" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
+                    <Link href="/my-coupons" className="flex items-center gap-2 text-[14px] font-medium">
                       <Ticket className="h-3.5 w-3.5 text-primary" />
                       {t('My coupons')}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
-                    <Link href="/track-record" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
+                    <Link href="/track-record" className="flex items-center gap-2 text-[14px] font-medium">
                       <BarChart3 className="h-3.5 w-3.5 text-primary" />
                       {t('Track record')}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
-                    <Link href="/contact" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
+                    <Link href="/contact" className="flex items-center gap-2 text-[14px] font-medium">
                       <LifeBuoy className="h-3.5 w-3.5 text-primary" />
                       {t('Help & contact')}
                     </Link>
@@ -207,7 +219,7 @@ export function Navbar() {
                   <DropdownMenuSeparator className="bg-border" />
                   <DropdownMenuItem
                     onClick={logout}
-                    className="text-down focus:text-down focus:bg-muted cursor-pointer flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide"
+                    className="text-down focus:text-down focus:bg-muted cursor-pointer flex items-center gap-2 text-[14px] font-medium"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                     {t('Sign out')}
@@ -235,7 +247,7 @@ export function Navbar() {
                           key={id}
                           href={`/decouvrir#${id}`}
                           onClick={(e) => handleNavClick(e, id)}
-                          className="font-mono text-xs uppercase tracking-label text-muted-foreground hover:text-foreground transition-colors block"
+                          className="text-[15px] font-medium text-muted-foreground hover:text-foreground transition-colors block"
                         >
                           {t(label)}
                         </Link>
@@ -247,14 +259,14 @@ export function Navbar() {
                     <Link
                       href="/login"
                       onClick={() => setIsMobileMenuOpen(false)}
-                      className="w-full inline-flex items-center justify-center h-10 border border-border hover:border-muted-foreground/40 text-foreground/80 font-mono text-[11px] uppercase tracking-label rounded transition-colors"
+                      className="w-full inline-flex items-center justify-center h-10 border border-border hover:border-muted-foreground/40 text-foreground/80 text-[14px] font-medium rounded transition-colors"
                     >
                       {t('Log in')}
                     </Link>
                     <Link
                       href="/register"
                       onClick={() => setIsMobileMenuOpen(false)}
-                      className="w-full inline-flex items-center justify-center h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-[11px] uppercase tracking-wider rounded transition-colors"
+                      className="w-full inline-flex items-center justify-center h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-[14px] rounded transition-colors"
                     >
                       {t('Sign up')}
                     </Link>
@@ -267,28 +279,6 @@ export function Navbar() {
         </div>
       </header>
 
-      {/* ── 3. APP MOBILE BOTTOM BAR ── */}
-      {showAppNav && (
-        <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-card border-t border-border flex justify-around items-stretch px-1 pb-[env(safe-area-inset-bottom)] select-none">
-          {[...APP_NAV_LINKS, { href: '/profile', label: tk('Profile'), icon: User }].map(({ href, label, icon: Icon }) => {
-            const active = isActive(pathname, href);
-            return (
-              <Link
-                key={label}
-                href={href}
-                className={cn(
-                  'flex min-w-0 flex-1 flex-col items-center justify-center h-16 gap-1 px-0.5 text-[10px] font-medium leading-none transition-colors',
-                  active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
-                )}
-                aria-current={active ? 'page' : undefined}
-              >
-                <Icon className={cn('h-5 w-5', active ? 'text-primary' : 'text-muted-foreground')} />
-                <span className="max-w-full truncate">{t(label)}</span>
-              </Link>
-            );
-          })}
-        </nav>
-      )}
     </div>
   );
 }

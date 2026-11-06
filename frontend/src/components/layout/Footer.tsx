@@ -51,7 +51,7 @@ export function Footer() {
           <div className="col-span-2 md:col-span-1 space-y-4">
             <Link href="/" className="flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-sm bg-primary" />
-              <WordmarkText className="font-mono text-sm" />
+              <WordmarkText className="text-sm" />
             </Link>
             <p className="text-xs leading-relaxed max-w-xs">
               {t('AI-powered football predictions. Model probabilities and market odds side by side — generated in real time.')}
@@ -60,7 +60,7 @@ export function Footer() {
               href="https://zahtech.org"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-sm border border-border px-2.5 py-1 font-mono text-[10px] uppercase tracking-label text-foreground/80 hover:border-primary/40 hover:text-foreground transition-colors"
+              className="inline-flex items-center gap-2 rounded-sm border border-border px-2.5 py-1 text-[10px] text-foreground/80 hover:border-primary/40 hover:text-foreground transition-colors"
             >
               {t('Built by')} <span className="text-foreground">ZahTech LLC</span>
             </a>
@@ -99,7 +99,7 @@ export function Footer() {
             ) : <span />}
             <div className="flex items-center gap-2">
               <span className="label">{t('Powered by')}</span>
-              <span className="rounded-sm border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-label text-foreground">
+              <span className="rounded-sm border border-border px-2 py-0.5 text-[10px] text-foreground">
                 ZahTech
               </span>
             </div>

@@ -1,16 +1,11 @@
 'use client';
 
-import { PricingSection } from '@/components/landing/PricingSection';
+import { VipScreen } from '@/components/vip-screen/VipScreen';
 
 /**
- * VIP offer on its own page. Every "See VIP" link pointed at /#pricing, a section
- * that only exists on the signed-out landing page: a signed-in user landed on the
- * dashboard and nothing happened.
+ * VIP offer on its own page. Every "See VIP" link points here. The landing page keeps its own
+ * pricing table (/decouvrir#pricing); this one follows the app's design.
  */
 export default function VipPage() {
-  return (
-    <div className="min-h-screen bg-background">
-      <PricingSection />
-    </div>
-  );
+  return <VipScreen />;
 }

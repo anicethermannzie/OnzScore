@@ -9,7 +9,7 @@ export function HomeHeader({ username }: { username?: string | null }) {
   return (
     <header className="flex h-[60px] items-center justify-between bg-white px-5">
       <Link href="/" aria-label="OnzScore" className="flex min-h-11 items-center rounded-btn">
-        <BrandLogo light />
+        <BrandLogo />
       </Link>
       {username ? (
         <Link

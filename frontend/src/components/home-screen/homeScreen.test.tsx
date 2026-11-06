@@ -135,7 +135,7 @@ describe('English interface', () => {
   it('shows countries in English in the list', () => {
     const out = en(<MatchList groups={groupByCompetition(data.fixtures)} predictions={predictions} hrefFor={(id) => `/predictions/${id}`} />);
     expect(out).toContain('>Spain<');
-    expect(out).toContain('48%');
+    expect(out).toContain('Home win 48 %');
   });
 });
 
@@ -174,7 +174,9 @@ describe('MatchRow and MatchList', () => {
     expect(out).toContain('truncate');
     expect(out).toContain('role="img"');
     expect(out).toContain('Victoire domicile 52\u00A0%, nul 24\u00A0%, victoire extérieur 24\u00A0%');
-    expect(out).toContain('52\u00A0%');
+    // the figures under the mini pitch carry no % sign (it stays in the spoken label)
+    expect(out).toMatch(/font-bold text-ink[^>]*>52</);
+    expect(out).not.toMatch(/>\d+\u00A0?%</);
   });
   it('omits the mini pitch without a prediction', () => {
     expect(row(1005)).not.toContain('viewBox="0 0 88 30"');

@@ -2,8 +2,8 @@ import { cn } from '@/lib/utils';
 
 // Football drawn from above: outline, centre patch, five seams. The geometry is
 // the brand's (DESIGN.md) — do not redraw it per use, change `patch` and `fill`.
-const SEAMS = 'M16 10.4V2M21.3 14.2l7.5-2.6M19.3 20.4l4.6 6.6M12.7 20.4 8.1 27M10.7 14.2 3.2 11.6';
-const PATCH = 'M16 10.4 21.3 14.2 19.3 20.4H12.7L10.7 14.2Z';
+export const BALL_SEAMS = 'M16 10.4V2M21.3 14.2l7.5-2.6M19.3 20.4l4.6 6.6M12.7 20.4 8.1 27M10.7 14.2 3.2 11.6';
+export const BALL_PATCH = 'M16 10.4 21.3 14.2 19.3 20.4H12.7L10.7 14.2Z';
 
 export interface BallIconProps {
   /** Rendered width and height in px. */
@@ -32,8 +32,8 @@ export function BallIcon({ size = 32, fill = '#FFFFFF', patch = 'var(--ink)', st
       focusable="false"
     >
       <circle cx="16" cy="16" r="14.6" fill={fill} stroke={stroke} strokeWidth="1.8" />
-      <path d={PATCH} fill={patch} stroke={stroke} strokeWidth="1.8" strokeLinejoin="round" />
-      <path d={SEAMS} fill="none" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={BALL_PATCH} fill={patch} stroke={stroke} strokeWidth="1.8" strokeLinejoin="round" />
+      <path d={BALL_SEAMS} fill="none" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

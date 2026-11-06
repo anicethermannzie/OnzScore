@@ -6,6 +6,21 @@ import { useT } from '@/i18n/LocaleProvider';
 
 export type BottomTab = 'matches' | 'analyses' | 'vip' | 'profile';
 
+const under = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
+
+/**
+ * Which tab a page belongs to: the match list for the home and the calendar, Analyses for the model's
+ * pages (coupons, a match's analysis, my picks), VIP and Profile for themselves. Null for pages that
+ * have no tab (competitions): the bar is still shown, nothing is highlighted.
+ */
+export function bottomTabFor(pathname: string): BottomTab | null {
+  if (pathname === '/' || under(pathname, '/matches')) return 'matches';
+  if (['/analyses', '/picks', '/predictions', '/my-picks', '/my-coupons', '/track-record'].some((p) => under(pathname, p))) return 'analyses';
+  if (under(pathname, '/vip') || under(pathname, '/billing')) return 'vip';
+  if (under(pathname, '/profile')) return 'profile';
+  return null;
+}
+
 /** A pitch seen from above, drawn with the same stroke as the lucide icons next to it. */
 function PitchIcon({ className }: { className?: string }) {
   return (
@@ -26,12 +41,12 @@ const ITEMS: { id: BottomTab; href: string; label: string }[] = [
 ];
 
 /** 56px bottom bar. Active tab: pitch and bold; the others are secondary text. */
-export function BottomBar({ active, signedIn = true }: { active: BottomTab; signedIn?: boolean }) {
+export function BottomBar({ active, signedIn = true, className }: { active: BottomTab | null; signedIn?: boolean; className?: string }) {
   const t = useT();
   return (
     <nav
       aria-label={t('Main navigation')}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-chalk bg-white pb-[env(safe-area-inset-bottom)]"
+      className={cn('fixed inset-x-0 bottom-0 z-40 border-t border-chalk bg-white pb-[env(safe-area-inset-bottom)]', className)}
     >
       <ul className="mx-auto grid h-14 max-w-[560px] grid-cols-4">
         {ITEMS.map(({ id, href, label }) => {

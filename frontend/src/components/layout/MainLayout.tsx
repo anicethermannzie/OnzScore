@@ -10,6 +10,7 @@ import { ToastHost } from '@/components/common/ToastHost';
 import { useAuth } from '@/hooks/useAuth';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { SwipeNavigator } from './SwipeNavigator';
+import { BottomBar, bottomTabFor } from '@/components/home-screen/BottomBar';
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -46,6 +47,8 @@ export function MainLayout({ children }: MainLayoutProps) {
           )}
         </main>
       </div>
+      {/* Signed-in pages share the home's bottom bar (phone only; wider screens use the top navigation). */}
+      {showAppShell && !ownChrome && <BottomBar active={bottomTabFor(pathname)} className="md:hidden" />}
       {/* The home has its own legal line (HomeLegal) and leaves room for its fixed bottom bar. */}
       {ownChrome ? <div className="h-[calc(3.5rem+env(safe-area-inset-bottom))]" aria-hidden="true" /> : <Footer />}
       <ToastHost />

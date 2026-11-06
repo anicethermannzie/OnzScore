@@ -68,7 +68,7 @@ export function TierSelector({ tickets, selectedTier, onSelect, lockedTiers = []
                   {label}
                 </span>
                 {key !== 'all' && lockedTiers.includes(key) ? (
-                  <span className="inline-flex items-center gap-0.5 rounded bg-vip/15 px-1 font-mono text-[9px] font-semibold text-vip"><Lock className="h-2.5 w-2.5" />VIP</span>
+                  <span className="inline-flex items-center gap-0.5 rounded bg-vip/15 px-1 font-mono text-[9px] font-semibold text-gold-text"><Lock className="h-2.5 w-2.5" />VIP</span>
                 ) : typeof count === 'number' && (
                   <span className="num text-[10px] text-muted-foreground">({count})</span>
                 )}

@@ -143,7 +143,7 @@ describe('TodayCoupons rows', () => {
     expect(out).not.toMatch(/rounded-(lg|xl|block)|shadow|bg-card/);
     expect(out).toContain('>Prudent<');
     expect(out).toContain('62 %');
-    expect(out).toContain('tous ensemble');
+    expect(out).toContain('chance que tout passe');
     expect(out.match(/min-h-\[72px\]/g)).toHaveLength(2);
     expect(anchors(out).every((a) => a.includes('href="/picks"'))).toBe(true);
   });
@@ -154,7 +154,7 @@ describe('TodayCoupons rows', () => {
     const vip = anchors(out).find((a) => a.includes('href="/vip"'));
     expect(vip).toBeDefined();
     expect(out).toContain('text-gold-text');
-    expect(out).toContain('>Coup de poker<');
+    expect(out).toContain('>Très audacieux<');
   });
   it('is absent when there is nothing to show', () => {
     setTickets([]);

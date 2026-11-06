@@ -23,8 +23,8 @@ export function LockedTierPanel({ tier, availableToday, compact = false }: { tie
   return (
     <div className={cn('rounded-lg border border-vip/30 bg-vip/[0.04] text-center', compact ? 'p-4' : 'px-6 py-12')}>
       <div className="flex items-center justify-center gap-2">
-        <Lock className="h-4 w-4 text-vip" />
-        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-vip">VIP</span>
+        <Lock className="h-4 w-4 text-gold-text" />
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-gold-text">VIP</span>
       </div>
       <p className="mt-3 text-sm font-semibold text-foreground">
         {availableToday ? t('The {name} coupon for today is ready.', { name }) : t('The {name} coupon is reserved for VIP.', { name })}

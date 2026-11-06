@@ -52,7 +52,7 @@ export function TodayCoupons({ signedIn }: { signedIn: boolean }) {
   const href = signedIn ? '/picks' : '/register';
 
   return (
-    <Section title={t("Today's coupons")} hint={t('Ready-made combinations, from cautious to bold.')}>
+    <Section title={t("Today's coupons")} hint={t('Today’s picks, from the most cautious to the boldest.')}>
       {tickets.slice(0, 4).map((ticket) => (
         <Row key={ticket.id}>
           <Link href={href} className={rowLink}>
@@ -103,6 +103,8 @@ export function WeekendRows({ signedIn }: { signedIn: boolean }) {
   if (!data || data.status === 'none') return null;
   const pct = data.combined_probability !== null ? Math.round(data.combined_probability * 100) : null;
   const limited = data.limited || !signedIn;
+  // "0 won out of 0" says nothing: until a day has been graded, say when the first result comes.
+  const hasResult = data.days.some((day) => day.status === 'won' || day.status === 'lost');
 
   return (
     <Section title={t('Weekend ticket')} hint={t('3 matches a day, Friday to Sunday. Come back each day to follow it.')}>
@@ -113,7 +115,9 @@ export function WeekendRows({ signedIn }: { signedIn: boolean }) {
               {t(OVERALL[data.status])}
               <span className="text-[13.5px] font-bold text-gold-text">VIP</span>
             </span>
-            <span className="block text-[13.5px] text-ink-muted">{t('{won} won out of {total}', { won: data.legs_won, total: data.legs_total })}</span>
+            <span className="block text-[13.5px] text-ink-muted">
+              {hasResult ? t('{won} won out of {total}', { won: data.legs_won, total: data.legs_total }) : t('First results on Friday evening.')}
+            </span>
           </span>
           {pct !== null && <Chance pct={pct} />}
         </Link>

@@ -1,5 +1,6 @@
 export { BallIcon, FormBall } from './BallIcon';
 export type { BallIconProps, FormBallProps, FormResult } from './BallIcon';
+export { GoldBall } from './GoldBall';
 export { PitchBackground } from './PitchBackground';
 export type { PitchBackgroundProps } from './PitchBackground';
 export { PitchProbability } from './PitchProbability';

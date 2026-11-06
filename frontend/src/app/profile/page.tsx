@@ -14,18 +14,6 @@ import { LoadingSkeleton }   from '@/components/common/LoadingSkeleton';
 import { ProfileWorkspace }   from '@/components/profile/ProfileWorkspace';
 import { useLocale } from '@/i18n/LocaleProvider';
 
-// ── Avatar color (hash-based, deterministic) ──────────────────────────────────
-
-const AVATAR_COLORS = [
-  'bg-primary', 'bg-blue-600', 'bg-violet-600', 'bg-hold', 'bg-rose-600',
-];
-
-function getAvatarBg(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
-}
-
 // ── Prediction history ────────────────────────────────────────────────────────
 //
 // REMOVED: ACCURACY_DATA, MOCK_HISTORY and USER_LEAGUES — 20 invented
@@ -94,8 +82,6 @@ export default function ProfilePage() {
 
   if (!user) return null;
 
-  const avatarBg = getAvatarBg(user.username);
-
   // Prefer the freshly-fetched billing status once it has loaded (it reads
   // the database directly); fall back to the JWT claim so the page shows its
   // best-known answer immediately instead of flashing "Free plan" while the
@@ -146,7 +132,6 @@ export default function ProfilePage() {
   return (
     <ProfileWorkspace
       user={user}
-      avatarBg={avatarBg}
       plan={plan}
       planLabel={planLabel}
       planDetail={planDetail}

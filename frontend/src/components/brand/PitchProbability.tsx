@@ -1,6 +1,5 @@
 import { useId } from 'react';
 import { cn } from '@/lib/utils';
-import { useLocale } from '@/i18n/LocaleProvider';
 
 const W = 88;
 const H = 30;
@@ -19,13 +18,12 @@ const clamp = (n: number) => (Number.isFinite(n) ? Math.min(100, Math.max(0, n))
 
 /**
  * A mini pitch read as a bar: home win fills from the left (pitch), away win from
- * the right (mint), the draw is the space left in the middle. The three figures
- * sit underneath; the highest is the only one in bold.
+ * the right (mint), the draw is the space left in the middle. The three figures sit underneath
+ * without the % sign (three "35 %" do not fit under 88px; the sign stays in the spoken label);
+ * the highest is the only one in bold.
  */
 export function PitchProbability({ home, draw, away, label, className }: PitchProbabilityProps) {
   const clipId = useId();
-  const { locale } = useLocale();
-  const gap = locale === 'fr' ? '\u00A0' : '';
   const h = clamp(home);
   const d = clamp(draw);
   const a = clamp(away);
@@ -37,7 +35,7 @@ export function PitchProbability({ home, draw, away, label, className }: PitchPr
 
   const figure = (value: number, align: string) => (
     <span className={cn('flex-1 tabular-nums', align, value === top ? 'font-bold text-ink' : 'font-medium text-ink-muted')}>
-      {Math.round(value)}{gap}%
+      {Math.round(value)}
     </span>
   );
 

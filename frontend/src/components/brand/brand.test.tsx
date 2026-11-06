@@ -97,7 +97,7 @@ describe('PitchProbability', () => {
   it('puts only the highest figure in bold ink', () => {
     expect(out.match(/font-bold text-ink/g)).toHaveLength(1);
     expect(out.match(/font-medium text-ink-muted/g)).toHaveLength(2);
-    expect(out).toMatch(/font-bold text-ink[^>]*>52%</);
+    expect(out).toMatch(/font-bold text-ink[^>]*>52</);
   });
 
   it('shows every tied maximum in bold', () => {
