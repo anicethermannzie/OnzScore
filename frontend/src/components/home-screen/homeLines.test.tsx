@@ -63,21 +63,39 @@ describe('TrialLine', () => {
 });
 
 describe('BudgetLine', () => {
-  it('stays on the home while a budget is set: a chalk rule, secondary text, a link to the tracking', () => {
+  it('stays on the home while a budget is set, discreet below 80%: secondary text, no link', () => {
     signIn(user());
     setWellbeing(wellbeing({ usedRatio: 0.4 }));
     const out = fr(<BudgetLine />);
     expect(out).toContain('border-t border-chalk');
     expect(out).toContain('text-ink-muted');
     expect(out).toContain('40 %');
-    expect(anchors(out).find((a) => a.includes('href="/profile#wellbeing"'))).toContain('min-h-11');
-    expect(out).toContain('>Voir mon suivi</a>');
+    expect(out).not.toContain('font-bold');
+    expect(anchors(out)).toHaveLength(0);
     expect(out).toContain('role="status"');
   });
-  it('says so when the budget is reached', () => {
+  it('from 80% the percentage is bold ink and the link to the tracking appears', () => {
+    signIn(user());
+    setWellbeing(wellbeing({ usedRatio: 0.85, spentThisMonth: 85 }));
+    const out = fr(<BudgetLine />);
+    expect(out).toContain('<span class="font-bold text-ink">85 %</span>');
+    expect(anchors(out).find((a) => a.includes('href="/profile#wellbeing"'))).toContain('min-h-11');
+    expect(out).toContain('>Voir mon suivi</a>');
+  });
+  it('switches on exactly at 80%', () => {
+    signIn(user());
+    setWellbeing(wellbeing({ usedRatio: 0.79 }));
+    expect(anchors(fr(<BudgetLine />))).toHaveLength(0);
+    setWellbeing(wellbeing({ usedRatio: 0.8 }));
+    expect(anchors(fr(<BudgetLine />))).toHaveLength(1);
+  });
+  it('says so, in bold ink, when the budget is reached', () => {
     signIn(user());
     setWellbeing(wellbeing({ usedRatio: 1.2, spentThisMonth: 120 }));
-    expect(fr(<BudgetLine />)).toContain('atteint');
+    const out = fr(<BudgetLine />);
+    expect(out).toContain('font-bold text-ink');
+    expect(out).toContain('atteint');
+    expect(anchors(out)).toHaveLength(1);
   });
   it('is absent without a budget, for a visitor, and during a pause', () => {
     signIn(user());
@@ -164,6 +182,8 @@ describe('HomeScreen: visitor and member', () => {
   it('shows the budget line under the tabs while loading, for a member with a budget', () => {
     signIn(user());
     setWellbeing(wellbeing());
+    expect(fr(<HomeScreen />)).toContain('role="status"');
+    setWellbeing(wellbeing({ usedRatio: 0.9 }));
     expect(fr(<HomeScreen />)).toContain('Voir mon suivi');
   });
 });
