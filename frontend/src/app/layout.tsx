@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies, headers } from 'next/headers';
-import localFont from 'next/font/local';
 import { Inter } from 'next/font/google';
 import '@/styles/globals.css';
 import { MainLayout } from '@/components/layout/MainLayout';
@@ -19,15 +18,6 @@ const inter = Inter({
   weight: ['400', '500', '600', '700'],
   variable: '--font-inter',
   display: 'swap',
-});
-
-// Every number, price, score, timestamp renders in this. The terminal voice.
-const mono = localFont({
-  src: '../assets/fonts/JetBrainsMono-Variable.woff2',
-  variable: '--font-mono',
-  display:  'swap',
-  weight: '100 800',
-  style: 'normal',
 });
 
 export const metadata: Metadata = {
@@ -65,7 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang={locale}
-      className={`${inter.variable} ${mono.variable}`}
+      className={inter.variable}
       suppressHydrationWarning
     >
       <body>

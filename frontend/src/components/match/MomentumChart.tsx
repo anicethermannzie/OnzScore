@@ -187,7 +187,7 @@ export function MomentumChart({ fixtureId, isLive, currentMinute, homeTeam, away
             <BarChart data={rows} margin={{ top: 16, right: 8, left: 8, bottom: 0 }}>
               <XAxis
                 dataKey="minute"
-                tick={{ fontSize: 9, fill: AXIS, fontFamily: 'var(--font-mono)' }}
+                tick={{ fontSize: 9, fill: AXIS, fontFamily: 'var(--font-ui)' }}
                 axisLine={{ stroke: GRID }}
                 tickLine={false}
                 interval="preserveStartEnd"

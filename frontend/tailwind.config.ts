@@ -93,11 +93,13 @@ const config: Config = {
       // Weights stop at 700: the heavier utilities are pinned to it.
       fontWeight: { extrabold: '700', black: '700' },
       fontFamily: {
-        // System UI font first (SF on Apple), Inter as the Android/desktop fallback;
-        // JetBrains Mono stays for tabular figures.
+        // System UI font first (SF on Apple), Inter as the Android/desktop fallback.
+        // There is no monospace face in the interface: `font-mono` is kept so existing
+        // markup still compiles, but it resolves to the sans stack (figures stay aligned
+        // through font-variant-numeric: tabular-nums, see globals.css).
         sans:    ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', 'var(--font-inter)', 'system-ui', 'sans-serif'],
         display: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', 'var(--font-inter)', 'system-ui', 'sans-serif'],
-        mono:    ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        mono:    ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', 'var(--font-inter)', 'system-ui', 'sans-serif'],
       },
       letterSpacing: {
         label: '0.18em',   // uppercase micro-labels

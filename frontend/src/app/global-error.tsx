@@ -33,7 +33,7 @@ export default function GlobalError({
           justifyContent: 'center',
           background: '#0a0a0b',
           color: '#e8e8ea',
-          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+          fontFamily: 'system-ui, sans-serif',
           padding: '24px',
         }}
       >

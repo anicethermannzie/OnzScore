@@ -62,10 +62,11 @@ so remapping them restyles the whole app at once. Choices worth knowing:
 - Body (`font-sans`): `-apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), system-ui, sans-serif`
 - Titles (`font-display`): same, with `"SF Pro Display"`.
 - Inter (`next/font/google`, weights 400/500/600/700, latin) is only the Android/desktop fallback.
-- Tabular figures keep JetBrains Mono (`font-mono`, `.num`): scores and probabilities must align.
+- **No monospace face in the interface.** Figures use the same stack with `font-variant-numeric: tabular-nums`
+  (scores and probabilities still align). `font-mono` and `.num` remain as class names but only add that behaviour.
 - **Weights stop at 700.** `font-extrabold` and `font-black` are pinned to 700. `-webkit-font-smoothing: antialiased`.
-- Space Grotesk is removed (its font files are deleted). The OG share image route ships its own fonts in
-  `public/fonts/og`, which is separate.
+- Space Grotesk and JetBrains Mono are removed (font files deleted). The OG share image route ships its own
+  fonts in `public/fonts/og`: that is an image, not the interface.
 
 ## Shape and depth
 

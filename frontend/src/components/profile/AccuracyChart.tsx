@@ -45,13 +45,13 @@ export function AccuracyChart({ data, className }: AccuracyChartProps) {
 
           <XAxis
             dataKey="period"
-            tick={{ fontSize: 10, fill: AXIS, fontFamily: 'var(--font-mono)' }}
+            tick={{ fontSize: 10, fill: AXIS, fontFamily: 'var(--font-ui)' }}
             axisLine={{ stroke: GRID }}
             tickLine={false}
           />
           <YAxis
             domain={[0, 100]}
-            tick={{ fontSize: 10, fill: AXIS, fontFamily: 'var(--font-mono)' }}
+            tick={{ fontSize: 10, fill: AXIS, fontFamily: 'var(--font-ui)' }}
             axisLine={false}
             tickLine={false}
             tickFormatter={(v) => `${v}%`}

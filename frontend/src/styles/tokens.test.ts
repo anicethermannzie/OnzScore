@@ -82,6 +82,13 @@ describe('typography', () => {
     expect(fam.sans).toEqual(['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', 'var(--font-inter)', 'system-ui', 'sans-serif']);
     expect(fam.display).toEqual(['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', 'var(--font-inter)', 'system-ui', 'sans-serif']);
   });
+  it('has no monospace face: font-mono resolves to the sans stack, figures use tabular-nums', () => {
+    expect(extend.fontFamily.mono).toEqual(extend.fontFamily.sans);
+    const layout = readFileSync(fileURLToPath(new URL('../app/layout.tsx', import.meta.url)), 'utf8');
+    expect(layout).not.toMatch(/JetBrains|--font-mono/);
+    expect(css).not.toMatch(/monospace|--font-mono/);
+    expect(css).toMatch(/\.font-mono[\s\S]*?font-variant-numeric:\s*tabular-nums/);
+  });
   it('caps weights at 700', () => {
     expect(extend.fontWeight).toEqual({ extrabold: '700', black: '700' });
   });
