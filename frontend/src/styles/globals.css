@@ -3,49 +3,69 @@
 @tailwind utilities;
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   OnzScore — "Terminal" design system
+   OnzScore — brand foundations (light only; see DESIGN.md)
 
-   The interface reads as a live market desk: a dark cool-neutral field, crisp
-   hairline grid, monospace numerals with tabular alignment, and colour used
-   only where it carries data meaning (up / down / hold). Boldness is spent in
-   one place — the market readout. Everything else stays quiet.
+   White field, deep-green ink, mint accent. Gold is reserved for VIP.
+   shadcn semantic tokens are kept (so every existing screen resolves to the new
+   palette) and mapped onto the brand colours; the raw brand colours are also
+   exposed as hex variables for inline styles and SVG.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 @layer base {
   :root {
-    /* ── Field & panels (cool near-black, never pure black) ─────────────── */
-    --background:      210 16% 5%;    /* #0A0C0F  app field                 */
-    --panel:           213 16% 8%;    /* #0F1318  data panels               */
-    --panel-raised:    213 15% 11%;   /* #161B21  menus, popovers, raised   */
-    --card:            213 16% 8%;
-    --card-foreground: 210 12% 92%;
-    --popover:         213 15% 11%;
-    --popover-foreground: 210 12% 92%;
+    color-scheme: light;
 
-    /* ── Text ─────────────────────────────────────────────────────────── */
-    --foreground:       210 12% 92%;  /* #E8EBEE  primary                   */
-    --muted:            213 14% 13%;  /* fills, chips                       */
-    --muted-foreground: 213 8% 58%;   /* #8A929B  secondary text           */
+    /* Same stack as Tailwind font-sans, for places that need a plain CSS string (charts). */
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), system-ui, sans-serif;
 
-    --secondary:            213 14% 13%;
-    --secondary-foreground: 210 12% 92%;
-    --accent:               213 14% 15%;
-    --accent-foreground:    210 12% 96%;
+    /* ── Brand palette (hex; mirrored in tailwind.config.ts) ───────────── */
+    --ink:        #10231C;   /* primary text                                  */
+    --muted-text: #54645E;   /* secondary text, 6.25:1 on white               */
+    --chalk:      #E3ECE7;   /* separators                                    */
+    --pitch:      #0A4F3A;   /* deep green: pitches, key figures              */
+    --pitch-2:    #0C5A43;   /* mowing stripes                                */
+    --mint:       #12C892;   /* accent, active tab, away win (fills, not text)*/
+    --gold:       #C99A2E;   /* VIP only: fills and borders                   */
+    --gold-text:  #85601C;   /* VIP only: text                                */
+    --gold-bg:    #FBF4E2;   /* VIP only: tint                                */
+    --loss:       #E4A29C;   /* defeat in the form strip                      */
+    --draw:       #EEF4F1;   /* draw space, quiet fills                       */
 
-    /* ── Hairline grid — deliberately visible ──────────────────────────── */
-    --border: 212 14% 18%;            /* #262D35                            */
-    --input:  212 14% 18%;
+    --shadow-hero: 0 22px 44px -28px rgba(10,79,58,.6);
+    --shadow-gold: 0 20px 40px -26px rgba(133,96,28,.7);
 
-    /* ── Signal / brand — one hue, spent sparingly ────────────────────── */
-    --primary:            162 84% 43%;   /* #12C892  teal-green            */
-    --primary-foreground: 165 60% 6%;    /* near-black on green            */
-    --ring:               162 84% 43%;
+    /* ── shadcn semantic tokens (HSL channels) mapped on the palette ───── */
+    --background:      0 0% 100%;      /* #FFFFFF  app field                 */
+    --panel:           0 0% 100%;
+    --panel-raised:    140 20% 97%;    /* #F6F9F7  menus, popovers           */
+    --card:            0 0% 100%;
+    --card-foreground: 158 37% 10%;
+    --popover:         0 0% 100%;
+    --popover-foreground: 158 37% 10%;
 
-    --up:   162 84% 43%;   /* positive · home · value       (== primary)   */
-    --down: 0   100% 68%;  /* #FF5A5A  negative · away · no-value          */
-    --hold: 40  85% 55%;   /* #E5A93B  neutral · draw · hold               */
+    --foreground:       158 37% 10%;   /* ink                                */
+    --muted:            150 21% 95%;   /* #EEF4F1  fills, chips              */
+    --muted-foreground: 158 9% 36%;    /* muted-text                         */
 
-    --destructive:            0 100% 68%;
+    --secondary:            150 21% 95%;
+    --secondary-foreground: 158 37% 10%;
+    --accent:               150 21% 95%;
+    --accent-foreground:    158 37% 10%;
+
+    --border: 147 19% 91%;             /* chalk                              */
+    --input:  147 19% 91%;
+
+    /* Primary is pitch, not mint: mint on white is 2.2:1, pitch is 9.6:1, so
+       links and buttons stay readable. Mint is used as a fill (ink on mint is 7.6:1). */
+    --primary:            162 78% 17%;
+    --primary-foreground: 0 0% 100%;
+    --ring:               162 78% 17%;
+
+    --up:   162 78% 17%;   /* positive · home · value  (pitch)               */
+    --down: 3 71% 41%;     /* #B3261E negative · no-value, 6.5:1 on white     */
+    --hold: 158 9% 36%;    /* neutral · draw (never gold: gold means VIP)    */
+
+    --destructive:            3 71% 41%;
     --destructive-foreground: 0 0% 100%;
 
     --radius: 4px;
@@ -62,16 +82,15 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: "ss01" 1, "cv05" 1;
   }
 
-  /* Numerals: monospace + tabular everywhere by default when .num is used */
+  /* Figures: system/Inter with tabular numerals so columns of numbers line up.
+     Only one font family in the UI: `font-mono` just adds the tabular behaviour. */
   .num,
-  [data-num] {
-    font-family: var(--font-mono), ui-monospace, monospace;
+  [data-num],
+  .font-mono {
     font-variant-numeric: tabular-nums;
-    font-feature-settings: "tnum" 1, "zero" 1;
-    letter-spacing: -0.01em;
+    font-feature-settings: "tnum" 1;
   }
 
   /* ── Scrollbars — thin, quiet ─────────────────────────────────────── */
