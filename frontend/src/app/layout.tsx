@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies, headers } from 'next/headers';
 import localFont from 'next/font/local';
+import { Inter } from 'next/font/google';
 import '@/styles/globals.css';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { NavigationTracker } from '@/lib/navigation';
@@ -11,13 +12,13 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { LocaleProvider } from '@/i18n/LocaleProvider';
 import { LOCALE_COOKIE, resolveLocale } from '@/i18n/config';
 
-// Display + UI face — technical, geometric, not a default.
-const display = localFont({
-  src: '../assets/fonts/SpaceGrotesk-Variable.woff2',
-  variable: '--font-display',
-  display:  'swap',
-  weight: '100 900',
-  style: 'normal',
+// Fallback face for Android and desktop. The font stacks (tailwind.config.ts) put the
+// system UI font first (SF on Apple); Inter only renders where that is missing.
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-inter',
+  display: 'swap',
 });
 
 // Every number, price, score, timestamp renders in this. The terminal voice.
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
     shortcut: '/brand/favicon.png?v=3',
     apple: '/icons/apple-touch-icon.png?v=3',
   },
-  appleWebApp: { capable: true, title: 'OnzScore', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: 'OnzScore', statusBarStyle: 'default' },
   openGraph: {
     title:       'OnzScore - AI-powered football predictions',
     description: 'AI-powered football predictions: match probabilities, model-implied price, and statistical analysis.',
@@ -54,7 +55,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0A0C0F',
+  themeColor: '#FFFFFF',
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -64,7 +65,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang={locale}
-      className={`${display.variable} ${mono.variable}`}
+      className={`${inter.variable} ${mono.variable}`}
       suppressHydrationWarning
     >
       <body>

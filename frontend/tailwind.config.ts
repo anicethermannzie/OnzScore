@@ -59,7 +59,20 @@ const config: Config = {
         // ── Reward / VIP gold ──────────────────────────────────────────────
         // Rule: green = analysis, gold = what pays or is earned (VIP, upgrade
         // buttons, locks, referral rewards). Never use gold for model data.
-        vip: { DEFAULT: '#f5b942', foreground: '#1a1203' },
+        vip: { DEFAULT: '#C99A2E', foreground: '#271A04' },
+        // ── OnzScore brand palette (see DESIGN.md) ─────────────────────────
+        // `muted` is taken by shadcn (fills, with muted-foreground as secondary
+        // text), so the brand secondary text colour is `ink-muted`
+        // (== --muted-foreground). Values are mirrored in globals.css and
+        // checked by src/styles/tokens.test.ts.
+        ink:       { DEFAULT: '#10231C', muted: '#54645E' },
+        chalk:     '#E3ECE7',
+        pitch:     { DEFAULT: '#0A4F3A', 2: '#0C5A43' },
+        mint:      '#12C892',
+        // Gold is VIP only. `gold` is for fills and borders (2.6:1 on white,
+        // never for text); text uses `gold-text`, tint uses `gold-bg`.
+        gold:      { DEFAULT: '#C99A2E', text: '#85601C', bg: '#FBF4E2' },
+        loss:      '#E4A29C',
         panel: {
           DEFAULT: 'hsl(var(--panel))',
           raised:  'hsl(var(--panel-raised))',
@@ -69,11 +82,21 @@ const config: Config = {
         lg: 'var(--radius)',                       // 4px — data panels
         md: 'calc(var(--radius) - 1px)',           // 3px
         sm: 'calc(var(--radius) - 2px)',           // 2px — chips, ticks
+        hero:  '24px',                             // hero blocks, pitch
+        block: '20px',                             // content blocks
+        btn:   '14px',                             // buttons
       },
+      boxShadow: {
+        hero: '0 22px 44px -28px rgba(10,79,58,.6)',
+        gold: '0 20px 40px -26px rgba(133,96,28,.7)',
+      },
+      // Weights stop at 700: the heavier utilities are pinned to it.
+      fontWeight: { extrabold: '700', black: '700' },
       fontFamily: {
-        // Space Grotesk for everything structural; JetBrains Mono for data.
-        sans:    ['var(--font-display)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        display: ['var(--font-display)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        // System UI font first (SF on Apple), Inter as the Android/desktop fallback;
+        // JetBrains Mono stays for tabular figures.
+        sans:    ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', 'var(--font-inter)', 'system-ui', 'sans-serif'],
+        display: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', 'var(--font-inter)', 'system-ui', 'sans-serif'],
         mono:    ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       letterSpacing: {
