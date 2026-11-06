@@ -18,6 +18,8 @@ export interface ApiLeague {
   name: string;
   logo: string;
   country: string;
+  /** Country flag (API-Football league.flag); absent for world-wide competitions. */
+  flag?: string | null;
   season: number;
   round?: string;
 }

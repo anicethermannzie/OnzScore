@@ -12,12 +12,14 @@ export interface BallIconProps {
   fill?: string;
   /** Centre pentagon. */
   patch?: string;
+  /** Outline and seams (ink by default; `currentColor` lets a parent recolour the whole ball). */
+  stroke?: string;
   className?: string;
   /** Set to describe the ball when it carries meaning on its own; omitted = decorative. */
   label?: string;
 }
 
-export function BallIcon({ size = 32, fill = '#FFFFFF', patch = 'var(--ink)', className, label }: BallIconProps) {
+export function BallIcon({ size = 32, fill = '#FFFFFF', patch = 'var(--ink)', stroke = 'var(--ink)', className, label }: BallIconProps) {
   return (
     <svg
       viewBox="0 0 32 32"
@@ -29,9 +31,9 @@ export function BallIcon({ size = 32, fill = '#FFFFFF', patch = 'var(--ink)', cl
       aria-hidden={label ? undefined : true}
       focusable="false"
     >
-      <circle cx="16" cy="16" r="14.6" fill={fill} stroke="var(--ink)" strokeWidth="1.8" />
-      <path d={PATCH} fill={patch} stroke="var(--ink)" strokeWidth="1.8" strokeLinejoin="round" />
-      <path d={SEAMS} fill="none" stroke="var(--ink)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="16" cy="16" r="14.6" fill={fill} stroke={stroke} strokeWidth="1.8" />
+      <path d={PATCH} fill={patch} stroke={stroke} strokeWidth="1.8" strokeLinejoin="round" />
+      <path d={SEAMS} fill="none" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

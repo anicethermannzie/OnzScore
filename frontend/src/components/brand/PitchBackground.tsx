@@ -45,7 +45,7 @@ export function PitchBackground({ children, className }: PitchBackgroundProps) {
         <circle cx="170" cy="262.5" r="45.75" vectorEffect="non-scaling-stroke" />
         <circle cx="170" cy="262.5" r="1.8" fill="#FFFFFF" fillOpacity={0.38} stroke="none" />
       </svg>
-      <div className="relative">{children}</div>
+      <div className="relative h-full">{children}</div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 ﻿'use client';
 
+import { usePathname } from 'next/navigation';
 import { useHydrated } from '@/hooks/useHydrated';
 import { Navbar } from './Navbar';
 import { Sidebar } from './Sidebar';
@@ -19,13 +20,16 @@ export function MainLayout({ children }: MainLayoutProps) {
   const mounted = useHydrated();
 
   const showAppShell = mounted && isAuthenticated;
+  // The signed-in home draws its own header and bottom bar (components/home-screen).
+  const pathname = usePathname();
+  const ownChrome = showAppShell && pathname === '/';
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      <Navbar />
-      {showAppShell && <SwipeNavigator />}
+      {!ownChrome && <Navbar />}
+      {showAppShell && !ownChrome && <SwipeNavigator />}
       <div className="flex flex-1 overflow-hidden">
-        {showAppShell && <Sidebar />}
+        {showAppShell && !ownChrome && <Sidebar />}
         <main className="flex-1 overflow-y-auto relative pb-28 md:pb-20">
           {/*
             Page content is boundaried separately from the shell so a crash in a
@@ -35,14 +39,15 @@ export function MainLayout({ children }: MainLayoutProps) {
             rendered outside the route tree, such as the bet slip below.
           */}
           <ErrorBoundary>{children}</ErrorBoundary>
-          {showAppShell && (
+          {showAppShell && !ownChrome && (
             <ErrorBoundary fallback={null}>
               <BetSlip />
             </ErrorBoundary>
           )}
         </main>
       </div>
-      <Footer />
+      {/* The home has its own legal line (HomeLegal) and leaves room for its fixed bottom bar. */}
+      {ownChrome ? <div className="h-[calc(3.5rem+env(safe-area-inset-bottom))]" aria-hidden="true" /> : <Footer />}
       <ToastHost />
     </div>
   );

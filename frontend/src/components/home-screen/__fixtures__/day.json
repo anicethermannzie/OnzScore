@@ -1,0 +1,389 @@
+{
+  "fixtures": [
+    {
+      "fixture": {
+        "id": 1001,
+        "date": "{{DATE}}T20:45:00",
+        "status": {
+          "short": "NS",
+          "long": "NS",
+          "elapsed": null
+        }
+      },
+      "league": {
+        "id": 39,
+        "name": "Premier League",
+        "logo": "https://media.api-sports.io/football/leagues/39.png",
+        "country": "England",
+        "flag": "https://media.api-sports.io/flags/gb-eng.svg",
+        "season": 2026
+      },
+      "teams": {
+        "home": {
+          "id": 50,
+          "name": "Manchester City",
+          "logo": "https://media.api-sports.io/football/teams/50.png"
+        },
+        "away": {
+          "id": 42,
+          "name": "Arsenal",
+          "logo": "https://media.api-sports.io/football/teams/42.png"
+        }
+      },
+      "goals": {
+        "home": null,
+        "away": null
+      },
+      "competition_type": "club"
+    },
+    {
+      "fixture": {
+        "id": 1002,
+        "date": "{{DATE}}T18:30:00",
+        "status": {
+          "short": "NS",
+          "long": "NS",
+          "elapsed": null
+        }
+      },
+      "league": {
+        "id": 39,
+        "name": "Premier League",
+        "logo": "https://media.api-sports.io/football/leagues/39.png",
+        "country": "England",
+        "flag": "https://media.api-sports.io/flags/gb-eng.svg",
+        "season": 2026
+      },
+      "teams": {
+        "home": {
+          "id": 40,
+          "name": "Liverpool",
+          "logo": "https://media.api-sports.io/football/teams/40.png"
+        },
+        "away": {
+          "id": 47,
+          "name": "Tottenham",
+          "logo": "https://media.api-sports.io/football/teams/47.png"
+        }
+      },
+      "goals": {
+        "home": null,
+        "away": null
+      },
+      "competition_type": "club"
+    },
+    {
+      "fixture": {
+        "id": 1003,
+        "date": "{{DATE}}T15:00:00",
+        "status": {
+          "short": "2H",
+          "long": "2H",
+          "elapsed": 63
+        }
+      },
+      "league": {
+        "id": 39,
+        "name": "Premier League",
+        "logo": "https://media.api-sports.io/football/leagues/39.png",
+        "country": "England",
+        "flag": "https://media.api-sports.io/flags/gb-eng.svg",
+        "season": 2026
+      },
+      "teams": {
+        "home": {
+          "id": 34,
+          "name": "Newcastle",
+          "logo": "https://media.api-sports.io/football/teams/34.png"
+        },
+        "away": {
+          "id": 45,
+          "name": "Everton",
+          "logo": "https://media.api-sports.io/football/teams/45.png"
+        }
+      },
+      "goals": {
+        "home": 1,
+        "away": 0
+      },
+      "competition_type": "club"
+    },
+    {
+      "fixture": {
+        "id": 1004,
+        "date": "{{DATE}}T21:00:00",
+        "status": {
+          "short": "NS",
+          "long": "NS",
+          "elapsed": null
+        }
+      },
+      "league": {
+        "id": 140,
+        "name": "La Liga",
+        "logo": "https://media.api-sports.io/football/leagues/140.png",
+        "country": "Spain",
+        "flag": "https://media.api-sports.io/flags/es.svg",
+        "season": 2026
+      },
+      "teams": {
+        "home": {
+          "id": 541,
+          "name": "Real Madrid",
+          "logo": "https://media.api-sports.io/football/teams/541.png"
+        },
+        "away": {
+          "id": 530,
+          "name": "Atletico Madrid",
+          "logo": "https://media.api-sports.io/football/teams/530.png"
+        }
+      },
+      "goals": {
+        "home": null,
+        "away": null
+      },
+      "competition_type": "club"
+    },
+    {
+      "fixture": {
+        "id": 1005,
+        "date": "{{DATE}}T19:00:00",
+        "status": {
+          "short": "NS",
+          "long": "NS",
+          "elapsed": null
+        }
+      },
+      "league": {
+        "id": 140,
+        "name": "La Liga",
+        "logo": "https://media.api-sports.io/football/leagues/140.png",
+        "country": "Spain",
+        "flag": "https://media.api-sports.io/flags/es.svg",
+        "season": 2026
+      },
+      "teams": {
+        "home": {
+          "id": 547,
+          "name": "Girona",
+          "logo": "https://media.api-sports.io/football/teams/547.png"
+        },
+        "away": {
+          "id": 536,
+          "name": "Sevilla",
+          "logo": "https://media.api-sports.io/football/teams/536.png"
+        }
+      },
+      "goals": {
+        "home": null,
+        "away": null
+      },
+      "competition_type": "club"
+    },
+    {
+      "fixture": {
+        "id": 1006,
+        "date": "{{DATE}}T21:00:00",
+        "status": {
+          "short": "NS",
+          "long": "NS",
+          "elapsed": null
+        }
+      },
+      "league": {
+        "id": 61,
+        "name": "Ligue 1",
+        "logo": "https://media.api-sports.io/football/leagues/61.png",
+        "country": "France",
+        "flag": "https://media.api-sports.io/flags/fr.svg",
+        "season": 2026
+      },
+      "teams": {
+        "home": {
+          "id": 85,
+          "name": "Paris Saint Germain",
+          "logo": "https://media.api-sports.io/football/teams/85.png"
+        },
+        "away": {
+          "id": 81,
+          "name": "Marseille",
+          "logo": "https://media.api-sports.io/football/teams/81.png"
+        }
+      },
+      "goals": {
+        "home": null,
+        "away": null
+      },
+      "competition_type": "club"
+    },
+    {
+      "fixture": {
+        "id": 1007,
+        "date": "{{DATE}}T20:00:00",
+        "status": {
+          "short": "NS",
+          "long": "NS",
+          "elapsed": null
+        }
+      },
+      "league": {
+        "id": 88,
+        "name": "Eredivisie",
+        "logo": "https://media.api-sports.io/football/leagues/88.png",
+        "country": "Netherlands",
+        "flag": "https://media.api-sports.io/flags/nl.svg",
+        "season": 2026
+      },
+      "teams": {
+        "home": {
+          "id": 194,
+          "name": "Ajax",
+          "logo": "https://media.api-sports.io/football/teams/194.png"
+        },
+        "away": {
+          "id": 197,
+          "name": "PSV Eindhoven",
+          "logo": "https://media.api-sports.io/football/teams/197.png"
+        }
+      },
+      "goals": {
+        "home": null,
+        "away": null
+      },
+      "competition_type": "club"
+    }
+  ],
+  "predictions": [
+    {
+      "fixture_id": 1001,
+      "home_team": "Manchester City",
+      "away_team": "Arsenal",
+      "home_team_id": 50,
+      "away_team_id": 42,
+      "league_id": 39,
+      "season": 2026,
+      "home_win": 0.52,
+      "draw": 0.24,
+      "away_win": 0.24,
+      "prediction": "HOME_WIN",
+      "confidence": "high",
+      "cached": true,
+      "generated_at": "{{DATE}}T06:00:00"
+    },
+    {
+      "fixture_id": 1002,
+      "home_team": "Liverpool",
+      "away_team": "Tottenham",
+      "home_team_id": 40,
+      "away_team_id": 47,
+      "league_id": 39,
+      "season": 2026,
+      "home_win": 0.61,
+      "draw": 0.22,
+      "away_win": 0.17,
+      "prediction": "HOME_WIN",
+      "confidence": "high",
+      "cached": true,
+      "generated_at": "{{DATE}}T06:00:00"
+    },
+    {
+      "fixture_id": 1003,
+      "home_team": "Newcastle",
+      "away_team": "Everton",
+      "home_team_id": 34,
+      "away_team_id": 45,
+      "league_id": 39,
+      "season": 2026,
+      "home_win": 0.48,
+      "draw": 0.28,
+      "away_win": 0.24,
+      "prediction": "HOME_WIN",
+      "confidence": "medium",
+      "cached": true,
+      "generated_at": "{{DATE}}T06:00:00"
+    },
+    {
+      "fixture_id": 1004,
+      "home_team": "Real Madrid",
+      "away_team": "Atletico Madrid",
+      "home_team_id": 541,
+      "away_team_id": 530,
+      "league_id": 140,
+      "season": 2026,
+      "home_win": 0.44,
+      "draw": 0.29,
+      "away_win": 0.27,
+      "prediction": "HOME_WIN",
+      "confidence": "medium",
+      "cached": true,
+      "generated_at": "{{DATE}}T06:00:00"
+    },
+    {
+      "fixture_id": 1006,
+      "home_team": "Paris Saint Germain",
+      "away_team": "Marseille",
+      "home_team_id": 85,
+      "away_team_id": 81,
+      "league_id": 61,
+      "season": 2026,
+      "home_win": 0.58,
+      "draw": 0.23,
+      "away_win": 0.19,
+      "prediction": "HOME_WIN",
+      "confidence": "high",
+      "cached": true,
+      "generated_at": "{{DATE}}T06:00:00"
+    },
+    {
+      "fixture_id": 1007,
+      "home_team": "Ajax",
+      "away_team": "PSV Eindhoven",
+      "home_team_id": 194,
+      "away_team_id": 197,
+      "league_id": 88,
+      "season": 2026,
+      "home_win": 0.38,
+      "draw": 0.27,
+      "away_win": 0.35,
+      "prediction": "HOME_WIN",
+      "confidence": "medium",
+      "cached": true,
+      "generated_at": "{{DATE}}T06:00:00"
+    }
+  ],
+  "freePick": {
+    "pick": {
+      "date": "{{DATE}}",
+      "fixture_id": 1001,
+      "home_team": "Manchester City",
+      "away_team": "Arsenal",
+      "league_name": "Premier League",
+      "kickoff": "{{DATE}}T20:45:00",
+      "chosen_at": "{{DATE}}T06:00:00"
+    },
+    "prediction": {
+      "fixture_id": 1001,
+      "home_team": "Manchester City",
+      "away_team": "Arsenal",
+      "home_team_id": 50,
+      "away_team_id": 42,
+      "league_id": 39,
+      "season": 2026,
+      "home_win": 0.52,
+      "draw": 0.24,
+      "away_win": 0.24,
+      "prediction": "HOME_WIN",
+      "confidence": "high",
+      "cached": true,
+      "generated_at": "{{DATE}}T06:00:00"
+    },
+    "history": []
+  },
+  "user": {
+    "id": 7,
+    "username": "demo",
+    "email": "demo@example.test",
+    "role": "user",
+    "plan": "free"
+  }
+}
