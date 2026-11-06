@@ -3,11 +3,10 @@
 import { useHydrated } from '@/hooks/useHydrated';
 import { useAuth } from '@/hooks/useAuth';
 import { WordmarkText } from '@/components/common/Wordmark';
-import { LandingPage } from '@/components/landing/LandingPage';
-import { Dashboard } from '@/components/home/Dashboard';
+import { HomeScreen } from '@/components/home-screen/HomeScreen';
 
 export default function HomePage() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isLoading } = useAuth();
   const mounted = useHydrated();
 
 
@@ -24,11 +23,7 @@ export default function HomePage() {
     );
   }
 
-  if (isAuthenticated) {
-    return <Dashboard />;
-  }
-
-  return <LandingPage />;
+  return <HomeScreen />;
 }
 
 

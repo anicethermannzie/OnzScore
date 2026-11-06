@@ -25,7 +25,7 @@ export function readOnboarding(): OnboardingAnswers | null {
 /** Where each answer leads: the page that does what the user said they want. */
 export function destinationFor(goal: Goal, leagues: readonly number[] = []): string {
   switch (goal) {
-    case 'free_pick': return '/#free-pick';
+    case 'free_pick': return '/';
     // One league chosen: open it directly. Several: the matches page already shows
     // favourite leagues first.
     case 'analyse': return leagues.length === 1 ? `/matches?league=${leagues[0]}` : '/matches';
