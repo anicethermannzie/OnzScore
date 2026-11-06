@@ -21,9 +21,16 @@ FROM python:3.11.17-slim-trixie AS production
 
 LABEL maintainer="Matchwise Team"
 
-# curl for health checks (not present in python:3.11.17-slim-trixie by default)
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
-  && rm -rf /var/lib/apt/lists/*
+# curl for health checks (not present in python:3.11.17-slim-trixie by default).
+# `apt-get upgrade` pulls the Debian security fixes published after the base image was
+# built (the image shipped apt 3.0.3, CVE-2026-109518, fixed in 3.0.4). APT_REFRESH is a
+# cache-buster: bump it to force this layer to rebuild when the base image has not changed,
+# otherwise the build cache can keep serving the old, vulnerable packages.
+ARG APT_REFRESH=0
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+  && apt-get install -y --no-install-recommends curl \
+  && rm -rf /var/lib/apt/lists/* \
+  && : "apt-refresh=${APT_REFRESH}"
 
 RUN pip install --no-cache-dir --upgrade setuptools==84.2.1
 
