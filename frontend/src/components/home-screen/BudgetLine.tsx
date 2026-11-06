@@ -33,13 +33,14 @@ export function BudgetLine() {
   } else {
     // Translate with a marker so the percentage (and its % sign) can be emphasised in any language.
     const [before, after = ''] = t('You have used {pct}% of your budget for this month.', { pct: MARK }).split(MARK);
-    const sign = after.match(/^\s*%/)?.[0] ?? '';
+    const sign = (after.match(/^\s*%/)?.[0] ?? '').replace(/\s+/, '\u00A0');
+    const rest = after.replace(/^\s*%/, '');
     const pct = `${Math.round(ratio * 100)}${sign}`;
     message = (
       <>
         {before}
         {alert ? <span className={strong}>{pct}</span> : pct}
-        {after.slice(sign.length)}
+        {rest}
       </>
     );
   }

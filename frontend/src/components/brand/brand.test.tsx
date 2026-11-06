@@ -81,7 +81,7 @@ describe('PitchProbability', () => {
 
   it('describes the three outcomes for assistive tech', () => {
     expect(out).toContain('role="img"');
-    expect(out).toContain('aria-label="Victoire domicile 52 %, nul 24 %, victoire extérieur 24 %"');
+    expect(out).toContain('aria-label="Victoire domicile 52\u00A0%, nul 24\u00A0%, victoire extérieur 24\u00A0%"');
   });
 
   it('fills home from the left and away from the right, in an 88 x 30 pitch', () => {
@@ -108,7 +108,7 @@ describe('PitchProbability', () => {
   it('clamps out-of-range and non-finite values', () => {
     const odd = html(<PitchProbability home={150} draw={Number.NaN} away={-5} />);
     expect(odd).toContain('width="88"');
-    expect(odd).toContain('Victoire domicile 100 %, nul 0 %, victoire extérieur 0 %');
+    expect(odd).toContain('Victoire domicile 100\u00A0%, nul 0\u00A0%, victoire extérieur 0\u00A0%');
   });
 
   it('keeps a unique clip id per instance', () => {

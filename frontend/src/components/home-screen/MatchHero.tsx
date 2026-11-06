@@ -3,18 +3,20 @@
 import Link from 'next/link';
 import { format } from 'date-fns';
 import { PitchBackground, TeamCrest } from '@/components/brand';
+import { countryName } from '@/lib/countryName';
 import { formatTime } from '@/lib/utils';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { kickoffCaption, percentagesOf, type HeroPick } from './homeModel';
 
-function Figure({ value, top }: { value: number; top: boolean }) {
+// French sets a non-breaking space before %, so a figure never wraps away from its sign.
+function Figure({ value, top, gap }: { value: number; top: boolean; gap: string }) {
   return top ? (
     <span className="font-bold leading-none tabular-nums text-pitch">
       <span className="text-[34px]">{value}</span>
-      <span className="text-[18px]">%</span>
+      <span className="text-[18px]">{gap}%</span>
     </span>
   ) : (
-    <span className="text-[20px] font-medium leading-none tabular-nums text-ink-muted">{value}%</span>
+    <span className="text-[20px] font-medium leading-none tabular-nums text-ink-muted">{value}{gap}%</span>
   );
 }
 
@@ -24,7 +26,7 @@ function Figure({ value, top }: { value: number; top: boolean }) {
  * `analysis` is only shown when the data carries a sentence; nothing is invented.
  */
 export function MatchHero({ hero, href, analysis }: { hero: HeroPick; href: string; analysis?: string | null }) {
-  const { t, dateLocale } = useLocale();
+  const { t, dateLocale, locale, intlLocale } = useLocale();
   const { fixture, prediction } = hero;
   const { home, away } = fixture.teams;
   const caption = kickoffCaption(fixture);
@@ -35,6 +37,8 @@ export function MatchHero({ hero, href, analysis }: { hero: HeroPick; href: stri
           : caption.kind === 'today' ? t('today')
             : format(caption.date, 'EEE d MMM', { locale: dateLocale });
   const p = prediction ? percentagesOf(prediction) : null;
+  const gap = locale === 'fr' ? '\u00A0' : '';
+  const country = fixture.league.country ? countryName(fixture.league.country, fixture.league.flag, intlLocale, t) : '';
   const topValue = p ? Math.max(p.home, p.draw, p.away) : 0;
 
   return (
@@ -59,15 +63,16 @@ export function MatchHero({ hero, href, analysis }: { hero: HeroPick; href: stri
           <span className="min-w-0 truncate text-[18px] font-bold text-ink">{home.name}</span>
           <span className="min-w-0 truncate text-right text-[18px] font-bold text-ink">{away.name}</span>
         </div>
-        <p className="mt-0.5 truncate text-[13.5px] text-ink-muted">
-          {t(fixture.league.name)}{fixture.league.country ? ` · ${fixture.league.country}` : ''}
+        <p className="mt-0.5 flex gap-2 text-[13.5px]">
+          <span className="min-w-0 truncate text-ink">{t(fixture.league.name)}</span>
+          {country && <span className="shrink-0 text-ink-muted">{country}</span>}
         </p>
 
         {p && (
           <div className="mt-4 grid grid-cols-3 text-center">
             {([['home', home.name, p.home], ['draw', t('Draw'), p.draw], ['away', away.name, p.away]] as const).map(([key, label, value]) => (
               <div key={key} className="flex min-w-0 flex-col items-center gap-1.5 px-1">
-                <Figure value={value} top={value === topValue} />
+                <Figure value={value} top={value === topValue} gap={gap} />
                 <span className="max-w-full truncate text-[13px] text-ink-muted">{label}</span>
               </div>
             ))}

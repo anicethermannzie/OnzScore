@@ -69,7 +69,7 @@ describe('BudgetLine', () => {
     const out = fr(<BudgetLine />);
     expect(out).toContain('border-t border-chalk');
     expect(out).toContain('text-ink-muted');
-    expect(out).toContain('40 %');
+    expect(out).toContain('40\u00A0%');
     expect(out).not.toContain('font-bold');
     expect(anchors(out)).toHaveLength(0);
     expect(out).toContain('role="status"');
@@ -78,7 +78,7 @@ describe('BudgetLine', () => {
     signIn(user());
     setWellbeing(wellbeing({ usedRatio: 0.85, spentThisMonth: 85 }));
     const out = fr(<BudgetLine />);
-    expect(out).toContain('<span class="font-bold text-ink">85 %</span>');
+    expect(out).toContain('<span class="font-bold text-ink">85\u00A0%</span>');
     expect(anchors(out).find((a) => a.includes('href="/profile#wellbeing"'))).toContain('min-h-11');
     expect(out).toContain('>Voir mon suivi</a>');
   });
@@ -142,7 +142,7 @@ describe('TodayCoupons rows', () => {
     expect(out).toContain('border-b border-chalk');
     expect(out).not.toMatch(/rounded-(lg|xl|block)|shadow|bg-card/);
     expect(out).toContain('>Prudent<');
-    expect(out).toContain('62%');
+    expect(out).toContain('62 %');
     expect(out).toContain('tous ensemble');
     expect(out.match(/min-h-\[72px\]/g)).toHaveLength(2);
     expect(anchors(out).every((a) => a.includes('href="/picks"'))).toBe(true);

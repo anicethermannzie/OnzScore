@@ -33,10 +33,10 @@ const Row = ({ children }: { children: React.ReactNode }) => <li className="bord
 
 /** A coupon's chance that every pick comes in, as a figure on the right of a row. */
 function Chance({ pct }: { pct: number }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   return (
     <span className="shrink-0 text-right">
-      <span className="block text-[20px] font-bold leading-none tabular-nums text-pitch">{pct}%</span>
+      <span className="block text-[20px] font-bold leading-none tabular-nums text-pitch">{pct}{locale === 'fr' ? ' ' : ''}%</span>
       <span className="mt-1 block text-[13px] leading-none text-ink-muted">{t('all picks together')}</span>
     </span>
   );

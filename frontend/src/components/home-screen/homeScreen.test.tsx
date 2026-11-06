@@ -95,12 +95,16 @@ describe('MatchHero', () => {
   it('shows teams, then competition and country', () => {
     expect(out).toContain('>Manchester City<');
     expect(out).toContain('>Arsenal<');
-    expect(out).toContain('Premier League · England');
+    // competition in ink, country in secondary text, two separate texts (no dot), country in French
+    expect(out).toContain('<span class="min-w-0 truncate text-ink">Premier League</span>');
+    expect(out).toContain('<span class="shrink-0 text-ink-muted">Angleterre</span>');
+    expect(out).not.toContain('·');
   });
   it('shows the highest probability big in pitch, the others smaller in secondary text, with labels', () => {
     expect(out).toMatch(/text-\[34px\]">52</);
-    expect(out).toContain('text-[18px]">%</');
-    expect(out.match(/text-\[20px\] font-medium[^>]*text-ink-muted">24%/g)).toHaveLength(2);
+    // French: a non-breaking space before the % sign
+    expect(out).toContain('text-[18px]">\u00A0%</');
+    expect(out.match(/text-\[20px\] font-medium[^>]*text-ink-muted">24\u00A0%/g)).toHaveLength(2);
     expect(out).toContain('>Nul<');
   });
   it('shows no analysis sentence unless the data carries one', () => {
@@ -116,6 +120,22 @@ describe('MatchHero', () => {
     expect(fr(<MatchHero href="/predictions/1001" hero={{ fixture: fixture(1003), prediction: null }} />)).toContain('En direct');
     const other = { ...fixture(1001), fixture: { ...fixture(1001).fixture, date: '2031-03-14T20:45:00' } };
     expect(fr(<MatchHero href="/predictions/1001" hero={{ fixture: other, prediction: null }} />)).toMatch(/14 mars/);
+  });
+});
+
+describe('English interface', () => {
+  const hero = pickHero(data.fixtures, predictions, data.freePick)!;
+  it('has no space before % and keeps the English country name', () => {
+    const out = en(<MatchHero href="/predictions/1001" hero={hero} />);
+    expect(out).toContain('text-[18px]">%</');
+    expect(out).toContain('24%');
+    expect(out).not.toContain('\u00A0');
+    expect(out).toContain('<span class="shrink-0 text-ink-muted">England</span>');
+  });
+  it('shows countries in English in the list', () => {
+    const out = en(<MatchList groups={groupByCompetition(data.fixtures)} predictions={predictions} hrefFor={(id) => `/predictions/${id}`} />);
+    expect(out).toContain('>Spain<');
+    expect(out).toContain('48%');
   });
 });
 
@@ -153,7 +173,8 @@ describe('MatchRow and MatchList', () => {
     expect(out.match(/width="20"/g)).toHaveLength(2);
     expect(out).toContain('truncate');
     expect(out).toContain('role="img"');
-    expect(out).toContain('Victoire domicile 52 %, nul 24 %, victoire extérieur 24 %');
+    expect(out).toContain('Victoire domicile 52\u00A0%, nul 24\u00A0%, victoire extérieur 24\u00A0%');
+    expect(out).toContain('52\u00A0%');
   });
   it('omits the mini pitch without a prediction', () => {
     expect(row(1005)).not.toContain('viewBox="0 0 88 30"');
@@ -173,7 +194,9 @@ describe('MatchRow and MatchList', () => {
     expect(out.match(/<h2/g)).toHaveLength(4);
     expect(out).toContain('width:22px');
     expect(out).toContain('text-[16px] font-bold');
-    expect(out).toContain('>Spain<');
+    expect(out).toContain('>Espagne<');
+    expect(out).toContain('>Angleterre<');
+    expect(out).not.toContain('>Spain<');
   });
 });
 

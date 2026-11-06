@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { CountryFlag, PitchProbability, TeamCrest } from '@/components/brand';
+import { countryName } from '@/lib/countryName';
 import { formatTime, isMatchInProgress } from '@/lib/utils';
-import { useT } from '@/i18n/LocaleProvider';
+import { useLocale, useT } from '@/i18n/LocaleProvider';
 import { percentagesOf, type CompetitionGroup } from './homeModel';
 import type { ApiFixture, Prediction } from '@/types';
 
@@ -43,16 +44,18 @@ export function MatchRow({ fixture, prediction, href }: { fixture: ApiFixture; p
 
 /** Matches grouped by competition: a header (flag, name, country), then plain rows separated by a chalk line. */
 export function MatchList({ groups, predictions, hrefFor }: { groups: CompetitionGroup[]; predictions: Map<number, Prediction>; hrefFor: (fixtureId: number) => string }) {
-  const t = useT();
+  const { t, intlLocale } = useLocale();
   return (
     <div className="px-5 pb-6">
-      {groups.map((group) => (
+      {groups.map((group) => {
+        const country = countryName(group.country, group.flag, intlLocale, t);
+        return (
         <section key={group.leagueId} aria-label={t(group.name)}>
           <div className="flex items-center gap-3 pb-2 pt-6">
-            <CountryFlag src={group.flag} name={group.country} size={22} />
+            <CountryFlag src={group.flag} name={country} size={22} />
             <div className="min-w-0">
               <h2 className="truncate text-[16px] font-bold leading-tight text-ink">{t(group.name)}</h2>
-              <p className="truncate text-[13.5px] leading-tight text-ink-muted">{group.country}</p>
+              <p className="truncate text-[13.5px] leading-tight text-ink-muted">{country}</p>
             </div>
           </div>
           <ul className="border-t border-chalk">
@@ -61,7 +64,8 @@ export function MatchList({ groups, predictions, hrefFor }: { groups: Competitio
             ))}
           </ul>
         </section>
-      ))}
+        );
+      })}
     </div>
   );
 }
