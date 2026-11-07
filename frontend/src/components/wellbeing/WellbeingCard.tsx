@@ -14,6 +14,16 @@ const PAUSES = [1, 3, 7, 30] as const;
  * Profile card: the monthly budget the user sets for themselves, what they
  * noted spending this month, and the "mode calme" pause.
  */
+/** A labelled field: the label stays visible while typing (a placeholder alone does not). */
+function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex w-full flex-col gap-1 sm:w-auto">
+      <label htmlFor={id} className="text-[13px] font-medium text-ink-muted">{label}</label>
+      <div className="sm:w-48">{children}</div>
+    </div>
+  );
+}
+
 export function WellbeingCard() {
   const { t, intlLocale, locale } = useLocale();
   const { data, loaded, error, calm, setBudget, addSpend, deleteSpend, startCalm } = useWellbeing();
@@ -70,43 +80,45 @@ export function WellbeingCard() {
           <p className="text-sm text-ink">{t('No budget set yet.')}</p>
         )}
 
-        <form className="mt-4 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); const n = toInt(budgetInput, currency); if (n && n >= (currency === 'XOF' ? 100 : 1)) void run(() => setBudget(n, currency), () => { setBudgetInput(''); setCurrencyChoice(null); }); }}>
-          <div role="radiogroup" aria-label={t('Currency')} className="inline-flex rounded-lg border border-chalk-strong p-0.5 text-sm">
+        <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); const n = toInt(budgetInput, currency); if (n && n >= (currency === 'XOF' ? 100 : 1)) void run(() => setBudget(n, currency), () => { setBudgetInput(''); setCurrencyChoice(null); }); }}>
+          <div role="radiogroup" aria-label={t('Currency')} className="inline-flex overflow-hidden rounded-lg border border-chalk-strong text-[15px]">
             {(['XOF', 'USD'] as const).map((c) => (
               <button key={c} type="button" role="radio" aria-checked={currency === c} onClick={() => setCurrencyChoice(c)}
-                className={cn('rounded-md px-3 py-1.5', currency === c ? 'bg-pitch font-semibold text-primary-foreground' : 'text-ink-muted hover:text-ink')}>
+                className={cn('h-11 min-w-14 px-4', currency === c ? 'bg-pitch font-semibold text-primary-foreground' : 'text-ink-muted hover:text-ink')}>
                 {CURRENCY_LABEL[c]}
               </button>
             ))}
           </div>
-          <label className="sr-only" htmlFor="budget">{t('Monthly budget ({cur})', { cur: CURRENCY_LABEL[currency] })}</label>
-          <input id="budget" inputMode="numeric" value={budgetInput} onChange={(e) => setBudgetInput(e.target.value)} placeholder={t('Monthly budget ({cur})', { cur: CURRENCY_LABEL[currency] })}
-            className="w-48 rounded-lg border border-chalk-strong bg-white px-3 py-2 text-sm" />
-          <button type="submit" disabled={busy} className="rounded-lg border border-pitch/50 px-3 py-2 text-sm font-semibold text-pitch hover:bg-pitch/5 disabled:opacity-60">{budget ? t('Change') : t('Set my budget')}</button>
-          {budget && <button type="button" disabled={busy} onClick={() => void run(() => setBudget(null))} className="text-[13px] text-ink-muted hover:text-ink">{t('Remove the budget')}</button>}
+          <Field id="budget" label={t('Monthly budget ({cur})', { cur: CURRENCY_LABEL[currency] })}>
+            <input id="budget" inputMode="numeric" value={budgetInput} onChange={(e) => setBudgetInput(e.target.value)} className="h-11 w-full rounded-lg border border-chalk-strong bg-white px-3 text-[16px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
+          </Field>
+          <button type="submit" disabled={busy} className="inline-flex h-11 items-center justify-center rounded-lg px-4 text-[15px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch border border-pitch/50 font-semibold text-pitch hover:bg-pitch/5 disabled:opacity-60">{budget ? t('Change') : t('Set my budget')}</button>
+          {budget && <button type="button" disabled={busy} onClick={() => void run(() => setBudget(null))} className="flex min-h-11 items-center text-[14px] text-ink-muted underline hover:text-ink">{t('Remove the budget')}</button>}
         </form>
         {budget && currency !== stored && (
           <p className="mt-2 text-[13px] text-ink-muted">{t('Changing currency starts a new count for the month. Amounts noted in the other currency are kept.')}</p>
         )}
 
         {budget && (
-          <form className="mt-3 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); const n = toInt(spendInput, stored); if (n) void run(() => addSpend(n, note.trim() || undefined), () => { setSpendInput(''); setNote(''); }); }}>
-            <input inputMode="numeric" value={spendInput} onChange={(e) => setSpendInput(e.target.value)} placeholder={t('Amount spent ({cur})', { cur: CURRENCY_LABEL[stored] })} aria-label={t('Amount spent ({cur})', { cur: CURRENCY_LABEL[stored] })}
-              className="w-40 rounded-lg border border-chalk-strong bg-white px-3 py-2 text-sm" />
-            <input value={note} maxLength={60} onChange={(e) => setNote(e.target.value)} placeholder={t('Note (optional)')} aria-label={t('Note (optional)')}
-              className="w-40 rounded-lg border border-chalk-strong bg-white px-3 py-2 text-sm" />
-            <button type="submit" disabled={busy} className="rounded-lg border border-chalk-strong px-3 py-2 text-sm hover:border-pitch/50 disabled:opacity-60">{t('Note it')}</button>
+          <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); const n = toInt(spendInput, stored); if (n) void run(() => addSpend(n, note.trim() || undefined), () => { setSpendInput(''); setNote(''); }); }}>
+            <Field id="spend" label={t('Amount spent ({cur})', { cur: CURRENCY_LABEL[stored] })}>
+              <input id="spend" inputMode="numeric" value={spendInput} onChange={(e) => setSpendInput(e.target.value)} className="h-11 w-full rounded-lg border border-chalk-strong bg-white px-3 text-[16px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
+            </Field>
+            <Field id="spend-note" label={t('Note (optional)')}>
+              <input id="spend-note" value={note} maxLength={60} onChange={(e) => setNote(e.target.value)} className="h-11 w-full rounded-lg border border-chalk-strong bg-white px-3 text-[16px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
+            </Field>
+            <button type="submit" disabled={busy} className="inline-flex h-11 items-center justify-center rounded-lg px-4 text-[15px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch border border-chalk-strong font-semibold hover:border-pitch/50 disabled:opacity-60">{t('Note it')}</button>
           </form>
         )}
 
         {(data?.entries.length ?? 0) > 0 && (
           <ul className="mt-4 divide-y divide-chalk text-sm">
             {data!.entries.map((e) => (
-              <li key={e.id} className="flex items-center justify-between gap-3 py-2">
+              <li key={e.id} className="flex items-center justify-between gap-3 py-1">
                 <span className="text-ink-muted">{new Intl.DateTimeFormat(intlLocale, { day: '2-digit', month: 'short' }).format(new Date(e.created_at))}</span>
                 <span className="min-w-0 flex-1 truncate text-ink">{e.note}</span>
                 <span className="tabular-nums">{money(e.amount)}</span>
-                <button type="button" onClick={() => void run(() => deleteSpend(e.id))} disabled={busy} aria-label={t('Delete')} className="text-ink-muted hover:text-down"><Trash2 className="h-3.5 w-3.5" /></button>
+                <button type="button" onClick={() => void run(() => deleteSpend(e.id))} disabled={busy} aria-label={t('Delete')} className="flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted hover:text-down"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
               </li>
             ))}
           </ul>
@@ -119,15 +131,15 @@ export function WellbeingCard() {
         <p className="mt-1 text-sm text-ink-muted">{t('Take a break: coupons, prices and the free pick are hidden on all your devices. A pause cannot be shortened once started.')}</p>
         {calm && calmDate && <p className="mt-3 rounded-lg border border-pitch/30 bg-pitch/5 p-3 text-sm">{t('Calm mode until {date}', { date: calmDate })}</p>}
         {confirmDays ? (
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+          <div className="mt-4 flex flex-wrap items-center gap-3 text-[15px]">
             <span>{t('Pause for {n} day(s)? You will not be able to cancel it.', { n: confirmDays })}</span>
-            <button type="button" disabled={busy} onClick={() => void run(() => startCalm(confirmDays), () => setConfirmDays(null))} className="rounded-lg bg-pitch px-3 py-2 font-semibold text-primary-foreground disabled:opacity-60">{t('Start the pause')}</button>
-            <button type="button" onClick={() => setConfirmDays(null)} className="rounded-lg border border-chalk-strong px-3 py-2">{t('Cancel')}</button>
+            <button type="button" disabled={busy} onClick={() => void run(() => startCalm(confirmDays), () => setConfirmDays(null))} className="inline-flex h-11 items-center justify-center rounded-lg px-4 text-[15px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch bg-pitch font-semibold text-primary-foreground disabled:opacity-60">{t('Start the pause')}</button>
+            <button type="button" onClick={() => setConfirmDays(null)} className="inline-flex h-11 items-center justify-center rounded-lg px-4 text-[15px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch border border-chalk-strong">{t('Cancel')}</button>
           </div>
         ) : (
           <div className="mt-4 flex flex-wrap gap-2">
             {PAUSES.map((d) => (
-              <button key={d} type="button" onClick={() => setConfirmDays(d)} className="rounded-lg border border-chalk-strong px-3 py-2 text-sm hover:border-pitch/50">
+              <button key={d} type="button" onClick={() => setConfirmDays(d)} className="inline-flex h-11 items-center justify-center rounded-lg px-4 text-[15px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch border border-chalk-strong hover:border-pitch/50">
                 {d === 1 ? t('24 hours') : d === 30 ? t('1 month') : t('{n} days', { n: d })}
               </button>
             ))}

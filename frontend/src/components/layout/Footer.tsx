@@ -4,122 +4,65 @@ import React from 'react';
 import Link from 'next/link';
 import { MessageCircle } from 'lucide-react';
 import { whatsappLink } from '@/lib/contact';
-import { WordmarkText } from '@/components/common/Wordmark';
 import { useT } from '@/i18n/LocaleProvider';
 import { tk } from '@/i18n/translate';
 
-// Only links that lead somewhere: a dead link costs more trust than a missing one.
-const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] = [
-  {
-    heading: tk('Product'),
-    links: [
-      { label: tk('Today'), href: '/' },
-      { label: tk('Matches'), href: '/matches' },
-      { label: tk('Coupons'), href: '/picks' },
-      { label: tk('Competitions'), href: '/leagues' },
-      { label: tk('Track record'), href: '/track-record' },
-      { label: tk('Pricing'), href: '/vip' },
-    ],
-  },
-  {
-    heading: tk('Company'),
-    links: [
-      { label: tk('About ZahTech'), href: 'https://zahtech.org' },
-      { label: tk('Contact'), href: '/contact' },
-    ],
-  },
-  {
-    heading: tk('Legal'),
-    links: [
-      { label: tk('Terms of Service'), href: '/terms' },
-      { label: tk('Privacy Policy'), href: '/privacy' },
-      { label: tk('Responsible Use'), href: '/responsible-gaming' },
-    ],
-  },
+// Only links that lead somewhere: a dead link costs more trust than a missing one. The app's own
+// pages are in the navigation (top bar, bottom bar); the footer carries what is not.
+const LINKS: { label: string; href: string }[] = [
+  { label: tk('Terms of Service'), href: '/terms' },
+  { label: tk('Privacy Policy'), href: '/privacy' },
+  { label: tk('Responsible Use'), href: '/responsible-gaming' },
+  { label: tk('Contact'), href: '/contact' },
 ];
 
+const linkClass =
+  'flex min-h-11 items-center text-[14px] font-medium text-ink underline-offset-2 hover:underline ' +
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch';
+
+/** Compact footer: legal links, the 18+ notice, support. */
 export function Footer() {
   const currentYear = new Date().getFullYear();
   const t = useT();
+  const whatsapp = whatsappLink(t('Hello OnzScore, I need help with:'));
 
   return (
-    <footer id="footer" className="bg-background border-t border-border text-muted-foreground py-14 select-none">
-      <div className="max-w-7xl mx-auto px-4 md:px-6">
+    <footer id="footer" className="border-t border-chalk bg-white px-5 pb-6 pt-4 text-ink-muted">
+      <div className="mx-auto max-w-[560px] md:max-w-7xl">
+        <nav aria-label={t('Legal')}>
+          <ul className="grid grid-cols-2 gap-x-4">
+            {LINKS.map((link) => (
+              <li key={link.label}>
+                {link.href.startsWith('http') ? (
+                  <a href={link.href} target="_blank" rel="noopener noreferrer" className={linkClass}>{t(link.label)}</a>
+                ) : (
+                  <Link href={link.href} className={linkClass}>{t(link.label)}</Link>
+                )}
+              </li>
+            ))}
+            {whatsapp && (
+              <li>
+                <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                  <MessageCircle className="mr-1.5 h-4 w-4 text-pitch" aria-hidden="true" />
+                  {t('WhatsApp support')}
+                </a>
+              </li>
+            )}
+          </ul>
+        </nav>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-10 mb-12">
-          {/* Brand */}
-          <div className="col-span-2 md:col-span-1 space-y-4">
-            <Link href="/" className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-sm bg-primary" />
-              <WordmarkText className="text-sm" />
-            </Link>
-            <p className="text-xs leading-relaxed max-w-xs">
-              {t('AI-powered football predictions. Model probabilities and market odds side by side — generated in real time.')}
-            </p>
-            <a
-              href="https://zahtech.org"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-sm border border-border px-2.5 py-1 text-[10px] text-foreground/80 hover:border-primary/40 hover:text-foreground transition-colors"
-            >
-              {t('Built by')} <span className="text-foreground">ZahTech LLC</span>
-            </a>
-          </div>
+        <p className="mt-3 text-[13px] leading-relaxed">
+          <span className="font-bold text-ink">18+</span>{' '}
+          {t('OnzScore is a statistical analysis tool built by ZahTech LLC. It does not accept bets or process wagers. No prediction is guaranteed. Analyses are indicative and are not betting advice.')}{' '}
+          <Link href="/responsible-gaming" className="underline hover:text-ink">{t('Play responsibly')}</Link>
+        </p>
 
-          {COLUMNS.map((col) => (
-            <div key={col.heading} className="space-y-3">
-              <h4 className="label">{t(col.heading)}</h4>
-              <ul className="space-y-2 text-xs">
-                {col.links.map((link) => (
-                  <li key={link.label}>
-                    <a
-                      href={link.href}
-                      {...(link.href.startsWith('http')
-                        ? { target: '_blank', rel: 'noopener noreferrer' }
-                        : {})}
-                      className="hover:text-foreground transition-colors"
-                    >
-                      {t(link.label)}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-
-        {/* Socials + disclosure */}
-        <div className="border-t border-border pt-8 space-y-6">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            {whatsappLink() ? (
-              <a href={whatsappLink(t('Hello OnzScore, I need help with:'))!} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-sm border border-border px-3 py-1.5 text-xs text-foreground/80 hover:border-[#25D366] hover:text-foreground transition-colors">
-                <MessageCircle className="h-3.5 w-3.5 text-[#25D366]" aria-hidden="true" /> {t('WhatsApp support')}
-              </a>
-            ) : <span />}
-            <div className="flex items-center gap-2">
-              <span className="label">{t('Powered by')}</span>
-              <span className="rounded-sm border border-border px-2 py-0.5 text-[10px] text-foreground">
-                ZahTech
-              </span>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-border bg-card p-4 text-[11px] leading-relaxed text-muted-foreground/70">
-            <span className="label block mb-1">{t('Disclaimer')} · 18+</span>
-            {t('OnzScore is a statistical analysis tool built by ZahTech LLC. It does not accept bets or process wagers. No prediction is guaranteed. Analyses are indicative and are not betting advice.')}{' '}
-            <a href="/responsible-gaming" className="underline hover:text-foreground">{t('Play responsibly')}</a>
-          </div>
-        </div>
-
-        <div className="border-t border-border pt-6 mt-6 flex flex-col md:flex-row justify-between items-center gap-3 text-[10px] text-muted-foreground/60">
-          <p className="num">© {currentYear} ZahTech LLC. {t('All rights reserved.')}</p>
-          <p className="text-center">{t('Availability varies by jurisdiction')}</p>
-        </div>
-
+        <p className="mt-3 text-[13px] tabular-nums">
+          © {currentYear}{' '}
+          <a href="https://zahtech.org" target="_blank" rel="noopener noreferrer" className="underline hover:text-ink">ZahTech LLC</a>.{' '}
+          {t('All rights reserved.')} {t('Availability varies by jurisdiction')}
+        </p>
       </div>
     </footer>
   );
 }
-
-
