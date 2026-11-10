@@ -1288,4 +1288,5 @@ export const fr: Record<string, string> = {
   'Notifications': 'Notifications',
   'Notifications need the installed app or a browser that allows them. Nothing is sent without your agreement.': 'Les notifications demandent l’application installée ou un navigateur qui les autorise. Rien n’est envoyé sans votre accord.',
   'Type the name of a team to see its match of the day and its next matches, whatever the date.': 'Tapez le nom d’une équipe pour voir son match du jour et ses prochains matchs, quelle que soit la date.',
+  'Statistics for information only, with no guaranteed result.': 'Statistiques fournies à titre informatif, sans garantie de résultat.',
 };
