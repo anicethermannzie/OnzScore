@@ -59,11 +59,11 @@ export function RecentCoupons() {
                   <Icon className={cn('h-4 w-4 shrink-0', r.className)} aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xs font-semibold">{c.legs.map((l) => l.match).join(' · ')}</span>
-                    <span className="block text-[11px] text-muted-foreground">{t('{n} picks', { n: c.legs.length })} · {fmt(c.first_kickoff)}</span>
+                    <span className="block text-[13px] text-muted-foreground">{t('{n} picks', { n: c.legs.length })} · {fmt(c.first_kickoff)}</span>
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className={cn('block text-[11px] font-semibold', r.className)}>{t(r.label)}</span>
-                    <span className="num block text-xs">{c.combined_odds.toFixed(2)}</span>
+                    <span className={cn('block text-[13px] font-semibold', r.className)}>{t(r.label)}</span>
+                    <span className="num block text-xs">{Math.round(c.combined_probability * 100)}{'\u00A0'}%</span>
                   </span>
                 </Link>
               </li>

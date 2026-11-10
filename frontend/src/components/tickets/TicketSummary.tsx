@@ -44,14 +44,14 @@ export function TicketSummary({ ticket }: TicketSummaryProps) {
       'hover:border-border hover:bg-card/80 transition-colors duration-200',
       s.border,
     )}>
-      {/* Level + model-implied price */}
+      {/* Level + the chance that every pick comes in */}
       <div className="flex items-center justify-between mb-3">
         <span className={cn('text-xs font-semibold px-2 py-0.5 rounded-sm', s.badgeBg)}>
           {ticket.emoji} {t(ticketLabel(ticket))}
         </span>
         <span className={cn('text-xl font-bold tabular-nums text-right', s.text)}>
-          {ticket.combined_odds}x
-          <span className="block text-[9px] font-medium uppercase tracking-wider text-muted-foreground">{t('model-implied price')}</span>
+          {Math.round(ticket.combined_probability * 100)}{'\u00A0'}%
+          <span className="block text-[12.5px] font-medium text-muted-foreground">{t('all picks together')}</span>
         </span>
       </div>
 

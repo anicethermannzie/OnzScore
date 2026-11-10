@@ -49,7 +49,7 @@ function CalibrationRow({ row, minSample }: { row: ConfidenceRecord; minSample: 
           <span className="absolute inset-y-0 left-0 bg-primary" style={{ width: `${hit * 100}%` }} />
           <span className="absolute inset-y-[-2px] w-0.5 bg-foreground" style={{ left: `calc(${said * 100}% - 1px)` }} />
         </div>
-        <div className="flex justify-between num text-[10px] text-muted-foreground"><span>{t('Hit')} {formatRate(row.accuracy)}</span><span>{t('Model said')} {formatRate(row.avg_predicted_prob)}</span></div>
+        <div className="flex justify-between num text-[13px] text-muted-foreground"><span>{t('Hit')} {formatRate(row.accuracy)}</span><span>{t('Model said')} {formatRate(row.avg_predicted_prob)}</span></div>
       </div>
       <div className="num text-right text-lg font-semibold md:row-start-1 md:col-start-3">{formatRate(row.accuracy)}</div>
     </div>
@@ -83,7 +83,7 @@ function SettledRow({ row }: { row: SettledPrediction }) {
       <div className="min-w-0"><div className="truncate text-sm font-medium">{row.home_team} <span className="text-muted-foreground">v</span> {row.away_team}</div><div className="label mt-0.5 truncate">{row.league_name}</div></div>
       <div className="text-sm">{t('Pick')}: <span className="font-medium">{t(outcomeLabel(row.predicted, row.home_team, row.away_team))}</span> <span className="num text-xs text-muted-foreground">{formatRate(row.predicted_prob)}</span></div>
       <div className="num text-sm">{score}</div>
-      <div className={cn('flex items-center gap-1.5 text-xs font-semibold uppercase tracking-label', className)}>
+      <div className={cn('flex items-center gap-1.5 text-xs font-semibold  ', className)}>
         <Icon className="h-3.5 w-3.5" aria-hidden="true" />{t(text)}{status === 'void' && row.void_reason ? <span className="font-normal normal-case tracking-normal text-muted-foreground">· {t(row.void_reason)}</span> : null}
       </div>
     </article>

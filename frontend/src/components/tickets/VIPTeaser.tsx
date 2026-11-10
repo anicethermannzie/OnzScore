@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect } from 'react';
 import Link from 'next/link';
@@ -59,7 +59,7 @@ export function VIPTeaser() {
           <span className="flex items-center justify-center h-6 w-6 rounded-sm border border-vip/40 text-vip">
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
-          <span className="font-mono text-sm font-bold uppercase tracking-wide text-foreground"><VipText>{t('VIP Intelligence')}</VipText></span>
+          <span className="tabular-nums text-sm font-bold  text-foreground"><VipText>{t('VIP Intelligence')}</VipText></span>
         </span>
         {isVip && <span className="tick bg-vip/10 text-vip">{t('Active')}</span>}
       </div>

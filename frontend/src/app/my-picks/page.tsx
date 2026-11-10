@@ -32,7 +32,7 @@ function PickRow({ p }: { p: MyPick }) {
       <div className="min-w-0"><div className="truncate text-sm font-medium">{p.home_team} <span className="text-muted-foreground">{t('vs')}</span> {p.away_team}</div><div className="label mt-0.5 truncate">{p.league_name}</div></div>
       <div className="text-sm">{t('You')}: <span className="font-medium">{name(p.pick)}</span></div>
       <div className="text-sm text-muted-foreground">{t('Model')}: {name(p.model_pick)}{p.home_goals !== null && p.away_goals !== null ? <span className="num ml-2 text-foreground">{p.home_goals}–{p.away_goals}</span> : null}</div>
-      <div className={cn('flex items-center gap-1.5 text-xs font-semibold uppercase tracking-label', s.className)}><Icon className="h-3.5 w-3.5" aria-hidden="true" />{t(s.label)}</div>
+      <div className={cn('flex items-center gap-1.5 text-xs font-semibold  ', s.className)}><Icon className="h-3.5 w-3.5" aria-hidden="true" />{t(s.label)}</div>
     </Link>
   );
 }

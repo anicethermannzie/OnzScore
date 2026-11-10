@@ -49,7 +49,7 @@ export function LockedMarkets({ shownMarketIds = [] }: { shownMarketIds?: string
           <Crown className="h-4 w-4 text-vip" />
           <h3 className="text-sm font-semibold"><VipText>{t('{n} more markets with VIP', { n: locked.length })}</VipText></h3>
         </div>
-        <span className="rounded-full bg-vip/15 px-2 py-0.5 tabular-nums text-[13px] font-semibold  text-vip">VIP</span>
+        <span className="rounded-full bg-vip/15 px-2 py-0.5 tabular-nums text-[13px] font-semibold text-vip">VIP</span>
       </div>
       <p className="mt-1 text-xs text-ink-muted"><VipText>{t('OnzScore also analysed these {n} markets for this match. With VIP you see the model’s view on each one — its favourite and its probability — and the coupon advice uses them too.', { n: locked.length })}</VipText></p>
       {!freePick && <p className="mt-2 text-xs text-ink-muted">{t('Every day, the free pick also shows both teams score and total goals.')} <Link href="/" className="font-semibold text-vip hover:underline">{t('See today’s free pick')}</Link></p>}
@@ -58,7 +58,7 @@ export function LockedMarkets({ shownMarketIds = [] }: { shownMarketIds?: string
           <Link key={name} href="/vip" className="flex items-center justify-between rounded-lg border border-chalk bg-field px-3 py-2.5 text-sm text-ink-muted transition hover:border-vip/50 hover:text-ink">
             <span className="min-w-0">
               <span className="block truncate">{t(name)}</span>
-              <span className="block text-[13px]  text-ink-muted">{t('Model view')} · ??%</span>
+              <span className="block text-[13px] text-ink-muted">{t('Model view')} · ??%</span>
             </span>
             <Lock className="ml-3 h-3.5 w-3.5 shrink-0 text-vip" />
           </Link>

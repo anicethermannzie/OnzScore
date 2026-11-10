@@ -62,7 +62,6 @@ export function CouponResults({ days = 7, compact = false }: { days?: number; co
                 <S.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="font-semibold">{statusLabel(r.status)}</span>
                 <span className="text-foreground">{t(TIER_LABELS[r.ticket.tier as TicketTierKey] ?? r.ticket.name)}</span>
-                <span className="num text-xs text-muted-foreground">{t('odds {odds}', { odds: r.ticket.combined_odds.toFixed(2) })}</span>
                 <span className="ml-auto text-xs text-muted-foreground">{day}</span>
                 <ChevronDown className={cn('h-4 w-4 text-muted-foreground transition-transform', open === key && 'rotate-180')} aria-hidden="true" />
               </button>

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -44,7 +44,7 @@ export default function Error({
           {t("This page failed to load. It's a problem on our side — your account and data are unaffected.")}
         </p>
         {error.digest && (
-          <p className="num pt-1 text-[11px] text-muted-foreground/60">
+          <p className="num pt-1 text-[13px] text-muted-foreground/60">
             {t('Reference')}: {error.digest}
           </p>
         )}

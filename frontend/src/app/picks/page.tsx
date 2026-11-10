@@ -21,7 +21,7 @@ import { matchApi, predictionApi } from '@/lib/api';
 import { logger } from '@/lib/logger';
 import { EmptyState, ErrorState } from '@/components/common/StateMessage';
 import type { TicketTierKey, ApiFixture, Prediction } from '@/types';
-import { useT } from '@/i18n/LocaleProvider';
+import { useLocale, useT } from '@/i18n/LocaleProvider';
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
@@ -105,7 +105,8 @@ export default function PicksPage() {
   const vipLockedTiers: TicketTierKey[] = isFree ? VIP_TIERS : [];
   const selectedIsLocked = selectedTier !== 'all' && vipLockedTiers.includes(selectedTier);
 
-  const today = format(new Date(), 'EEEE, MMMM d, yyyy');
+  const { dateLocale, locale } = useLocale();
+  const today = format(new Date(), locale === 'fr' ? 'EEEE d MMMM yyyy' : 'EEEE, MMMM d, yyyy', { locale: dateLocale });
 
   // Group visible tickets by tier for section headers
   const tierOrder: TicketTierKey[] = ['ultra_safe', 'safe', 'moderate', 'risky'];
@@ -167,7 +168,7 @@ export default function PicksPage() {
           </div>
 
           {/* Disclaimer */}
-          <p className="mt-5 text-[11px] text-muted-foreground/50 italic max-w-2xl">
+          <p className="mt-5 text-[13px] text-muted-foreground/50 italic max-w-2xl">
             {t('OnzScore is a statistical analysis tool. No prediction is guaranteed and past performance does not guarantee future results. All probabilities are model estimates; model-implied prices are indicative only.')}
           </p>
         </div>
@@ -309,7 +310,7 @@ export default function PicksPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             {/* Matches list */}
             <div className="lg:col-span-2 space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground pl-2 border-l-2 border-primary mb-3">
+              <h3 className="text-xs font-bold  text-muted-foreground pl-2 border-l-2 border-primary mb-3">
                 {t("Today's Matches")}
               </h3>
               {isLoadingMatches ? (

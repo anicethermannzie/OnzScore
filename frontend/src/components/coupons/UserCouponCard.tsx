@@ -41,7 +41,6 @@ export function UserCouponCard({ coupon, onDelete }: { coupon: UserCoupon; onDel
           <span className="label">{t('{n} picks', { n: coupon.legs.length })} · {t('saved {date}', { date: fmt(coupon.created_at) })}</span>
         </div>
         <div className="flex items-center gap-4 text-sm">
-          <span>{t('Odds')} <span className="num font-semibold">{coupon.combined_odds.toFixed(2)}</span></span>
           <span className="text-muted-foreground">{t('Probability')} <span className="num font-semibold text-foreground">{Math.round(coupon.combined_probability * 100)}%</span></span>
         </div>
       </header>

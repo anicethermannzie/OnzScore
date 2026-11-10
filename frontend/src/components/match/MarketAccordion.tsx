@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -42,9 +42,9 @@ export function MarketAccordion({
       >
         <div className="min-w-0">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="font-bold text-sm tracking-wide text-foreground truncate">{title}</span>
+            <span className="font-bold text-sm text-foreground truncate">{title}</span>
             {sgpBadge && (
-              <span className="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded border border-hold/80 bg-hold/10 text-hold uppercase tracking-wider select-none leading-none">
+              <span className="shrink-0 text-[13px] font-bold px-1.5 py-0.5 rounded border border-hold/80 bg-hold/10 text-hold  select-none leading-none">
                 Combo
               </span>
             )}

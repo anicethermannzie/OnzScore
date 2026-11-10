@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import Link from 'next/link';
 import Image from 'next/image';
@@ -76,7 +76,7 @@ export function MatchCard({ fixture, prediction, className }: MatchCardProps) {
             ) : (
               <span
                 className={cn(
-                  'num text-[11px] shrink-0',
+                  'num text-[13px] shrink-0',
                   finished ? 'text-muted-foreground' : 'text-foreground'
                 )}
               >
@@ -153,7 +153,7 @@ export function MatchCard({ fixture, prediction, className }: MatchCardProps) {
           {/* Live status label */}
           {live && (
             <div className="mt-1.5 flex justify-center">
-              <span className="num text-[10px] text-down">
+              <span className="num text-[13px] text-down">
                 {t(getMatchStatusLabel(f.status.short, f.status.elapsed))}
               </span>
             </div>
@@ -170,11 +170,11 @@ export function MatchCard({ fixture, prediction, className }: MatchCardProps) {
               </div>
 
               <div className="flex justify-between">
-                <span className="num text-[10px] text-primary">{formatProbability(prediction.home_win)}</span>
-                <span className="num text-[10px] text-muted-foreground">
+                <span className="num text-[13px] text-primary">{formatProbability(prediction.home_win)}</span>
+                <span className="num text-[13px] text-muted-foreground">
                   <span className="text-muted-foreground/50">X</span> {formatProbability(prediction.draw)}
                 </span>
-                <span className="num text-[10px] text-down">{formatProbability(prediction.away_win)}</span>
+                <span className="num text-[13px] text-down">{formatProbability(prediction.away_win)}</span>
               </div>
             </div>
           )}

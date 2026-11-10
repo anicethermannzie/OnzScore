@@ -52,10 +52,10 @@ function TeamCard({ lineup }: { lineup: TeamLineup }) {
         {lineup.formation && <span className="shrink-0 rounded-md bg-tint px-2 py-1 tabular-nums text-xs text-pitch">{lineup.formation}</span>}
       </div>
       {lineup.coach?.name && <p className="mt-1 text-xs text-ink-muted">{t('Coach: {name}', { name: lineup.coach.name })}</p>}
-      <p className="mt-4 text-[13px] font-semibold  text-ink-muted">{t('Starting XI')}</p>
+      <p className="mt-4 text-[13px] font-semibold text-ink-muted">{t('Starting XI')}</p>
       <ul className="mt-1 divide-y divide-white/5">{xi.map((p, i) => <PlayerRow key={p.player.id ?? i} p={p} />)}</ul>
       {(lineup.substitutes?.length ?? 0) > 0 && <>
-        <p className="mt-4 text-[13px] font-semibold  text-ink-muted">{t('Substitutes')}</p>
+        <p className="mt-4 text-[13px] font-semibold text-ink-muted">{t('Substitutes')}</p>
         <ul className="mt-1 divide-y divide-white/5 opacity-70">{lineup.substitutes!.map((p, i) => <PlayerRow key={p.player.id ?? `s${i}`} p={p} />)}</ul>
       </>}
     </section>

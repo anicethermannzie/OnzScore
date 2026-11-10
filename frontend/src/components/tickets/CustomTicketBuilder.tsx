@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import { Copy, Check, Trash2, Bookmark, Info, Sparkles } from 'lucide-react';
@@ -77,8 +77,8 @@ export function CustomTicketBuilder() {
       {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-border mb-4">
         <div>
-          <h3 className="text-base font-bold text-foreground tracking-wide">{t('My coupon')}</h3>
-          <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mt-0.5">
+          <h3 className="text-base font-bold text-foreground ">{t('My coupon')}</h3>
+          <p className="text-[13px] text-muted-foreground font-semibold  mt-0.5">
             {t(legsCount > 1 ? '{n} picks' : '{n} pick', { n: legsCount })}
           </p>
         </div>
@@ -99,7 +99,7 @@ export function CustomTicketBuilder() {
           >
             <div className="min-w-0 flex-1 space-y-1">
               <p className="text-xs font-bold text-foreground truncate">{s.matchName}</p>
-              <p className="text-[11px] font-medium text-muted-foreground">
+              <p className="text-[13px] font-medium text-muted-foreground">
                 {ml(s.market)} · <span className="text-primary font-semibold">{ml(s.selection)}</span>
               </p>
             </div>
@@ -128,12 +128,6 @@ export function CustomTicketBuilder() {
         
         {/* Metrics Grid */}
         <div className="grid grid-cols-2 gap-3 text-xs font-bold text-muted-foreground">
-          <div className="bg-card/50 border border-border p-2.5 rounded-lg flex flex-col justify-between gap-1">
-            <span>{t('Aggregate model-implied price')}</span>
-            <span className="text-foreground font-bold text-base">
-              {combinedOdds.toFixed(2)}
-            </span>
-          </div>
 
           <div className="bg-card/50 border border-border p-2.5 rounded-lg flex flex-col justify-between gap-1 col-span-2">
             <div className="flex items-center justify-between">
@@ -151,7 +145,7 @@ export function CustomTicketBuilder() {
           </div>
         </div>
 
-        <p className="text-[11px] leading-relaxed text-muted-foreground/70">{t('Aggregate estimate assumes selections are independent and is not a calibrated joint probability.')}</p>
+        <p className="text-[13px] leading-relaxed text-muted-foreground/70">{t('Aggregate estimate assumes selections are independent and is not a calibrated joint probability.')}</p>
 
         {/* Action Buttons */}
         <div className="grid grid-cols-3 gap-2">
@@ -198,7 +192,7 @@ export function CustomTicketBuilder() {
             {t('Clear')}
           </button>
         </div>
-        <p className="text-[10px] text-muted-foreground/60">{t('Saved on your account and checked after the matches.')}</p>
+        <p className="text-[13px] text-muted-foreground/60">{t('Saved on your account and checked after the matches.')}</p>
 
       </div>
 
