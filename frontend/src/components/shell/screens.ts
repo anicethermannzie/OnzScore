@@ -27,7 +27,7 @@ const EXACT: Record<string, Screen> = {
   '/live': {
     title: tk('Live'),
     tab: 'live',
-    help: tk('Matches being played right now, with the score and the minute. The live reading updates the probabilities while the match goes on.'),
+    help: tk('Matches being played right now, with the score and the minute. The live reading sets what the model saw before kick-off against the score.'),
   },
   '/vip': {
     title: tk('VIP'),
@@ -37,7 +37,7 @@ const EXACT: Record<string, Screen> = {
   '/favorites': {
     title: tk('Favorites'),
     tab: 'favorites',
-    help: tk('The matches you marked with a star. You can be notified at kick-off, on a goal and at full time.'),
+    help: tk('The matches and the competitions you marked with a star. Stars are kept on this device.'),
   },
   '/analyses': {
     title: tk('Analyses'),

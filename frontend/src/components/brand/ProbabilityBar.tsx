@@ -19,6 +19,10 @@ export interface ProbabilityBarProps {
  */
 export function ProbabilityBar({ home, draw, away, label, gap = ' ', className }: ProbabilityBarProps) {
   const top = Math.max(home, draw, away);
+  // Where the pitch's centre (50 %) falls inside the draw zone, from 0 (its left edge) to 1.
+  // When it lands on the figure, the figure moves to the freer side instead of sitting under the circle.
+  const centre = draw > 0 ? (50 - home) / draw : -1;
+  const drawAlign = centre > 0.25 && centre < 0.75 ? (centre >= 0.5 ? 'justify-start' : 'justify-end') : 'justify-center';
   const zone = 'flex h-full min-w-[52px] items-center px-2 text-[13.5px] tabular-nums';
   return (
     <div
@@ -29,7 +33,7 @@ export function ProbabilityBar({ home, draw, away, label, gap = ' ', className 
       <span aria-hidden="true" style={{ flexGrow: home }} className={cn(zone, 'basis-0 justify-start bg-pitch text-white', home === top ? 'font-bold' : 'font-medium')}>
         {home}{gap}%
       </span>
-      <span aria-hidden="true" style={{ flexGrow: draw }} className={cn(zone, 'basis-0 justify-center bg-[#EEF4F1] text-ink', draw === top ? 'font-bold' : 'font-medium')}>
+      <span aria-hidden="true" style={{ flexGrow: draw }} className={cn(zone, drawAlign, 'basis-0 bg-[#EEF4F1] text-ink', draw === top ? 'font-bold' : 'font-medium')}>
         {draw}{gap}%
       </span>
       <span aria-hidden="true" style={{ flexGrow: away }} className={cn(zone, 'basis-0 justify-end bg-mint text-ink', away === top ? 'font-bold' : 'font-medium')}>

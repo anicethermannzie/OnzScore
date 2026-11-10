@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useGoBack } from '@/lib/navigation';
 import { useT } from '@/i18n/LocaleProvider';
@@ -68,12 +68,12 @@ const COUNTRY_FLAGS: Record<string, string> = {
 // ── Loading skeleton ──────────────────────────────────────────────────────────
 
 function PageSkeleton() {
+  const bone = 'mx-3.5 mt-3 rounded-card bg-chalk motion-safe:animate-pulse';
   return (
-    <div className="px-4 md:px-6 py-6 max-w-4xl mx-auto space-y-5 animate-live-pulse">
-      <div className="h-10 bg-card rounded-lg" />
-      <div className="h-44 rounded-lg bg-card" />
-      <div className="h-12 rounded-lg bg-card" />
-      <div className="h-64 rounded-lg bg-card" />
+    <div aria-hidden="true">
+      <div className={`${bone} h-[310px]`} />
+      <div className={`${bone} h-11`} />
+      <div className={`${bone} h-40`} />
     </div>
   );
 }
@@ -89,7 +89,7 @@ export default function PredictionPage() {
 
 function PredictionPageInner() {
   const { matchId } = useParams<{ matchId: string }>();
-  const goBack      = useGoBack('/matches');
+  const goBack      = useGoBack('/');
   const t           = useT();
   const fixtureId   = parseInt(matchId, 10);
 

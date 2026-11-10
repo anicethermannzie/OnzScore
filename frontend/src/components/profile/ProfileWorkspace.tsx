@@ -62,32 +62,32 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
   };
 
   return (
-    <main className="min-h-screen bg-[#07100e] px-4 pb-16 pt-6 text-[#edf5f0] md:px-6 lg:pt-10">
+    <main className="min-h-screen bg-white px-4 pb-16 pt-6 text-ink md:px-6 lg:pt-10">
       <div className="mx-auto max-w-6xl space-y-6">
-        <header className="border-b border-white/10 pb-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#00d084]">{t('Account & intelligence')}</p>
+        <header className="border-b border-chalk pb-6">
+          <p className="text-[13px] font-semibold  text-pitch">{t('Account & intelligence')}</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{t('Your OnzScore workspace')}</h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/50">{t('Manage access and revisit the model signal sets you have saved on this device.')}</p>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-muted">{t('Manage access and revisit the model signal sets you have saved on this device.')}</p>
         </header>
 
         <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-          <div className="rounded-2xl border border-white/10 bg-[#0b1714] p-5 sm:p-7">
+          <div className="rounded-2xl border border-chalk bg-white p-5 sm:p-7">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-              <Avatar className="h-20 w-20 shrink-0 border border-white/10"><AvatarFallback className={cn('text-2xl font-bold text-[#03100b]', avatarBg)}>{getInitials(user.username)}</AvatarFallback></Avatar>
-              <div className="min-w-0 flex-1"><p className="text-[11px] uppercase tracking-[0.18em] text-white/40">{t('Account overview')}</p><h2 className="mt-1 truncate text-2xl font-semibold">{user.username}</h2><p className="truncate text-sm text-white/55">{user.email}</p>{user.createdAt && <p className="mt-2 text-xs text-white/35">{t('Member since {date}', { date: formatFullDate(user.createdAt, dateLocale) })}</p>}</div>
-              <span className={cn('inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold', plan === 'vip' ? 'border-vip/40 bg-vip/10 text-vip' : 'border-[#00d084]/30 bg-[#00d084]/10 text-[#00d084]')}><ShieldCheck className="h-3.5 w-3.5" /> {planLabel}</span>
+              <Avatar className="h-20 w-20 shrink-0 border border-chalk"><AvatarFallback className={cn('text-2xl font-bold text-white', avatarBg)}>{getInitials(user.username)}</AvatarFallback></Avatar>
+              <div className="min-w-0 flex-1"><p className="text-[13px]  text-ink-muted">{t('Account overview')}</p><h2 className="mt-1 truncate text-2xl font-semibold">{user.username}</h2><p className="truncate text-sm text-ink-muted">{user.email}</p>{user.createdAt && <p className="mt-2 text-xs text-ink-muted">{t('Member since {date}', { date: formatFullDate(user.createdAt, dateLocale) })}</p>}</div>
+              <span className={cn('inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold', plan === 'vip' ? 'border-vip/40 bg-vip/10 text-vip' : 'border-pitch bg-tint text-pitch')}><ShieldCheck className="h-3.5 w-3.5" /> {planLabel}</span>
             </div>
           </div>
 
-          <section className="rounded-2xl border border-[#00d084]/25 bg-[#0b1d17] p-5 sm:p-7">
-            <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-[#00d084]" /><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('Plan & access')}</p></div>
+          <section className="rounded-2xl border border-pitch bg-white p-5 sm:p-7">
+            <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-pitch" /><p className="text-[13px] font-semibold  text-pitch">{t('Plan & access')}</p></div>
             <h2 className="mt-3 text-xl font-semibold">{planLabel}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-white/55">{planDetail}</p>
-            {trialActive && <p className="mt-2 text-xs text-[#00d084]">{t('Trial period active · Free access level')}</p>}
-            {renewal && plan === 'vip' && <p className="mt-2 text-xs text-white/40">{subscription?.cancelAtPeriodEnd ? t('Access continues until {date}.', { date: renewal }) : t('Renews {date}.', { date: renewal })}</p>}
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">{planDetail}</p>
+            {trialActive && <p className="mt-2 text-xs text-pitch">{t('Trial period active · Free access level')}</p>}
+            {renewal && plan === 'vip' && <p className="mt-2 text-xs text-ink-muted">{subscription?.cancelAtPeriodEnd ? t('Access continues until {date}.', { date: renewal }) : t('Renews {date}.', { date: renewal })}</p>}
             {billingError && <p role="alert" className="mt-3 text-xs text-red-300">{t(billingError)}</p>}
             <PushOptIn className="mt-4" />
-            {paymentFailed && <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-400/20 bg-amber-400/10 p-3 text-xs text-amber-100"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" /> <VipText>{t('Your last payment failed. Update your payment method to keep VIP access.')}</VipText></div>}
+            {paymentFailed && <div className="mt-4 flex items-start gap-2 rounded-lg border border-chalk bg-field p-3 text-xs text-ink"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted" /> <VipText>{t('Your last payment failed. Update your payment method to keep VIP access.')}</VipText></div>}
             <div className="mt-5 flex flex-wrap gap-2">{plan !== 'vip' && <Button size="sm" className="bg-vip text-vip-foreground hover:bg-vip hover:brightness-110" onClick={() => { onClearBillingError(); onUpgrade(); }} disabled={isRedirecting}>{isRedirecting ? t('Opening checkout…') : t('Upgrade to VIP')}</Button>}{subscription && <Button variant="outline" size="sm" onClick={() => { onClearBillingError(); onManage(); }} disabled={isRedirecting}>{isRedirecting ? t('Opening portal…') : t('Manage subscription')}</Button>}</div>
             {plan !== 'vip' && <MobileMoneyButton className="mt-3 items-start" />}
           </section>
@@ -99,22 +99,22 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
 
         {/* What used to be in the top menu: useful after the first visit. */}
         <nav aria-label={t('Your space')} className="grid gap-3 sm:grid-cols-3">
-          <Link href="/my-coupons" className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#0b1714] p-4 hover:border-[#00d084]/50"><TicketIcon className="h-5 w-5 text-[#00d084]" aria-hidden="true" /><span><span className="block font-semibold">{t('My coupons')}</span><span className="text-xs text-white/50">{t('Your saved coupons, checked after the matches.')}</span></span></Link>
-          <Link href="/my-picks" className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#0b1714] p-4 hover:border-[#00d084]/50"><Target className="h-5 w-5 text-[#00d084]" aria-hidden="true" /><span><span className="block font-semibold">{t('My picks')}</span><span className="text-xs text-white/50">{t('Your own calls and your hit rate against the model.')}</span></span></Link>
-          <Link href="/track-record" className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#0b1714] p-4 hover:border-[#00d084]/50"><BarChart3 className="h-5 w-5 text-[#00d084]" aria-hidden="true" /><span><span className="block font-semibold">{t('Track record')}</span><span className="text-xs text-white/50">{t('Every past prediction, graded.')}</span></span></Link>
+          <Link href="/my-coupons" className="flex items-center gap-3 rounded-2xl border border-chalk bg-white p-4 hover:border-pitch"><TicketIcon className="h-5 w-5 text-pitch" aria-hidden="true" /><span><span className="block font-semibold">{t('My coupons')}</span><span className="text-xs text-ink-muted">{t('Your saved coupons, checked after the matches.')}</span></span></Link>
+          <Link href="/my-picks" className="flex items-center gap-3 rounded-2xl border border-chalk bg-white p-4 hover:border-pitch"><Target className="h-5 w-5 text-pitch" aria-hidden="true" /><span><span className="block font-semibold">{t('My picks')}</span><span className="text-xs text-ink-muted">{t('Your own calls and your hit rate against the model.')}</span></span></Link>
+          <Link href="/track-record" className="flex items-center gap-3 rounded-2xl border border-chalk bg-white p-4 hover:border-pitch"><BarChart3 className="h-5 w-5 text-pitch" aria-hidden="true" /><span><span className="block font-semibold">{t('Track record')}</span><span className="text-xs text-ink-muted">{t('Every past prediction, graded.')}</span></span></Link>
         </nav>
 
         <section className="grid gap-6 lg:grid-cols-[1fr_auto]">
-          <div className="rounded-2xl border border-white/10 bg-[#0b1714] p-5 sm:p-7"><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('Product status')}</p><h2 className="mt-2 text-xl font-semibold">{t('Analysis history')}</h2><p className="mt-1 text-sm text-white/45">{t('Personal prediction history is not available yet.')}</p><div className="mt-5 rounded-xl border border-white/10 bg-white/[0.02] p-5"><EmptyState icon={Inbox} title={t('Analysis history is coming soon')} description={t('OnzScore does not currently record which predictions you have viewed or followed.')} /></div></div>
-          <div className="rounded-2xl border border-white/10 bg-[#0b1714] p-5 sm:min-w-[250px] sm:p-7">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">{t('Account action')}</p>
+          <div className="rounded-2xl border border-chalk bg-white p-5 sm:p-7"><p className="text-[13px] font-semibold  text-pitch">{t('Product status')}</p><h2 className="mt-2 text-xl font-semibold">{t('Analysis history')}</h2><p className="mt-1 text-sm text-ink-muted">{t('Personal prediction history is not available yet.')}</p><div className="mt-5 rounded-xl border border-chalk bg-field p-5"><EmptyState icon={Inbox} title={t('Analysis history is coming soon')} description={t('OnzScore does not currently record which predictions you have viewed or followed.')} /></div></div>
+          <div className="rounded-2xl border border-chalk bg-white p-5 sm:min-w-[250px] sm:p-7">
+            <p className="text-[13px] font-semibold  text-ink-muted">{t('Account action')}</p>
             <h2 className="mt-2 text-lg font-semibold">{t('Sign out')}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-white/45">{t('End this session and clear local user state.')}</p>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">{t('End this session and clear local user state.')}</p>
             <Button variant="outline" size="sm" className="mt-5 border-red-400/30 text-red-300 hover:bg-red-400/10" onClick={onLogout}><LogOut className="mr-2 h-3.5 w-3.5" /> {t('Log out')}</Button>
 
-            <div className="mt-8 border-t border-white/10 pt-6">
+            <div className="mt-8 border-t border-chalk pt-6">
               <h2 className="text-lg font-semibold text-red-300">{t('Delete account')}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-white/45">{t('Permanently deletes your account and saved data, and cancels any active subscription. This cannot be undone.')}</p>
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">{t('Permanently deletes your account and saved data, and cancels any active subscription. This cannot be undone.')}</p>
               {!deleteOpen ? (
                 <Button variant="outline" size="sm" className="mt-5 border-red-400/30 text-red-300 hover:bg-red-400/10" onClick={() => setDeleteOpen(true)}>
                   <Trash2 className="mr-2 h-3.5 w-3.5" /> {t('Delete account')}
@@ -122,7 +122,7 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
               ) : (
                 <div className="mt-5 space-y-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="delete-password" className="text-xs text-white/55">{t('Enter your password to confirm')}</Label>
+                    <Label htmlFor="delete-password" className="text-xs text-ink-muted">{t('Enter your password to confirm')}</Label>
                     <Input
                       id="delete-password"
                       type="password"

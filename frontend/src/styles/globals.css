@@ -118,21 +118,20 @@
     @apply border border-border bg-[hsl(var(--panel-raised))] rounded-lg;
   }
 
-  /* Section header: 2-digit index · mono uppercase label · hairline rule.
+  /* Section header: sentence-case label and a hairline rule (no upper-case since v3).
      Only use a numbered index where the sections are genuinely a sequence;
      otherwise pass data-plain. */
   .section-title {
-    @apply flex items-center gap-3 font-mono text-[11px] font-medium uppercase
-           tracking-label text-muted-foreground;
+    @apply flex items-center gap-3 text-[13.5px] font-semibold text-muted-foreground;
   }
   .section-title::after {
     content: '';
     @apply h-px flex-1 bg-border;
   }
 
-  /* Micro-label — the small uppercase captions used throughout the desk */
+  /* Small caption. Sentence case: the brand has no upper-case labels. */
   .label {
-    @apply font-mono text-[10px] font-medium uppercase tracking-label text-muted-foreground;
+    @apply text-[13px] font-medium text-muted-foreground;
   }
 
   /* Match / list row surface */
@@ -150,7 +149,7 @@
   /* Status tick — small rectangle, not a pill */
   .tick {
     @apply inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5
-           font-mono text-[10px] font-semibold uppercase tracking-wider;
+           text-[12px] font-semibold tabular-nums;
   }
 
   /* Kept for back-compat with existing markup; now a plain mono chip */
