@@ -90,6 +90,34 @@ so remapping them restyles the whole app at once. Choices worth knowing:
 | `CountryFlag` | Round flag (`country.flag`), 20-22 px, ink rim at 25% |
 | `GoldButton` | 52 px, radius 14, gold gradient, label `#271A04`. **VIP actions only.** A real `<button>`, or `<a>` with `href` |
 
+## Shell (redesign v3)
+
+Every screen, for members and visitors, sits in the same shell (`frontend/src/components/shell/`).
+The public landing (`/decouvrir`) and the welcome flow keep their own chrome.
+
+| Part | Spec |
+|---|---|
+| Field | Page background `field` `#F3F6F4`. Content is one column, 560px at most, centred |
+| Block | White, `rounded-card` (16px), `chalk` border. One block per competition or per topic, never one per row |
+| Header (`AppHeader`) | 64px, `pitch`, white text. Left: round 44px menu button (black 18 %, white rim 35 %), or a back arrow on sub-pages. Centre: page title, 17px / 600. Right: "?" (explains the screen) and the page's own button |
+| Side menu (`SideMenu`) | 306px, `menu` `#F7F9F8`, dark veil behind. Closes with the cross, a veil click or Escape; focus is trapped (Radix Dialog). From 1280px it stays open as a left rail |
+| Menu row | 36px tile (`tint` `#E7F0EC`, `pitch` icon), 16px label, `chalk` line under the label |
+| Bottom bar (`FloatingBar`) | White, `rounded-bar` (32px), 14px from the edges, `shadow-bar`. Five 56px entries: Matchs, En direct, VIP, Favoris, Analyses. Active: `tint` tile, `pitch`, 700. VIP is the only gold entry |
+
+Titles and "?" texts are declared per route in `shell/screens.ts`. A page can set its own title or
+add a header button with `useShellHeader`.
+
+### Match list (`components/home-screen/`)
+
+- `ProbabilityBar`: full width, home `pitch` (white text), draw `#EEF4F1`, away `mint` (ink text), the
+  figure written in each zone, halfway line and centre circle in the middle.
+- Six figures under the bar: `1`, `N`, `2`, `−2,5`, `+2,5`, `BTTS`. **Always the model's probability in
+  percent, never a price.** Highlighted (`tint-strong` `#E7F4EE`, `pitch`, 700): the most likely result,
+  and a goal figure from 55 %.
+- Free members: the goal figures are one gold padlock group linking to `/vip`.
+- "Afficher les probabilités" hides the bar and the figures; the choice is kept per user
+  (`stores/preferencesStore.ts`).
+
 ## Rules for every screen
 
 - Touch targets at least 44 px. Text contrast at least 4.5:1. Real `<button>` / `<a>`. `aria-label` on icon-only controls.

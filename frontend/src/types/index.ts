@@ -185,6 +185,8 @@ export interface Prediction {
   after_kickoff?: boolean;
   generated_at: string;
   markets?: PredictionMarkets;
+  /** Total goals and both-teams-to-score for match lists (fractions). VIP only: absent for free callers. */
+  goals?: { over_2_5: number; under_2_5: number; btts_yes: number } | null;
 }
 
 /** Plan context the API attaches to every prediction response. */

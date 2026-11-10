@@ -34,7 +34,7 @@ export function TrialLine() {
   };
 
   return (
-    <div role="note" className="flex min-h-11 items-center gap-3 bg-gold-bg pl-5 text-[13.5px] text-ink">
+    <div role="note" className="flex min-h-11 items-center gap-3 bg-gold-bg pl-4 text-[13.5px] text-ink">
       <p className="min-w-0 flex-1 leading-snug">{t('VIP trial: {left} left', { left: formatDistance(ends, now, { locale: dateLocale }) })}</p>
       <Link href="/vip" className="flex min-h-11 shrink-0 items-center font-bold text-gold-text underline underline-offset-2">
         {t('Try VIP')}

@@ -67,7 +67,7 @@ describe('BudgetLine', () => {
     signIn(user());
     setWellbeing(wellbeing({ usedRatio: 0.4 }));
     const out = fr(<BudgetLine />);
-    expect(out).toContain('border-t border-chalk');
+    expect(out).toContain('border border-chalk bg-white');
     expect(out).toContain('text-ink-muted');
     expect(out).toContain('40\u00A0%');
     expect(out).not.toContain('font-bold');
@@ -163,23 +163,20 @@ describe('TodayCoupons rows', () => {
 });
 
 describe('HomeScreen: visitor and member', () => {
-  it('visitor: "Se connecter" at the top, no trial line, profile tab goes to /login', () => {
+  // The header, the menu and the bottom bar now come from the shell (see shell.test.tsx).
+  it('visitor: day pills, the probability switch and the search field, no trial line, the legal line', () => {
     const out = fr(<HomeScreen />);
-    expect(out).toContain('>Se connecter</a>');
+    for (const label of ['>Hier<', '>Aujourd’hui<', '>Demain<']) expect(out).toContain(label);
+    expect(out).toContain('role="switch"');
+    expect(out).toContain('type="search"');
     expect(out).not.toContain('Essayer le VIP');
-    expect(anchors(out).find((a) => a.includes('href="/login"') && a.includes('aria-current')) ?? '').toBe('');
-    expect(anchors(out).filter((a) => a.includes('href="/login"')).length).toBeGreaterThanOrEqual(2);
     expect(out).toContain('OnzScore n’est pas un service de paris');
   });
-  it('member: avatar to the profile, trial line, profile tab goes to /profile', () => {
+  it('member: the trial line while the trial runs', () => {
     signIn(user({ trialEndsAt: inDays(2) }));
-    const out = fr(<HomeScreen />);
-    expect(out).not.toContain('>Se connecter</a>');
-    expect(out).toContain('aria-label="Ouvrir votre profil"');
-    expect(out).toContain('Essayer le VIP');
-    expect(anchors(out).filter((a) => a.includes('href="/profile"')).length).toBeGreaterThanOrEqual(2);
+    expect(fr(<HomeScreen />)).toContain('Essayer le VIP');
   });
-  it('shows the budget line under the tabs while loading, for a member with a budget', () => {
+  it('shows the budget line while loading, for a member with a budget', () => {
     signIn(user());
     setWellbeing(wellbeing());
     expect(fr(<HomeScreen />)).toContain('role="status"');

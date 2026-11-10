@@ -66,3 +66,16 @@ export function useHomeFeed(date: string, isToday: boolean): HomeFeed {
     retry,
   };
 }
+
+/** Today's predictions by fixture id, for screens that list matches from another source (live, favourites). */
+export function useTodayPredictions(): Map<number, Prediction> {
+  const [predictions, setPredictions] = useState<Map<number, Prediction>>(() => new Map());
+  useEffect(() => {
+    let cancelled = false;
+    predictionApi.today()
+      .then((res) => { if (!cancelled) setPredictions(new Map(predictionsFromResponse(res.data).map((p) => [p.fixture_id, p]))); })
+      .catch((err) => logger.error("Failed to load today's predictions", err));
+    return () => { cancelled = true; };
+  }, []);
+  return predictions;
+}

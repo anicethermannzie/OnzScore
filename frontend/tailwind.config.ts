@@ -73,6 +73,11 @@ const config: Config = {
         // never for text); text uses `gold-text`, tint uses `gold-bg`.
         gold:      { DEFAULT: '#C99A2E', text: '#85601C', bg: '#FBF4E2' },
         loss:      '#E4A29C',
+        // v3 shell surfaces (DESIGN.md, "Shell"): page field, quiet green tint
+        // (icon tiles, active tab, strongest figure), side-menu surface.
+        field:     '#F3F6F4',
+        tint:      { DEFAULT: '#E7F0EC', strong: '#E7F4EE' },
+        menu:      '#F7F9F8',
         panel: {
           DEFAULT: 'hsl(var(--panel))',
           raised:  'hsl(var(--panel-raised))',
@@ -85,10 +90,14 @@ const config: Config = {
         hero:  '24px',                             // hero blocks, pitch
         block: '20px',                             // content blocks
         btn:   '14px',                             // buttons
+        card:  '16px',                             // v3 white blocks on the field
+        bar:   '32px',                             // v3 floating bottom bar
       },
       boxShadow: {
         hero: '0 22px 44px -28px rgba(10,79,58,.6)',
         gold: '0 20px 40px -26px rgba(133,96,28,.7)',
+        bar:  '0 16px 36px -14px rgba(10,79,58,.38), 0 2px 6px -2px rgba(10,79,58,.12)',
+        menu: '18px 0 44px -22px rgba(16,35,28,.55)',
       },
       // Weights stop at 700: the heavier utilities are pinned to it.
       fontWeight: { extrabold: '700', black: '700' },

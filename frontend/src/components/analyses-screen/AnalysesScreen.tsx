@@ -4,9 +4,7 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { useLocale } from '@/i18n/LocaleProvider';
-import { BottomBar } from '@/components/home-screen/BottomBar';
 import { CalmNoticeGate } from '@/components/home-screen/CalmLine';
-import { HomeHeader } from '@/components/home-screen/HomeHeader';
 import { HomeLegal } from '@/components/home-screen/HomeLegal';
 import { ResultRows, TodayCoupons, WeekendRows } from './CouponRows';
 
@@ -16,14 +14,11 @@ import { ResultRows, TodayCoupons, WeekendRows } from './CouponRows';
  */
 export function AnalysesScreen() {
   const { t } = useLocale();
-  const username = useAuthStore((s) => s.user?.username ?? null);
   const signedIn = useAuthStore((s) => s.isAuthenticated);
 
   return (
-    <div className="bg-white text-ink">
+    <div className="mx-3.5 mt-3 overflow-hidden rounded-card border border-chalk bg-white text-ink">
       <div className="mx-auto w-full max-w-[560px]">
-        <HomeHeader username={username} />
-        <h1 className="border-b border-chalk px-5 pb-3 pt-1 font-display text-[22px] font-bold leading-tight text-ink">{t('Analyses')}</h1>
 
         <CalmNoticeGate>
           <TodayCoupons signedIn={signedIn} />
@@ -39,7 +34,6 @@ export function AnalysesScreen() {
         </div>
         <HomeLegal />
       </div>
-      <BottomBar active="analyses" signedIn={signedIn} />
     </div>
   );
 }

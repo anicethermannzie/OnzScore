@@ -62,7 +62,7 @@ export function BetSlip() {
       {!isExpanded && (
         <div
           onClick={toggleExpanded}
-          className="fixed bottom-16 md:bottom-4 left-1/2 -translate-x-1/2 w-[92%] max-w-lg z-50 bg-card border border-primary/40 hover:border-primary/60 rounded-lg cursor-pointer p-4 flex items-center justify-between text-sm transition-colors select-none"
+          className="fixed bottom-[calc(96px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[92%] max-w-lg z-50 bg-card border border-primary/40 hover:border-primary/60 rounded-lg cursor-pointer p-4 flex items-center justify-between text-sm transition-colors select-none"
         >
           <div className="flex items-center gap-3">
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">

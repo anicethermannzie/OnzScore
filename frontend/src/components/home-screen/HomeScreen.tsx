@@ -3,31 +3,39 @@
 import { useMemo, useState } from 'react';
 import { useAuthStore } from '@/stores/authStore';
 import { useFavoritesStore } from '@/stores/favoritesStore';
-import { BottomBar } from './BottomBar';
+import { preferencesOf, usePreferencesStore, userKeyOf } from '@/stores/preferencesStore';
+import { useHydrated } from '@/hooks/useHydrated';
 import { BudgetLine } from './BudgetLine';
 import { CalmNoticeGate } from './CalmLine';
-import { DayTabs } from './DayTabs';
-import { EmptyDay, EmptyFilter, HeroSkeleton, ListSkeleton, LoadError } from './HomeStates';
-import { HomeFilters } from './HomeFilters';
-import { HomeHeader } from './HomeHeader';
+import { DayPills, MatchSearch, ProbabilityToggle } from './HomeControls';
+import { EmptyDay, EmptyFilter, EmptySearch, HeroSkeleton, ListSkeleton, LoadError } from './HomeStates';
 import { HomeLegal } from './HomeLegal';
 import { MatchHero } from './MatchHero';
 import { MatchList } from './MatchList';
 import { TrialLine } from './TrialLine';
-import { buildDayTabs, filterFixtures, groupByCompetition, pickHero, type DayTab, type HomeFilter } from './homeModel';
+import { buildDayTabs, filterFixtures, groupByCompetition, pickHero, searchFixtures, type DayTab, type HomeFilter } from './homeModel';
 import { useHomeFeed } from './useHomeFeed';
 
 /**
- * The signed-in home: header, day tabs, the match to watch, filters, matches grouped by
- * competition, bottom bar. Content is one column, at most 560px wide, centred on desktop.
+ * Matches, the first screen of the app (the header and the bottom bar come from the shell).
+ * In order: day pills and filter, the "show probabilities" switch, the search field, the match
+ * to watch, then one block per competition.
  */
 export function HomeScreen() {
-  const username = useAuthStore((s) => s.user?.username ?? null);
+  const user = useAuthStore((s) => s.user);
   const signedIn = useAuthStore((s) => s.isAuthenticated);
   const favorites = useFavoritesStore((s) => s.leagues);
+  const hydrated = useHydrated();
+  const userKey = userKeyOf(signedIn ? user?.id : null);
+  // Read after hydration: the stored choice is not known while the server renders.
+  const showProbabilities = usePreferencesStore((s) => (hydrated ? preferencesOf(s, userKey).showProbabilities : true));
+  const setPreference = usePreferencesStore((s) => s.set);
+  const vip = signedIn && user?.plan === 'vip';
+
   const tabs = useMemo(() => buildDayTabs(), []);
   const [offset, setOffset] = useState<DayTab['offset']>(0);
   const [filter, setFilter] = useState<HomeFilter>('all');
+  const [query, setQuery] = useState('');
 
   const selected = tabs.find((tab) => tab.offset === offset) ?? tabs[1];
   const isToday = selected.offset === 0;
@@ -39,56 +47,48 @@ export function HomeScreen() {
     () => (feed.status === 'ready' ? pickHero(feed.fixtures, feed.predictions, feed.freePick, favoriteIds) : null),
     [feed.status, feed.fixtures, feed.predictions, feed.freePick, favoriteIds],
   );
-  const visible = useMemo(
+  const filtered = useMemo(
     () => filterFixtures(feed.fixtures, filter, feed.predictions, favoriteSet),
     [feed.fixtures, filter, feed.predictions, favoriteSet],
   );
+  const visible = useMemo(() => searchFixtures(filtered, query), [filtered, query]);
   const groups = useMemo(() => groupByCompetition(visible, favoriteIds), [visible, favoriteIds]);
   // Visitors are sent to sign up from a match; members open the match page (VIP parts stay locked there).
   const hrefFor = (fixtureId: number) => (signedIn ? `/predictions/${fixtureId}` : '/register');
+  const searching = query.trim() !== '';
+  const heroBlock = hero && !searching ? <MatchHero hero={hero} href={hrefFor(hero.fixture.fixture.id)} /> : null;
 
   return (
-    <div className="bg-white text-ink">
-      <div className="mx-auto w-full max-w-[560px]">
-        <HomeHeader username={username} />
-        <DayTabs tabs={tabs} selected={offset} onSelect={setOffset} />
-        {signedIn && <TrialLine />}
+    <div className="text-ink">
+      <DayPills tabs={tabs} selected={offset} onSelect={setOffset} filter={filter} onFilter={setFilter} />
+      <ProbabilityToggle checked={showProbabilities} onChange={(value) => setPreference(userKey, { showProbabilities: value })} />
+      <MatchSearch value={query} onChange={setQuery} />
+      {signedIn && <div className="mx-3.5 mt-3 overflow-hidden rounded-card empty:hidden"><TrialLine /></div>}
 
-        {feed.status === 'loading' && (
-          <>
-            {isToday && <HeroSkeleton />}
-            {signedIn && <BudgetLine />}
-            <ListSkeleton />
-          </>
-        )}
+      {feed.status === 'loading' && (
+        <>
+          {isToday && <HeroSkeleton />}
+          <ListSkeleton showProbabilities={showProbabilities && isToday} />
+        </>
+      )}
 
-        {feed.status === 'error' && (
-          <>
-            {signedIn && <BudgetLine />}
-            <LoadError onRetry={feed.retry} />
-          </>
-        )}
+      {feed.status === 'error' && <LoadError onRetry={feed.retry} />}
 
-        {feed.status === 'ready' && feed.fixtures.length === 0 && (
-          <>
-            {signedIn && <BudgetLine />}
-            <EmptyDay onSeeTomorrow={offset <= 0 ? () => setOffset(1) : undefined} />
-          </>
-        )}
+      {feed.status === 'ready' && feed.fixtures.length === 0 && (
+        <EmptyDay onSeeTomorrow={offset <= 0 ? () => setOffset(1) : undefined} />
+      )}
 
-        {feed.status === 'ready' && feed.fixtures.length > 0 && (
-          <>
-            {signedIn ? <CalmNoticeGate>{hero && <MatchHero hero={hero} href={hrefFor(hero.fixture.fixture.id)} />}</CalmNoticeGate> : hero && <MatchHero hero={hero} href={hrefFor(hero.fixture.fixture.id)} />}
-            {signedIn && <BudgetLine />}
-            <HomeFilters value={filter} onChange={setFilter} />
-            {groups.length === 0
-              ? <EmptyFilter onShowAll={() => setFilter('all')} />
-              : <MatchList groups={groups} predictions={feed.predictions} hrefFor={hrefFor} />}
-          </>
-        )}
-        <HomeLegal />
-      </div>
-      <BottomBar active="matches" signedIn={signedIn} />
+      {feed.status === 'ready' && feed.fixtures.length > 0 && (
+        <>
+          {signedIn ? <CalmNoticeGate>{heroBlock}</CalmNoticeGate> : heroBlock}
+          {groups.length === 0
+            ? searching ? <EmptySearch query={query.trim()} /> : <EmptyFilter onShowAll={() => setFilter('all')} />
+            : <MatchList groups={groups} predictions={feed.predictions} hrefFor={hrefFor} vip={vip} showProbabilities={showProbabilities} />}
+        </>
+      )}
+
+      {signedIn && <BudgetLine />}
+      <HomeLegal />
     </div>
   );
 }

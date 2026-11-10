@@ -46,7 +46,7 @@ export function BudgetLine() {
   }
 
   return (
-    <div role="status" className="mx-5 mt-4 flex items-center justify-between gap-3 border-t border-chalk pt-1 text-[13.5px] text-ink-muted">
+    <div role="status" className="mx-3.5 mt-3 flex items-center justify-between gap-3 rounded-card border border-chalk bg-white px-4 py-1 text-[13.5px] text-ink-muted">
       <p className={`min-w-0 flex-1 leading-snug ${alert ? 'py-2' : 'py-1'}`}>{message}</p>
       {alert && (
         <Link href="/profile#wellbeing" className="flex min-h-11 shrink-0 items-center font-bold text-pitch underline underline-offset-2">

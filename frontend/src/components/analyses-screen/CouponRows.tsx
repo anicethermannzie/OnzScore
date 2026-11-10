@@ -46,7 +46,7 @@ function Chance({ pct }: { pct: number }) {
 export function TodayCoupons({ signedIn }: { signedIn: boolean }) {
   const { t } = useLocale();
   const { tickets, isLoading, lockedTiers } = useTickets();
-  if (isLoading) return <ListSkeleton groups={1} rows={3} />;
+  if (isLoading) return <ListSkeleton groups={1} showProbabilities={false} />;
   const locked = TIERS.filter((tier) => lockedTiers.includes(tier) && !tickets.some((x) => x.tier === tier));
   if (tickets.length === 0 && locked.length === 0) return null;
   const href = signedIn ? '/picks' : '/register';

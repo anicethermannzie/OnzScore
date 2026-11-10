@@ -20,6 +20,8 @@ interface LiveScoreUpdate {
 export function useLiveMatches() {
   const [fixtures, setFixtures] = useState<ApiFixture[]>([]);
   const [loading,  setLoading]  = useState(true);
+  // True while the list could not be read at all (nothing to show yet).
+  const [failed, setFailed] = useState(false);
 
   // Keep the latest list in a ref so the socket handler is never stale
   const fixturesRef = useRef<ApiFixture[]>([]);
@@ -30,8 +32,10 @@ export function useLiveMatches() {
       const list: ApiFixture[] = Array.isArray(data?.response) ? data.response : [];
       fixturesRef.current = list;
       setFixtures(list);
+      setFailed(false);
     } catch {
-      // keep showing previous data on transient errors
+      // keep showing previous data on transient errors; with no data yet, say so
+      if (fixturesRef.current.length === 0) setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -77,5 +81,6 @@ export function useLiveMatches() {
     return () => { socket.off('live:score', handleUpdate); };
   }, []);
 
-  return { fixtures, loading };
+  const retry = useCallback(() => { setLoading(true); void fetchLive(); }, [fetchLive]);
+  return { fixtures, loading, failed, retry };
 }

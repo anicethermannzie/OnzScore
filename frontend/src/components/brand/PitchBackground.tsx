@@ -21,29 +21,47 @@ const STYLE: CSSProperties = {
   ].join(', '),
 };
 
+// The same pitch lying on its side (goals left and right), for wide, short blocks. It is
+// stretched to the box, so the centre circle is left out: a stretched circle reads as a mistake.
+const MARKINGS_WIDE = [
+  'M8 8H517V332H8Z',
+  'M262.5 8V332',
+  'M8 99H90V241H8',
+  'M8 140H36V200H8',
+  'M517 99H435V241H517',
+  'M517 140H489V200H517',
+].join('');
+
 export interface PitchBackgroundProps {
+  /** `wide`: goals on the left and right, for blocks much wider than tall. */
+  orientation?: 'tall' | 'wide';
   children?: ReactNode;
   className?: string;
 }
 
 /** Decorative pitch surface. Content passed as children is laid over it. */
-export function PitchBackground({ children, className }: PitchBackgroundProps) {
+export function PitchBackground({ children, className, orientation = 'tall' }: PitchBackgroundProps) {
+  const wide = orientation === 'wide';
   return (
     <div className={cn('relative overflow-hidden text-white', className)} style={STYLE}>
       <svg
         aria-hidden="true"
         focusable="false"
-        viewBox="0 0 340 525"
-        preserveAspectRatio="xMidYMid slice"
+        viewBox={wide ? '0 0 525 340' : '0 0 340 525'}
+        preserveAspectRatio={wide ? 'none' : 'xMidYMid slice'}
         className="pointer-events-none absolute inset-0 h-full w-full"
         fill="none"
         stroke="#FFFFFF"
         strokeOpacity={0.38}
         strokeWidth={1.2}
       >
-        <path d={MARKINGS} vectorEffect="non-scaling-stroke" />
-        <circle cx="170" cy="262.5" r="45.75" vectorEffect="non-scaling-stroke" />
-        <circle cx="170" cy="262.5" r="1.8" fill="#FFFFFF" fillOpacity={0.38} stroke="none" />
+        <path d={wide ? MARKINGS_WIDE : MARKINGS} vectorEffect="non-scaling-stroke" />
+        {!wide && (
+          <>
+            <circle cx="170" cy="262.5" r="45.75" vectorEffect="non-scaling-stroke" />
+            <circle cx="170" cy="262.5" r="1.8" fill="#FFFFFF" fillOpacity={0.38} stroke="none" />
+          </>
+        )}
       </svg>
       <div className="relative h-full">{children}</div>
     </div>

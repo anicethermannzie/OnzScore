@@ -4,6 +4,9 @@
  */
 export const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? 'dev';
 
+/** The product version shown to people (side menu). The build identifier above changes on every deploy. */
+export const PRODUCT_VERSION = '3.0.0';
+
 /** How often an open tab asks the server which build is live. */
 export const VERSION_CHECK_MS = 5 * 60 * 1000;
 
