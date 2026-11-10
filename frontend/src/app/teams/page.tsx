@@ -72,10 +72,10 @@ function TeamSearch() {
         <Block key={team.id} aria-label={team.name}>
           <div className="flex items-center gap-3 px-4 py-3">
             <TeamCrest src={team.logo} name="" size={28} />
-            <div className="min-w-0">
+            <Link href={`/teams/${team.id}`} className="min-w-0 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch">
               <h2 className="truncate text-[17px] font-bold text-ink">{team.name}</h2>
               <p className="truncate text-[13.5px] text-ink-muted">{team.leagues.join(', ')}</p>
-            </div>
+            </Link>
           </div>
           {team.today && (() => {
             const f = team.today;

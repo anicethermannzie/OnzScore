@@ -69,9 +69,6 @@ const GROUPS: { title: string; items: Item[] }[] = [
   },
 ];
 
-/** Statistics pages that arrive with phase C of the redesign: not linked until they exist. */
-const PENDING = new Set(['/stats/streaks', '/stats/head-to-head', '/stats/goals', '/stats/half-time']);
-
 const rowClass =
   'group flex min-h-[52px] w-full items-center gap-3.5 pl-3.5 text-left text-[16px] text-ink ' +
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-pitch';
@@ -131,7 +128,7 @@ export function MenuContent({ onNavigate }: { onNavigate?: () => void }) {
 
       <nav aria-label={t('Menu')} className="flex-1 overflow-y-auto overscroll-contain pb-2">
         {GROUPS.map((group) => {
-          const items = group.items.filter((item) => (!item.when || (item.when === 'member') === member) && !PENDING.has(item.href ?? ''));
+          const items = group.items.filter((item) => (!item.when || (item.when === 'member') === member));
           return (
             <section key={group.title}>
               <h2 className="px-3.5 pb-1.5 pt-4 text-[13.5px] font-semibold text-ink-muted">{t(group.title)}</h2>

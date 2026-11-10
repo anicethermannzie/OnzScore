@@ -52,6 +52,10 @@ const EXACT: Record<string, Screen> = {
   '/leagues': { title: tk('Competitions'), help: tk('Every competition OnzScore follows. Star one to see it first in the match list.') },
   '/track-record': { title: tk('Model record'), help: tk('How often the model was right, measured on finished matches. Misses are counted too.') },
   '/teams': { title: tk('Teams'), help: tk('Type the name of a team to see its match of the day and its next matches, whatever the date.') },
+  '/stats/streaks': { title: tk('Team streaks'), help: tk('Teams on a run of wins, matches unbeaten, matches with over 2.5 goals or both teams scoring, counted on finished matches of the season.') },
+  '/stats/head-to-head': { title: tk('Head-to-head'), help: tk('For today’s matches: how many times the two teams met lately and who won.') },
+  '/stats/goals': { title: tk('Goal stats'), help: tk('Goals per match and the share of matches over 1.5, 2.5 and 3.5 goals, team by team.') },
+  '/stats/half-time': { title: tk('Half-time and full time'), help: tk('How matches went from half-time to full time: the nine combinations, for the season and, for VIP members, for today’s matches.') },
   '/my-picks': { title: tk('My selections'), help: tk('The outcomes you chose, locked at kick-off and compared with the result.') },
   '/my-coupons': { title: tk('My selections'), back: '/my-picks', help: HELP_DEFAULT },
   '/login': { title: tk('Sign In'), back: '/', help: HELP_DEFAULT },
@@ -66,6 +70,7 @@ const EXACT: Record<string, Screen> = {
 
 const PREFIX: [string, Screen][] = [
   ['/predictions/', { title: tk('Match'), back: '/', help: tk('The probabilities of this match, the recent form of both teams, their last meetings and the goal figures.') }],
+  ['/teams/', { title: tk('Team'), back: '/teams', help: tk('A team’s recent form, its next matches and its season statistics.') }],
   ['/leagues/', { title: tk('Competition'), back: '/leagues', help: tk('The table and the matches of this competition.') }],
   ['/billing/', { title: tk('VIP'), back: '/vip', help: HELP_DEFAULT }],
 ];

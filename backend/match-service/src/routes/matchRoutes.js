@@ -173,6 +173,12 @@ router.get(
 
 // ── Team routes ───────────────────────────────────────────────────────────────
 
+// GET /leagues/:leagueId/stats  — in-memory (season fixtures already held by the search index)
+router.get('/leagues/:leagueId/stats', matchController.getLeagueStats);
+
+// GET /teams/:teamId/summary  — in-memory as well. Declared before /teams/:teamId/stats.
+router.get('/teams/:teamId/summary', matchController.getTeamSummary);
+
 // GET /teams/search?q=  — team search across dates (in-memory index, no cache needed)
 router.get('/teams/search', matchController.searchTeams);
 

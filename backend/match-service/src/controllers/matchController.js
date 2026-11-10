@@ -4,6 +4,7 @@ const { calculateMomentum } = require('../services/momentumCalculator');
 const { trackOddsSnapshot } = require('../services/oddsTracker');
 const competitionService = require('../services/competitionService');
 const searchService = require('../services/searchService');
+const leagueStatsService = require('../services/leagueStatsService');
 const { CLUB_LEAGUES, INTERNATIONAL_COMPETITIONS, ALL_LEAGUES } = require('../config/leagues');
 
 /**
@@ -303,6 +304,27 @@ const matchController = {
       logger.error('Team search failed', { error: err.message });
       return res.status(500).json({ error: 'Search failed' });
     }
+  },
+
+  /**
+   * GET /leagues/:leagueId/stats
+   * Season streaks, goal figures and half-time/full-time counts of every team of one league,
+   * computed from the season fixtures the search index already holds in memory (no upstream call).
+   */
+  getLeagueStats: (req, res) => {
+    const result = leagueStatsService.leagueStats(req.params.leagueId);
+    if (!result) return res.status(404).json({ error: 'League not supported' });
+    return res.status(200).json({ success: true, ...result });
+  },
+
+  /**
+   * GET /teams/:teamId/summary
+   * One team: its statistics in each supported competition and its next matches (in-memory index).
+   */
+  getTeamSummary: (req, res) => {
+    const result = leagueStatsService.teamSummary(req.params.teamId);
+    if (!result) return res.status(404).json({ error: 'Team not found' });
+    return res.status(200).json({ success: true, ...result });
   },
 
   getTeamStats: async (req, res) => {
