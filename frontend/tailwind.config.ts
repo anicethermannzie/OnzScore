@@ -66,7 +66,7 @@ const config: Config = {
         // (== --muted-foreground). Values are mirrored in globals.css and
         // checked by src/styles/tokens.test.ts.
         ink:       { DEFAULT: '#10231C', muted: '#54645E' },
-        chalk:     '#E3ECE7',
+        chalk:     '#CFDCD4',   // Sauge hairline (was #E3ECE7)
         pitch:     { DEFAULT: '#0A4F3A', 2: '#0C5A43' },
         mint:      '#12C892',
         // Gold is VIP only. `gold` is for fills and borders (2.6:1 on white,
@@ -75,7 +75,7 @@ const config: Config = {
         loss:      '#E4A29C',
         // v3 shell surfaces (DESIGN.md, "Shell"): page field, quiet green tint
         // (icon tiles, active tab, strongest figure), side-menu surface.
-        field:     '#F3F6F4',
+        field:     '#E4ECE7',   // Sauge canvas (was #F3F6F4)
         tint:      { DEFAULT: '#E7F0EC', strong: '#E7F4EE' },
         menu:      '#F7F9F8',
         // "Sauge" surfaces of the public page: a soft sage canvas, an off-white that does not glare,

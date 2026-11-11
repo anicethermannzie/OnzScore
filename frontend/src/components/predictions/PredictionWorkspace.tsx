@@ -81,7 +81,7 @@ const marketGroups = [
   { id: 'All', label: tk('Additional signals') },
 ] as const;
 
-const block = 'mx-3.5 mt-3 rounded-card border border-chalk bg-white';
+const block = 'mx-3.5 mt-3 rounded-card border border-chalk bg-surface';
 const h2 = 'text-[19px] font-bold leading-tight text-ink';
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch';
 
@@ -279,11 +279,11 @@ export function PredictionWorkspace({ fixture, prediction, predictionPending = f
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => { e.currentTarget.href = `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${window.location.href}`)}`; }}
-          className={cn('inline-flex h-11 items-center gap-2 rounded-full border border-chalk bg-white px-4 text-[14px] font-semibold text-pitch', focusRing)}
+          className={cn('inline-flex h-11 items-center gap-2 rounded-full border border-chalk bg-surface px-4 text-[14px] font-semibold text-pitch', focusRing)}
         >
           <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
         </a>
-        <button type="button" onClick={onShare} className={cn('inline-flex h-11 items-center gap-2 rounded-full border border-chalk bg-white px-4 text-[14px] font-semibold text-pitch', focusRing)}>
+        <button type="button" onClick={onShare} className={cn('inline-flex h-11 items-center gap-2 rounded-full border border-chalk bg-surface px-4 text-[14px] font-semibold text-pitch', focusRing)}>
           {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Share2 className="h-4 w-4" aria-hidden="true" />}
           {copied ? t('Link copied.') : t('Copy the link')}
         </button>
@@ -305,7 +305,7 @@ export function PredictionWorkspace({ fixture, prediction, predictionPending = f
               className={cn(
                 'h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[15px] transition-colors motion-reduce:transition-none',
                 focusRing,
-                active ? 'bg-pitch font-bold text-white' : 'bg-[#E4EAE7] font-medium text-ink-muted',
+                active ? 'bg-pitch font-bold text-white' : 'bg-sage font-medium text-ink-muted',
               )}
             >
               {t(label)}

@@ -39,7 +39,7 @@ export function ReferralCard() {
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   return (
-    <section aria-label={t('Referral')} className="rounded-card border border-chalk bg-white p-5">
+    <section aria-label={t('Referral')} className="rounded-card border border-chalk bg-surface p-5">
       <h2 className="flex items-start gap-3 text-[19px] font-bold leading-snug text-ink">
         <Gift className="mt-0.5 h-5 w-5 shrink-0 text-pitch" strokeWidth={2} aria-hidden="true" />
         <span><VipText>{t('Invite your friends, earn VIP days')}</VipText></span>
@@ -60,7 +60,7 @@ export function ReferralCard() {
               <MessageCircle className="h-4 w-4" aria-hidden="true" /> {t('Share on WhatsApp')}
             </a>
             {canShare && (
-              <button type="button" onClick={() => void share()} className="inline-flex h-12 items-center gap-2 rounded-btn border border-chalk bg-white px-5 text-[15px] font-bold text-pitch transition-colors hover:bg-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch motion-reduce:transition-none">
+              <button type="button" onClick={() => void share()} className="inline-flex h-12 items-center gap-2 rounded-btn border border-chalk bg-surface px-5 text-[15px] font-bold text-pitch transition-colors hover:bg-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch motion-reduce:transition-none">
                 <Share2 className="h-4 w-4" aria-hidden="true" /> {t('Share')}
               </button>
             )}
@@ -68,14 +68,14 @@ export function ReferralCard() {
           <div className="mt-3 flex items-center gap-2">
             <input readOnly value={data.link} aria-label={t('Your invite link')} onFocus={(e) => e.currentTarget.select()}
               className="h-11 min-w-0 flex-1 rounded-btn border border-chalk bg-field px-3 text-[14px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
-            <button type="button" onClick={() => void copy()} className="inline-flex h-11 items-center gap-1.5 rounded-btn border border-chalk bg-white px-4 text-[14px] font-bold text-pitch transition-colors hover:bg-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch motion-reduce:transition-none">
+            <button type="button" onClick={() => void copy()} className="inline-flex h-11 items-center gap-1.5 rounded-btn border border-chalk bg-surface px-4 text-[14px] font-bold text-pitch transition-colors hover:bg-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch motion-reduce:transition-none">
               {copied ? <Check className="h-4 w-4 text-pitch" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />} {copied ? t('Copied') : t('Copy')}
             </button>
           </div>
           <dl className="mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-btn border border-chalk bg-chalk text-center">
-            <div className="bg-white p-3"><dt className="text-[13px]  text-ink-muted">{t('Signed up')}</dt><dd className="mt-1 tabular-nums text-lg font-semibold">{data.invited}</dd></div>
-            <div className="bg-white p-3"><dt className="text-[13px]  text-ink-muted">{t('Paid')}</dt><dd className="mt-1 tabular-nums text-lg font-semibold">{data.paid}</dd></div>
-            <div className="bg-white p-3"><dt className="text-[13px]  text-ink-muted"><VipText>{t('VIP days earned')}</VipText></dt><dd className="mt-1 tabular-nums text-lg font-bold text-gold-text">{data.daysEarned}</dd></div>
+            <div className="bg-surface p-3"><dt className="text-[13px]  text-ink-muted">{t('Signed up')}</dt><dd className="mt-1 tabular-nums text-lg font-semibold">{data.invited}</dd></div>
+            <div className="bg-surface p-3"><dt className="text-[13px]  text-ink-muted">{t('Paid')}</dt><dd className="mt-1 tabular-nums text-lg font-semibold">{data.paid}</dd></div>
+            <div className="bg-surface p-3"><dt className="text-[13px]  text-ink-muted"><VipText>{t('VIP days earned')}</VipText></dt><dd className="mt-1 tabular-nums text-lg font-bold text-gold-text">{data.daysEarned}</dd></div>
           </dl>
           <p className="mt-3 text-[13px] leading-relaxed text-ink-muted"><VipText>{t('Days are added after your friend’s first payment and stack with your current VIP. Friends must be 18 or older.')}</VipText></p>
         </>

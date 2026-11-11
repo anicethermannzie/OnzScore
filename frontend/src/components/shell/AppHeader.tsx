@@ -27,7 +27,7 @@ function HelpButton({ title, help }: { title: string; help: string }) {
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[#10231C]/60 data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none" />
-        <Dialog.Content className="fixed left-1/2 top-[84px] z-50 w-[calc(100%-28px)] max-w-[420px] -translate-x-1/2 rounded-card border border-chalk bg-white p-5 text-ink shadow-bar outline-none">
+        <Dialog.Content className="fixed left-1/2 top-[84px] z-50 w-[calc(100%-28px)] max-w-[420px] -translate-x-1/2 rounded-card border border-chalk bg-surface p-5 text-ink shadow-bar outline-none">
           <Dialog.Title className="text-[17px] font-bold">{title}</Dialog.Title>
           <Dialog.Description className="mt-2 text-[15px] leading-relaxed text-ink">{help}</Dialog.Description>
           <Dialog.Close className="mt-4 flex h-11 w-full items-center justify-center rounded-btn bg-pitch text-[15px] font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch">

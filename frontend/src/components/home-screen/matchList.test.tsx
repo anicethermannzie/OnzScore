@@ -131,7 +131,7 @@ describe('MatchList', () => {
   it('draws one white block per competition, whose header opens the competition', () => {
     const groups = groupByCompetition(data.fixtures);
     expect(out.match(/<section /g)).toHaveLength(groups.length);
-    expect(out).toContain('rounded-card border border-chalk bg-white');
+    expect(out).toContain('rounded-card border border-chalk bg-surface');
     expect(out).toContain(`href="/leagues/${groups[0].leagueId}"`);
     expect(out).toContain('Angleterre');
   });

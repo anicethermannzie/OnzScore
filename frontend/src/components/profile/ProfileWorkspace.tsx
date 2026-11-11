@@ -63,7 +63,7 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
   };
 
   return (
-    <main className="min-h-screen bg-white px-4 pb-16 pt-6 text-ink md:px-6 lg:pt-10">
+    <main className="min-h-screen bg-canvas px-4 pb-16 pt-6 text-ink md:px-6 lg:pt-10">
       <div className="mx-auto max-w-6xl space-y-6">
         <header className="border-b border-chalk pb-6">
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('Your OnzScore workspace')}</h1>
@@ -71,7 +71,7 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
         </header>
 
         <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-          <div className="rounded-2xl border border-chalk bg-white p-5 sm:p-7">
+          <div className="rounded-2xl border border-chalk bg-surface p-5 sm:p-7">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
               <Avatar className="h-20 w-20 shrink-0 border border-chalk"><AvatarFallback className={cn('text-2xl font-bold text-white', avatarBg)}>{getInitials(user.username)}</AvatarFallback></Avatar>
               <div className="min-w-0 flex-1"><h2 className="truncate text-2xl font-semibold">{user.username}</h2><p className="truncate text-sm text-ink-muted">{user.email}</p>{user.createdAt && <p className="mt-2 text-xs text-ink-muted">{t('Member since {date}', { date: formatFullDate(user.createdAt, dateLocale) })}</p>}</div>
@@ -79,7 +79,7 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
             </div>
           </div>
 
-          <section className="rounded-2xl border border-pitch bg-white p-5 sm:p-7">
+          <section className="rounded-2xl border border-pitch bg-surface p-5 sm:p-7">
             <h2 className="text-xl font-bold">{planLabel}</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{planDetail}</p>
             {trialActive && <p className="mt-2 text-xs text-pitch">{t('Trial period active · Free access level')}</p>}
@@ -98,14 +98,14 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
 
         {/* What used to be in the top menu: useful after the first visit. */}
         <nav aria-label={t('Your space')} className="grid gap-3 sm:grid-cols-3">
-          <Link href="/my-coupons" className="flex min-h-11 items-start gap-3 rounded-card border border-chalk bg-white p-4 hover:border-pitch focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch"><TicketIcon className="mt-0.5 h-5 w-5 shrink-0 text-pitch" aria-hidden="true" /><span><span className="block text-[16px] font-bold text-ink">{t('My combos')}</span><span className="mt-0.5 block text-[14px] leading-snug text-ink-muted">{t('Your saved combos, checked after the matches.')}</span></span></Link>
-          <Link href="/my-picks" className="flex min-h-11 items-start gap-3 rounded-card border border-chalk bg-white p-4 hover:border-pitch focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch"><Target className="mt-0.5 h-5 w-5 shrink-0 text-pitch" aria-hidden="true" /><span><span className="block text-[16px] font-bold text-ink">{t('My picks')}</span><span className="mt-0.5 block text-[14px] leading-snug text-ink-muted">{t('Your own calls and your hit rate against the model.')}</span></span></Link>
-          <Link href="/track-record" className="flex min-h-11 items-start gap-3 rounded-card border border-chalk bg-white p-4 hover:border-pitch focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch"><BarChart3 className="mt-0.5 h-5 w-5 shrink-0 text-pitch" aria-hidden="true" /><span><span className="block text-[16px] font-bold text-ink">{t('Track record')}</span><span className="mt-0.5 block text-[14px] leading-snug text-ink-muted">{t('Every past prediction, graded.')}</span></span></Link>
+          <Link href="/my-coupons" className="flex min-h-11 items-start gap-3 rounded-card border border-chalk bg-surface p-4 hover:border-pitch focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch"><TicketIcon className="mt-0.5 h-5 w-5 shrink-0 text-pitch" aria-hidden="true" /><span><span className="block text-[16px] font-bold text-ink">{t('My combos')}</span><span className="mt-0.5 block text-[14px] leading-snug text-ink-muted">{t('Your saved combos, checked after the matches.')}</span></span></Link>
+          <Link href="/my-picks" className="flex min-h-11 items-start gap-3 rounded-card border border-chalk bg-surface p-4 hover:border-pitch focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch"><Target className="mt-0.5 h-5 w-5 shrink-0 text-pitch" aria-hidden="true" /><span><span className="block text-[16px] font-bold text-ink">{t('My picks')}</span><span className="mt-0.5 block text-[14px] leading-snug text-ink-muted">{t('Your own calls and your hit rate against the model.')}</span></span></Link>
+          <Link href="/track-record" className="flex min-h-11 items-start gap-3 rounded-card border border-chalk bg-surface p-4 hover:border-pitch focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch"><BarChart3 className="mt-0.5 h-5 w-5 shrink-0 text-pitch" aria-hidden="true" /><span><span className="block text-[16px] font-bold text-ink">{t('Track record')}</span><span className="mt-0.5 block text-[14px] leading-snug text-ink-muted">{t('Every past prediction, graded.')}</span></span></Link>
         </nav>
 
         <section className="grid gap-6 lg:grid-cols-[1fr_auto]">
-          <div className="rounded-2xl border border-chalk bg-white p-5 sm:p-7"><h2 className="text-xl font-bold">{t('Analysis history')}</h2><p className="mt-1 text-sm text-ink-muted">{t('Personal prediction history is not available yet.')}</p><div className="mt-5 rounded-xl border border-chalk bg-field p-5"><EmptyState icon={Inbox} title={t('Analysis history is coming soon')} description={t('OnzScore does not currently record which predictions you have viewed or followed.')} /></div></div>
-          <div className="rounded-2xl border border-chalk bg-white p-5 sm:min-w-[250px] sm:p-7">
+          <div className="rounded-2xl border border-chalk bg-surface p-5 sm:p-7"><h2 className="text-xl font-bold">{t('Analysis history')}</h2><p className="mt-1 text-sm text-ink-muted">{t('Personal prediction history is not available yet.')}</p><div className="mt-5 rounded-xl border border-chalk bg-field p-5"><EmptyState icon={Inbox} title={t('Analysis history is coming soon')} description={t('OnzScore does not currently record which predictions you have viewed or followed.')} /></div></div>
+          <div className="rounded-2xl border border-chalk bg-surface p-5 sm:min-w-[250px] sm:p-7">
             <h2 className="text-lg font-bold">{t('Sign out')}</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{t('End this session and clear local user state.')}</p>
             <Button variant="outline" size="sm" className="mt-5 border-red-400/30 text-red-300 hover:bg-red-400/10" onClick={onLogout}><LogOut className="mr-2 h-3.5 w-3.5" /> {t('Log out')}</Button>

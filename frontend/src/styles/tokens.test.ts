@@ -40,7 +40,7 @@ describe('brand palette: Tailwind and CSS variables agree', () => {
   const pairs: [string, string, string][] = [
     ['ink', colors.ink.DEFAULT, '#10231C'],
     ['muted-text', colors.ink.muted, '#54645E'],
-    ['chalk', colors.chalk, '#E3ECE7'],
+    ['chalk', colors.chalk, '#CFDCD4'],
     ['pitch', colors.pitch.DEFAULT, '#0A4F3A'],
     ['pitch-2', colors.pitch[2], '#0C5A43'],
     ['mint', colors.mint, '#12C892'],
@@ -68,7 +68,7 @@ describe('shadcn semantic tokens resolve to the brand palette', () => {
   it.each([
     ['foreground', '#10231C'],
     ['muted-foreground', '#54645E'],
-    ['border', '#E3ECE7'],
+    ['border', '#CFDCD4'],
     ['primary', '#0A4F3A'],
     ['muted', '#EEF4F1'],
   ])('--%s ~ %s', (name, hex) => {

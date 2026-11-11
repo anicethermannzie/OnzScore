@@ -52,7 +52,7 @@ export function CompetitionSelect({ value, onChange }: { value: number; onChange
   const { t } = useLocale();
   return (
     <div className="px-3.5 pt-3">
-      <label className="relative flex h-12 items-center rounded-full border border-chalk bg-white pl-4 pr-10 focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-pitch">
+      <label className="relative flex h-12 items-center rounded-full border border-chalk bg-surface pl-4 pr-10 focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-pitch">
         <span className="sr-only">{t('Competition')}</span>
         <select
           value={value}

@@ -19,7 +19,7 @@ export function ListSkeleton({ groups = 3, showProbabilities = true }: { groups?
   return (
     <div className="space-y-3 px-3.5 pb-2 pt-3" aria-hidden="true" data-testid="list-skeleton">
       {Array.from({ length: groups }).map((_, g) => (
-        <div key={g} className="overflow-hidden rounded-card border border-chalk bg-white">
+        <div key={g} className="overflow-hidden rounded-card border border-chalk bg-surface">
           <div className="flex min-h-[52px] items-center gap-3 border-b border-chalk px-3">
             <div className="h-[22px] w-[22px] rounded-full bg-chalk motion-safe:animate-pulse" />
             <div className={`${bar} h-4 w-36`} />
@@ -46,7 +46,7 @@ const actionClass =
 
 function Message({ children, alert = false }: { children: React.ReactNode; alert?: boolean }) {
   return (
-    <div role={alert ? 'alert' : undefined} className="mx-3.5 mt-3 rounded-card border border-chalk bg-white px-5 py-10 text-center">
+    <div role={alert ? 'alert' : undefined} className="mx-3.5 mt-3 rounded-card border border-chalk bg-surface px-5 py-10 text-center">
       {children}
     </div>
   );

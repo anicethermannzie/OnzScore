@@ -37,7 +37,7 @@ export function WellbeingCard() {
     if (ok && after) after();
   };
 
-  if (!loaded) return <section id="wellbeing" className="h-40 animate-pulse rounded-2xl border border-chalk bg-white scroll-mt-24" />;
+  if (!loaded) return <section id="wellbeing" className="h-40 animate-pulse rounded-2xl border border-chalk bg-surface scroll-mt-24" />;
 
   const budget = data?.monthlyBudget ?? null;
   const stored: BudgetCurrency = data?.currency ?? 'XOF';
@@ -49,7 +49,7 @@ export function WellbeingCard() {
     : null;
 
   return (
-    <section id="wellbeing" className="scroll-mt-24 rounded-2xl border border-chalk bg-white p-5 sm:p-7">
+    <section id="wellbeing" className="scroll-mt-24 rounded-2xl border border-chalk bg-surface p-5 sm:p-7">
       <h2 className="text-xl font-bold">{t('My budget and pauses')}</h2>
       <p className="mt-1 text-sm text-ink-muted">{t('OnzScore never takes bets. If you bet elsewhere, set yourself a monthly budget: we remind you at 80% and 100%.')}</p>
 
@@ -80,7 +80,7 @@ export function WellbeingCard() {
           </div>
           <label className="sr-only" htmlFor="budget">{t('Monthly budget ({cur})', { cur: CURRENCY_LABEL[currency] })}</label>
           <input id="budget" inputMode="numeric" value={budgetInput} onChange={(e) => setBudgetInput(e.target.value)} placeholder={t('Monthly budget ({cur})', { cur: CURRENCY_LABEL[currency] })}
-            className="w-48 h-11 rounded-btn border border-chalk bg-white px-3 text-[15px] text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
+            className="w-48 h-11 rounded-btn border border-chalk bg-surface px-3 text-[15px] text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
           <button type="submit" disabled={busy} className="rounded-lg border border-pitch min-h-11 px-4 py-2 text-sm font-semibold text-pitch hover:bg-tint disabled:opacity-60">{budget ? t('Change') : t('Set my budget')}</button>
           {budget && <button type="button" disabled={busy} onClick={() => void run(() => setBudget(null))} className="min-h-11 px-2 text-[13px] text-ink-muted underline underline-offset-4 hover:text-ink">{t('Remove the budget')}</button>}
         </form>
@@ -91,9 +91,9 @@ export function WellbeingCard() {
         {budget && (
           <form className="mt-3 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); const n = toInt(spendInput, stored); if (n) void run(() => addSpend(n, note.trim() || undefined), () => { setSpendInput(''); setNote(''); }); }}>
             <input inputMode="numeric" value={spendInput} onChange={(e) => setSpendInput(e.target.value)} placeholder={t('Amount spent ({cur})', { cur: CURRENCY_LABEL[stored] })} aria-label={t('Amount spent ({cur})', { cur: CURRENCY_LABEL[stored] })}
-              className="w-40 h-11 rounded-btn border border-chalk bg-white px-3 text-[15px] text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
+              className="w-40 h-11 rounded-btn border border-chalk bg-surface px-3 text-[15px] text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
             <input value={note} maxLength={60} onChange={(e) => setNote(e.target.value)} placeholder={t('Note (optional)')} aria-label={t('Note (optional)')}
-              className="w-40 h-11 rounded-btn border border-chalk bg-white px-3 text-[15px] text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
+              className="w-40 h-11 rounded-btn border border-chalk bg-surface px-3 text-[15px] text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
             <button type="submit" disabled={busy} className="rounded-lg border border-chalk min-h-11 px-4 py-2 text-sm hover:border-pitch disabled:opacity-60">{t('Note it')}</button>
           </form>
         )}

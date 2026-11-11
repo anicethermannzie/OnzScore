@@ -64,7 +64,7 @@ export function MyPickPanel({
   const name = (o: MatchOutcome) => t(outcomeLabel(o, homeTeam, awayTeam));
 
   return (
-    <section className="rounded-2xl border border-chalk bg-white p-5 lg:p-7">
+    <section className="rounded-2xl border border-chalk bg-surface p-5 lg:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[13px] font-semibold  text-pitch">{t('My pick')}</p>

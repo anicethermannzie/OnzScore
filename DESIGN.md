@@ -23,7 +23,7 @@ fails if Tailwind and the CSS variables disagree, or if a contrast promise below
 |---|---|---|---|
 | `ink` | `--ink` | `#10231C` | Primary text |
 | `ink-muted` | `--muted-text` | `#54645E` | Secondary text (6.25:1 on white, 5.6:1 on `#EEF4F1`) |
-| `chalk` | `--chalk` | `#E3ECE7` | Separators, hairlines |
+| `chalk` | `--chalk` | `#CFDCD4` | Separators, hairlines (Sauge; was `#E3ECE7`) |
 | `pitch` | `--pitch` | `#0A4F3A` | Deep green: pitches, key figures, links, primary buttons |
 | `pitch-2` | `--pitch-2` | `#0C5A43` | Mowing stripes |
 | `mint` | `--mint` | `#12C892` | Accent: active tab, away win. **Fill only** (see below) |
@@ -127,13 +127,13 @@ add a header button with `useShellHeader`.
 - "Afficher les probabilités" hides the bar and the figures; the choice is kept per user
   (`stores/preferencesStore.ts`).
 
-## Public page surfaces ("Sauge")
+## Surfaces ("Sauge", whole product)
 
-The public page (`/` for visitors, `/decouvrir`) does not sit on pure white: the canvas is `canvas` `#E4ECE7`, cards and
-the header are `surface` `#F6F9F7` (an off-white), quiet panels are `sage` `#D9E6DE`, hairlines are `edge` `#CFDCD4`.
-Ink on these is 12.8:1 or better, body text at 80 % ink is 7.3:1 or better. The pitch green, mint and ink are unchanged and
-gold is still VIP only. The app screens keep `field` `#F3F6F4` and white blocks; moving them to the same surfaces is an open
-decision (see the owner).
+Nothing sits on pure white any more. The page canvas (`field` / `canvas`) is `#E4ECE7`; blocks, cards, the header of the
+public page and the bottom bar are `surface` `#F6F9F7` (an off-white that does not glare); quiet panels and inactive pills
+are `sage` `#D9E6DE`; hairlines are `chalk` / `edge` `#CFDCD4`. Ink on these is 12.8:1 or better, body text at 80 % ink 7.3:1
+or better, `ink-muted` 4.9:1 at worst (on `sage`). Pitch green, mint and ink are unchanged and gold is still VIP only.
+Use `bg-surface`, never `bg-white`, for a block; `--background` (shadcn, legacy pages) is still `#FFFFFF`.
 
 ## Rules for every screen
 

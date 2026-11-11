@@ -16,7 +16,7 @@ export function CalmNoticeGate({ children }: { children: React.ReactNode }) {
 
   const date = new Intl.DateTimeFormat(intlLocale, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(data.calmUntil));
   return (
-    <section className="mx-3.5 mt-3 rounded-card border border-chalk bg-white px-4 pt-3" data-testid="calm-notice">
+    <section className="mx-3.5 mt-3 rounded-card border border-chalk bg-surface px-4 pt-3" data-testid="calm-notice">
       <p className="text-[15px] font-bold text-ink">{t('Calm mode until {date}', { date })}</p>
       <p className="mt-1 text-[13.5px] leading-snug text-ink-muted">
         {t('You chose to take a break. Combos, prices and the free pick are hidden until then. Match analysis and results stay available.')}

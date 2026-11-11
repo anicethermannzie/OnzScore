@@ -21,7 +21,7 @@
     /* ── Brand palette (hex; mirrored in tailwind.config.ts) ───────────── */
     --ink:        #10231C;   /* primary text                                  */
     --muted-text: #54645E;   /* secondary text, 6.25:1 on white               */
-    --chalk:      #E3ECE7;   /* separators                                    */
+    --chalk:      #CFDCD4;   /* separators (Sauge)                            */
     --pitch:      #0A4F3A;   /* deep green: pitches, key figures              */
     --pitch-2:    #0C5A43;   /* mowing stripes                                */
     --mint:       #12C892;   /* accent, active tab, away win (fills, not text)*/
@@ -52,7 +52,7 @@
     --accent:               150 21% 95%;
     --accent-foreground:    158 37% 10%;
 
-    --border: 147 19% 91%;             /* chalk                              */
+    --border: 143 16% 84%;             /* chalk #CFDCD4                      */
     --input:  147 19% 91%;
 
     /* Primary is pitch, not mint: mint on white is 2.2:1, pitch is 9.6:1, so

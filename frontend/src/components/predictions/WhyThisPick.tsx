@@ -37,7 +37,7 @@ export function WhyThisPick({ prediction, h2h, home, away }: { prediction: Predi
   if (reasons.length === 0 && f) return null;
 
   return (
-    <section className="rounded-2xl border border-chalk bg-white p-5 lg:p-7">
+    <section className="rounded-2xl border border-chalk bg-surface p-5 lg:p-7">
       <p className="flex items-center gap-2 text-[13px] font-semibold text-pitch"><Lightbulb className="h-3.5 w-3.5" aria-hidden="true" /> {t('Why this pick?')}</p>
       <ul className="mt-3 space-y-2 text-sm leading-6 text-ink">
         {reasons.map((r) => <li key={r.key} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-pitch" aria-hidden="true" />{r.text}</li>)}

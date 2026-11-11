@@ -54,7 +54,7 @@ export function DayPills({ tabs, selected, onSelect, filter, onFilter }: {
               className={cn(
                 'h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[15px] transition-colors motion-reduce:transition-none',
                 focusRing,
-                active ? 'bg-pitch font-bold text-white' : 'bg-[#E4EAE7] font-medium text-ink-muted',
+                active ? 'bg-pitch font-bold text-white' : 'bg-sage font-medium text-ink-muted',
               )}
             >
               {label(tab)}
@@ -75,7 +75,7 @@ export function DayPills({ tabs, selected, onSelect, filter, onFilter }: {
           <Dialog.Overlay className="fixed inset-0 z-50 bg-[#10231C]/60 data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none" />
           <Dialog.Content
             aria-describedby={undefined}
-            className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[560px] rounded-t-[24px] bg-white px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 text-ink outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=open]:duration-200 motion-reduce:animate-none"
+            className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[560px] rounded-t-[24px] bg-surface px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 text-ink outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=open]:duration-200 motion-reduce:animate-none"
           >
             <div className="flex items-center justify-between">
               <Dialog.Title className="text-[17px] font-bold">{t('Filter matches')}</Dialog.Title>
@@ -141,7 +141,7 @@ export function ProbabilityToggle({ checked, onChange }: { checked: boolean; onC
         <span
           aria-hidden="true"
           className={cn(
-            'absolute left-[3px] top-[3px] h-6 w-6 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none',
+            'absolute left-[3px] top-[3px] h-6 w-6 rounded-full bg-surface shadow-sm transition-transform motion-reduce:transition-none',
             checked && 'translate-x-[22px]',
           )}
         />
@@ -155,7 +155,7 @@ export function MatchSearch({ value, onChange }: { value: string; onChange: (val
   const t = useT();
   return (
     <div className="px-3.5 pt-1">
-      <label className="flex h-12 items-center gap-3 rounded-full border border-chalk bg-white px-4 focus-within:border-pitch focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-pitch">
+      <label className="flex h-12 items-center gap-3 rounded-full border border-chalk bg-surface px-4 focus-within:border-pitch focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-pitch">
         <Search className="h-5 w-5 shrink-0 text-ink-muted" strokeWidth={2} aria-hidden="true" />
         <span className="sr-only">{t('Find a team')}</span>
         <input

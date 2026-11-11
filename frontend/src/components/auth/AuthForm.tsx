@@ -23,7 +23,7 @@ export function AuthForm({ title, subtitle, children, className }: AuthFormProps
   const t = useT();
   // In the v3 shell: one white block on the field. The header already names the page.
   return (
-    <div className={cn('mx-3.5 mt-3 rounded-card border border-chalk bg-white px-5 pb-6 pt-6 text-ink', className)}>
+    <div className={cn('mx-3.5 mt-3 rounded-card border border-chalk bg-surface px-5 pb-6 pt-6 text-ink', className)}>
       <h2 className="font-display text-[24px] font-bold leading-tight text-ink">{title}</h2>
       <p className="mt-1.5 text-[15px] leading-relaxed text-ink-muted">{subtitle}</p>
       <div className="mt-6">{children}</div>
@@ -67,7 +67,7 @@ export function AuthInput(props: React.InputHTMLAttributes<HTMLInputElement> & {
     <input
       className={cn(
         'h-12 w-full rounded-btn border px-3.5 text-[16px]',
-        'bg-white text-ink placeholder:text-ink-muted',
+        'bg-surface text-ink placeholder:text-ink-muted',
         'outline-none transition-colors duration-150 motion-reduce:transition-none',
         'border-[#B9C7C0] focus:border-pitch focus:ring-2 focus:ring-pitch/20',
         error && 'border-down focus:border-down focus:ring-down/20',

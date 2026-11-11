@@ -151,7 +151,7 @@ export function MatchList({ groups, predictions, hrefFor, vip = false, showProba
       {groups.map((group) => {
         const country = group.country ? countryName(group.country, group.flag, intlLocale, t) : '';
         return (
-          <section key={group.leagueId} aria-label={t(group.name)} className="overflow-hidden rounded-card border border-chalk bg-white shadow-block">
+          <section key={group.leagueId} aria-label={t(group.name)} className="overflow-hidden rounded-card border border-chalk bg-surface shadow-block">
             <Link
               href={`/leagues/${group.leagueId}`}
               className={cn('flex min-h-[52px] items-center gap-3 border-b border-chalk px-3', 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-pitch')}

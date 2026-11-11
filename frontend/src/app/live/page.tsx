@@ -22,7 +22,7 @@ const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:o
 const pill = (active: boolean) => cn(
   'h-11 whitespace-nowrap rounded-full px-4 text-[15px] transition-colors motion-reduce:transition-none',
   focusRing,
-  active ? 'bg-pitch font-bold text-white' : 'bg-[#E4EAE7] font-medium text-ink-muted',
+  active ? 'bg-pitch font-bold text-white' : 'bg-sage font-medium text-ink-muted',
 );
 
 /**

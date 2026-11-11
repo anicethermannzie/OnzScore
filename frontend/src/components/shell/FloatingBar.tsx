@@ -42,7 +42,7 @@ export function FloatingBar({ active, railVisible }: { active?: BottomTab; railV
         railVisible && 'xl:left-[306px]',
       )}
     >
-      <ul className="pointer-events-auto mx-auto grid h-[68px] w-full max-w-[532px] grid-cols-5 items-center gap-0.5 rounded-bar border border-chalk bg-white px-1.5 shadow-bar">
+      <ul className="pointer-events-auto mx-auto grid h-[68px] w-full max-w-[532px] grid-cols-5 items-center gap-0.5 rounded-bar border border-chalk bg-surface px-1.5 shadow-bar">
         {BAR_TABS.map(({ id, href, label }) => {
           const isActive = id === active;
           return (

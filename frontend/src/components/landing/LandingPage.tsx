@@ -35,7 +35,7 @@ function Header() {
       <div className={cn(wrap, 'flex h-16 items-center justify-between gap-3')}>
         <Link href="/decouvrir" aria-label="OnzScore" className={cn('inline-flex min-h-11 items-center rounded-btn', focusRing)}><BrandLogo light /></Link>
         <div className="flex items-center gap-2">
-          <div role="radiogroup" aria-label={t('Language')} className="flex rounded-full bg-[#E4EAE7] p-0.5">
+          <div role="radiogroup" aria-label={t('Language')} className="flex rounded-full bg-sage p-0.5">
             {(['fr', 'en'] as const).map((code) => (
               <button
                 key={code}

@@ -21,7 +21,7 @@ type Tab = 'season' | 'today';
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch';
 const pill = (active: boolean) => cn(
   'h-11 whitespace-nowrap rounded-full px-4 text-[15px] transition-colors motion-reduce:transition-none', focusRing,
-  active ? 'bg-pitch font-bold text-white' : 'bg-[#E4EAE7] font-medium text-ink-muted',
+  active ? 'bg-pitch font-bold text-white' : 'bg-sage font-medium text-ink-muted',
 );
 /** At most this many of today's matches are read for the model's nine outcomes (one call each, cached 30 minutes). */
 const TODAY_LIMIT = 8;
@@ -77,7 +77,7 @@ function Season() {
           return (
             <>
               <div className="px-3.5 pt-3">
-                <label className="flex h-12 items-center rounded-full border border-chalk bg-white px-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-pitch">
+                <label className="flex h-12 items-center rounded-full border border-chalk bg-surface px-4 focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-pitch">
                   <span className="sr-only">{t('Team')}</span>
                   <select value={teamId} onChange={(e) => setTeamId(Number(e.target.value))} className="h-full w-full bg-transparent text-[16px] text-ink outline-none">
                     <option value={0}>{t('The whole competition')}</option>

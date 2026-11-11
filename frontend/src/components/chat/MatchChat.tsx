@@ -69,7 +69,7 @@ export function MatchChat({ fixtureId, homeTeam, awayTeam }: { fixtureId: number
   if (!initialized) return null;
 
   return (
-    <section className="rounded-2xl border border-chalk bg-white p-5 lg:p-7">
+    <section className="rounded-2xl border border-chalk bg-surface p-5 lg:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[13px] font-semibold  text-pitch">{t('Ask OnzScore AI')}</p>
@@ -105,7 +105,7 @@ export function MatchChat({ fixtureId, homeTeam, awayTeam }: { fixtureId: number
                 <span className={cn('mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full', turn.role === 'user' ? 'bg-field' : 'bg-tint text-pitch')} aria-hidden="true">
                   {turn.role === 'user' ? <User className="h-3.5 w-3.5" /> : <Bot className="h-3.5 w-3.5" />}
                 </span>
-                <p className={cn('max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-2.5 text-sm leading-relaxed', turn.role === 'user' ? 'bg-field text-ink' : 'bg-white text-ink')}>
+                <p className={cn('max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-2.5 text-sm leading-relaxed', turn.role === 'user' ? 'bg-field text-ink' : 'bg-surface text-ink')}>
                   <span className="sr-only">{turn.role === 'user' ? t('You') : 'OnzScore AI'}: </span>{turn.content}
                 </p>
               </div>
@@ -122,7 +122,7 @@ export function MatchChat({ fixtureId, homeTeam, awayTeam }: { fixtureId: number
             <label htmlFor="match-chat-input" className="sr-only">{t('Your question')}</label>
             <input id="match-chat-input" value={input} maxLength={MAX_CHARS} onChange={(e) => setInput(e.target.value)}
               placeholder={t('Ask about this match…')} disabled={sending || quota?.remaining === 0}
-              className="min-w-0 flex-1 rounded-xl border border-chalk bg-white px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-pitch focus:outline-none disabled:opacity-50" />
+              className="min-w-0 flex-1 rounded-xl border border-chalk bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-pitch focus:outline-none disabled:opacity-50" />
             <button type="submit" disabled={sending || !input.trim() || quota?.remaining === 0} aria-label={t('Send')}
               className="inline-flex items-center justify-center rounded-xl bg-pitch px-4 text-white transition hover:bg-pitch-2 disabled:opacity-40">
               <Send className="h-4 w-4" aria-hidden="true" />

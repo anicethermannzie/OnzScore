@@ -67,7 +67,7 @@ describe('BudgetLine', () => {
     signIn(user());
     setWellbeing(wellbeing({ usedRatio: 0.4 }));
     const out = fr(<BudgetLine />);
-    expect(out).toContain('border border-chalk bg-white');
+    expect(out).toContain('border border-chalk bg-surface');
     expect(out).toContain('text-ink-muted');
     expect(out).toContain('40\u00A0%');
     expect(out).not.toContain('font-bold');

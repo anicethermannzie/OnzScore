@@ -42,7 +42,7 @@ export default function StreaksPage() {
             onClick={() => setKind(k)}
             className={cn(
               'h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[15px] transition-colors motion-reduce:transition-none', focusRing,
-              k === kind ? 'bg-pitch font-bold text-white' : 'bg-[#E4EAE7] font-medium text-ink-muted',
+              k === kind ? 'bg-pitch font-bold text-white' : 'bg-sage font-medium text-ink-muted',
             )}
           >
             {t(LABELS[k].tab)}

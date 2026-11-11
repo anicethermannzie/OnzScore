@@ -42,7 +42,7 @@ function TeamCard({ lineup }: { lineup: TeamLineup }) {
   const { t } = useLocale();
   const xi = [...(lineup.startXI ?? [])].sort((a, b) => (POS_ORDER[a.player.pos ?? ''] ?? 9) - (POS_ORDER[b.player.pos ?? ''] ?? 9));
   return (
-    <section className="rounded-2xl border border-chalk bg-white p-5">
+    <section className="rounded-2xl border border-chalk bg-surface p-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}

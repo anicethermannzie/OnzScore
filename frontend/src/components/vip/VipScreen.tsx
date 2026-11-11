@@ -26,7 +26,7 @@ const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:o
 const pill = (active: boolean) => cn(
   'h-11 whitespace-nowrap rounded-full px-4 text-[15px] transition-colors motion-reduce:transition-none',
   focusRing,
-  active ? 'bg-pitch font-bold text-white' : 'bg-[#E4EAE7] font-medium text-ink-muted',
+  active ? 'bg-pitch font-bold text-white' : 'bg-sage font-medium text-ink-muted',
 );
 
 /** How many analysed matches a free member sees before the plans. */
@@ -76,7 +76,7 @@ function Plans() {
     }
   };
 
-  const outline = cn('flex h-[52px] w-full items-center justify-center gap-2 rounded-btn border-[1.5px] border-pitch bg-white text-[16px] font-bold text-pitch disabled:opacity-60', focusRing);
+  const outline = cn('flex h-[52px] w-full items-center justify-center gap-2 rounded-btn border-[1.5px] border-pitch bg-surface text-[16px] font-bold text-pitch disabled:opacity-60', focusRing);
 
   return (
     <div id="plans" className="scroll-mt-20">
@@ -124,7 +124,7 @@ function Plans() {
 
       {/* One-off pass, only when the server offers it */}
       {pass?.enabled && (
-        <section aria-label={t('{days}-day pass', { days: pass.days })} className="mx-3.5 mt-3 overflow-hidden rounded-card border border-[#B9C7C0] bg-white">
+        <section aria-label={t('{days}-day pass', { days: pass.days })} className="mx-3.5 mt-3 overflow-hidden rounded-card border border-[#B9C7C0] bg-surface">
           <div className="flex items-start justify-between gap-3 px-4 pb-4 pt-4">
             <div className="min-w-0">
               <h3 className="text-[18px] font-bold text-ink">{t('{days}-day pass', { days: pass.days })}</h3>

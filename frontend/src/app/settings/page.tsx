@@ -40,7 +40,7 @@ export default function SettingsPage() {
                 onClick={() => setLocale(code)}
                 className={cn(
                   'h-11 rounded-full px-5 text-[15px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch',
-                  active ? 'bg-pitch font-bold text-white' : 'bg-[#E4EAE7] font-medium text-ink-muted',
+                  active ? 'bg-pitch font-bold text-white' : 'bg-sage font-medium text-ink-muted',
                 )}
               >
                 {LANGUAGE_NAMES[code] ?? code}

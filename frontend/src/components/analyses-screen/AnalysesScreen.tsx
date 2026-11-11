@@ -17,7 +17,7 @@ export function AnalysesScreen() {
   const signedIn = useAuthStore((s) => s.isAuthenticated);
 
   return (
-    <div className="mx-3.5 mt-3 overflow-hidden rounded-card border border-chalk bg-white text-ink">
+    <div className="mx-3.5 mt-3 overflow-hidden rounded-card border border-chalk bg-surface text-ink">
       <div className="mx-auto w-full max-w-[560px]">
 
         <CalmNoticeGate>

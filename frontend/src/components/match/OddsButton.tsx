@@ -34,7 +34,7 @@ export function OddsButton({ label, isSelected, onClick, probability, recommende
       className={cn(
         'flex min-h-[52px] w-full items-center justify-between gap-2 rounded-[10px] border px-3 py-2 text-left text-[15px] transition-colors motion-reduce:transition-none',
         'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch',
-        isSelected ? 'border-pitch bg-tint text-pitch' : recommended ? 'border-pitch/40 bg-tint-strong text-ink' : 'border-chalk bg-white text-ink',
+        isSelected ? 'border-pitch bg-tint text-pitch' : recommended ? 'border-pitch/40 bg-tint-strong text-ink' : 'border-chalk bg-surface text-ink',
       )}
     >
       <span className="min-w-0">

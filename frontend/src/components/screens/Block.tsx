@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 export function Block({ children, className, as: Tag = 'section', ...rest }: {
   children: React.ReactNode; className?: string; as?: 'section' | 'div'; 'aria-label'?: string;
 }) {
-  return <Tag {...rest} className={cn('mx-3.5 mt-4 overflow-hidden rounded-card border border-chalk bg-white shadow-block', className)}>{children}</Tag>;
+  return <Tag {...rest} className={cn('mx-3.5 mt-4 overflow-hidden rounded-card border border-chalk bg-surface shadow-block', className)}>{children}</Tag>;
 }
 
 export const primaryButton =
