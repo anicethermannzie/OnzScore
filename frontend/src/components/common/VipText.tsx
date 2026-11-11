@@ -10,7 +10,7 @@ export function VipText({ children }: { children: string }) {
     <>
       {parts.map((part, i) =>
         part === 'VIP'
-          ? <span key={i} className="font-semibold text-vip">VIP</span>
+          ? <span key={i} className="font-bold text-gold-text">VIP</span>
           : <Fragment key={i}>{part}</Fragment>,
       )}
     </>

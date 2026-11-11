@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { HeartHandshake, Moon, Trash2 } from 'lucide-react';
+import { Moon, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useWellbeing } from '@/hooks/useWellbeing';
 import { useLocale } from '@/i18n/LocaleProvider';
@@ -50,8 +50,7 @@ export function WellbeingCard() {
 
   return (
     <section id="wellbeing" className="scroll-mt-24 rounded-2xl border border-chalk bg-white p-5 sm:p-7">
-      <p className="flex items-center gap-2 text-[13px] font-semibold  text-pitch"><HeartHandshake className="h-3.5 w-3.5" aria-hidden="true" /> {t('Play in control')}</p>
-      <h2 className="mt-2 text-xl font-semibold">{t('My budget and pauses')}</h2>
+      <h2 className="text-xl font-bold">{t('My budget and pauses')}</h2>
       <p className="mt-1 text-sm text-ink-muted">{t('OnzScore never takes bets. If you bet elsewhere, set yourself a monthly budget: we remind you at 80% and 100%.')}</p>
 
       {/* ── Monthly budget ── */}
@@ -81,9 +80,9 @@ export function WellbeingCard() {
           </div>
           <label className="sr-only" htmlFor="budget">{t('Monthly budget ({cur})', { cur: CURRENCY_LABEL[currency] })}</label>
           <input id="budget" inputMode="numeric" value={budgetInput} onChange={(e) => setBudgetInput(e.target.value)} placeholder={t('Monthly budget ({cur})', { cur: CURRENCY_LABEL[currency] })}
-            className="w-48 rounded-lg border border-chalk bg-black/30 px-3 py-2 text-sm" />
-          <button type="submit" disabled={busy} className="rounded-lg border border-pitch px-3 py-2 text-sm font-semibold text-pitch hover:bg-tint disabled:opacity-60">{budget ? t('Change') : t('Set my budget')}</button>
-          {budget && <button type="button" disabled={busy} onClick={() => void run(() => setBudget(null))} className="text-xs text-ink-muted hover:text-ink">{t('Remove the budget')}</button>}
+            className="w-48 h-11 rounded-btn border border-chalk bg-white px-3 text-[15px] text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
+          <button type="submit" disabled={busy} className="rounded-lg border border-pitch min-h-11 px-4 py-2 text-sm font-semibold text-pitch hover:bg-tint disabled:opacity-60">{budget ? t('Change') : t('Set my budget')}</button>
+          {budget && <button type="button" disabled={busy} onClick={() => void run(() => setBudget(null))} className="min-h-11 px-2 text-[13px] text-ink-muted underline underline-offset-4 hover:text-ink">{t('Remove the budget')}</button>}
         </form>
         {budget && currency !== stored && (
           <p className="mt-2 text-xs text-ink-muted">{t('Changing currency starts a new count for the month. Amounts noted in the other currency are kept.')}</p>
@@ -92,10 +91,10 @@ export function WellbeingCard() {
         {budget && (
           <form className="mt-3 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); const n = toInt(spendInput, stored); if (n) void run(() => addSpend(n, note.trim() || undefined), () => { setSpendInput(''); setNote(''); }); }}>
             <input inputMode="numeric" value={spendInput} onChange={(e) => setSpendInput(e.target.value)} placeholder={t('Amount spent ({cur})', { cur: CURRENCY_LABEL[stored] })} aria-label={t('Amount spent ({cur})', { cur: CURRENCY_LABEL[stored] })}
-              className="w-40 rounded-lg border border-chalk bg-black/30 px-3 py-2 text-sm" />
+              className="w-40 h-11 rounded-btn border border-chalk bg-white px-3 text-[15px] text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
             <input value={note} maxLength={60} onChange={(e) => setNote(e.target.value)} placeholder={t('Note (optional)')} aria-label={t('Note (optional)')}
-              className="w-40 rounded-lg border border-chalk bg-black/30 px-3 py-2 text-sm" />
-            <button type="submit" disabled={busy} className="rounded-lg border border-chalk px-3 py-2 text-sm hover:border-pitch disabled:opacity-60">{t('Note it')}</button>
+              className="w-40 h-11 rounded-btn border border-chalk bg-white px-3 text-[15px] text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
+            <button type="submit" disabled={busy} className="rounded-lg border border-chalk min-h-11 px-4 py-2 text-sm hover:border-pitch disabled:opacity-60">{t('Note it')}</button>
           </form>
         )}
 
@@ -106,7 +105,7 @@ export function WellbeingCard() {
                 <span className="text-ink-muted">{new Intl.DateTimeFormat(intlLocale, { day: '2-digit', month: 'short' }).format(new Date(e.created_at))}</span>
                 <span className="min-w-0 flex-1 truncate text-ink">{e.note}</span>
                 <span className="tabular-nums">{money(e.amount)}</span>
-                <button type="button" onClick={() => void run(() => deleteSpend(e.id))} disabled={busy} aria-label={t('Delete')} className="text-ink-muted hover:text-down"><Trash2 className="h-3.5 w-3.5" /></button>
+                <button type="button" onClick={() => void run(() => deleteSpend(e.id))} disabled={busy} aria-label={t('Delete')} className="flex h-11 w-11 items-center justify-center text-ink-muted hover:text-down"><Trash2 className="h-3.5 w-3.5" /></button>
               </li>
             ))}
           </ul>
@@ -121,13 +120,13 @@ export function WellbeingCard() {
         {confirmDays ? (
           <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
             <span>{t('Pause for {n} day(s)? You will not be able to cancel it.', { n: confirmDays })}</span>
-            <button type="button" disabled={busy} onClick={() => void run(() => startCalm(confirmDays), () => setConfirmDays(null))} className="rounded-lg bg-pitch px-3 py-2 font-semibold text-white disabled:opacity-60">{t('Start the pause')}</button>
-            <button type="button" onClick={() => setConfirmDays(null)} className="rounded-lg border border-chalk px-3 py-2">{t('Cancel')}</button>
+            <button type="button" disabled={busy} onClick={() => void run(() => startCalm(confirmDays), () => setConfirmDays(null))} className="rounded-lg bg-pitch min-h-11 px-4 py-2 font-semibold text-white disabled:opacity-60">{t('Start the pause')}</button>
+            <button type="button" onClick={() => setConfirmDays(null)} className="rounded-lg border border-chalk min-h-11 px-4 py-2">{t('Cancel')}</button>
           </div>
         ) : (
           <div className="mt-4 flex flex-wrap gap-2">
             {PAUSES.map((d) => (
-              <button key={d} type="button" onClick={() => setConfirmDays(d)} className="rounded-lg border border-chalk px-3 py-2 text-sm hover:border-pitch">
+              <button key={d} type="button" onClick={() => setConfirmDays(d)} className="rounded-lg border border-chalk min-h-11 px-4 py-2 text-sm hover:border-pitch">
                 {d === 1 ? t('24 hours') : d === 30 ? t('1 month') : t('{n} days', { n: d })}
               </button>
             ))}
