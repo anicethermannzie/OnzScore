@@ -78,6 +78,12 @@ const config: Config = {
         field:     '#F3F6F4',
         tint:      { DEFAULT: '#E7F0EC', strong: '#E7F4EE' },
         menu:      '#F7F9F8',
+        // "Sauge" surfaces of the public page: a soft sage canvas, an off-white that does not glare,
+        // a deeper sage for quiet panels, and the hairline between them (DESIGN.md, "Public page").
+        canvas:    '#E4ECE7',
+        surface:   '#F6F9F7',
+        sage:      '#D9E6DE',
+        edge:      '#CFDCD4',
         panel: {
           DEFAULT: 'hsl(var(--panel))',
           raised:  'hsl(var(--panel-raised))',

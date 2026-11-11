@@ -15,14 +15,14 @@ import { cn } from '@/lib/utils';
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch';
 const wrap = 'mx-auto w-full max-w-[1080px] px-4 md:px-6';
 const primaryButton = cn('inline-flex h-12 items-center justify-center rounded-btn bg-pitch px-6 text-[16px] font-bold text-white shadow-btn transition-[transform,box-shadow,background-color] duration-150 hover:bg-pitch-2 active:translate-y-px active:shadow-none motion-reduce:transition-none motion-reduce:active:translate-y-0', focusRing);
-const secondaryButton = cn('inline-flex h-12 items-center justify-center rounded-btn border border-chalk bg-white px-6 text-[16px] font-bold text-pitch transition-colors hover:bg-tint motion-reduce:transition-none', focusRing);
+const secondaryButton = cn('inline-flex h-12 items-center justify-center rounded-btn border border-edge bg-surface px-6 text-[16px] font-bold text-pitch transition-colors hover:bg-sage motion-reduce:transition-none', focusRing);
 
 /** Real screenshots of the app at 390px, taken from the running product (see public/landing). */
 type Shot = 'matches' | 'match' | 'streaks' | 'vip';
 
 function Phone({ shot, alt, priority, crop = 'aspect-[390/660]', className }: { shot: Shot; alt: string; priority?: boolean; crop?: string; className?: string }) {
   return (
-    <div className={cn('mx-auto w-[min(100%,272px)] overflow-hidden rounded-[34px] border-[6px] border-ink bg-white shadow-phone', crop, className)}>
+    <div className={cn('mx-auto w-[min(100%,272px)] overflow-hidden rounded-[34px] border-[6px] border-ink bg-surface shadow-phone', crop, className)}>
       <Image src={`/landing/${shot}.webp`} alt={alt} width={780} height={1688} priority={priority} sizes="272px" className="h-auto w-full" />
     </div>
   );
@@ -31,7 +31,7 @@ function Phone({ shot, alt, priority, crop = 'aspect-[390/660]', className }: { 
 function Header() {
   const { t, locale, setLocale } = useLocale();
   return (
-    <header className="border-b border-chalk bg-white">
+    <header className="border-b border-edge bg-surface">
       <div className={cn(wrap, 'flex h-16 items-center justify-between gap-3')}>
         <Link href="/decouvrir" aria-label="OnzScore" className={cn('inline-flex min-h-11 items-center rounded-btn', focusRing)}><BrandLogo light /></Link>
         <div className="flex items-center gap-2">
@@ -71,7 +71,7 @@ function Hero() {
               {t('Win, draw or loss and goals: one clear reading per match, with the reasons. Nothing here is guaranteed.')}
             </p>
             <div className="mt-7">
-              <Link href="/register" className={cn('inline-flex h-12 items-center justify-center rounded-btn bg-mint px-6 text-[16px] font-bold text-ink transition-colors hover:bg-white motion-reduce:transition-none', 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white')}>
+              <Link href="/register" className={cn('inline-flex h-12 items-center justify-center rounded-btn bg-mint px-6 text-[16px] font-bold text-ink transition-colors hover:bg-surface motion-reduce:transition-none', 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white')}>
                 {t('Create a free account')}
               </Link>
               <p className="mt-3 text-[15px] text-white/85">{t('Free to start. No payment needed to create an account.')}</p>
@@ -97,7 +97,7 @@ function ReadingGuide() {
   ];
   return (
     <section aria-labelledby="reading-heading" className={cn(wrap, 'py-10 md:py-14')}>
-      <div className="grid gap-8 rounded-card border border-chalk bg-white p-5 shadow-block md:p-8 lg:grid-cols-2 lg:gap-14">
+      <div className="grid gap-8 rounded-card border border-edge bg-surface p-5 shadow-block md:p-8 lg:grid-cols-2 lg:gap-14">
         <div>
           <h2 id="reading-heading" className="font-display text-[28px] font-semibold leading-tight text-ink md:text-[34px]">{t('How to read a probability?')}</h2>
           <ul className="mt-5 space-y-4">
@@ -122,8 +122,8 @@ function ReadingGuide() {
 type Tone = 'pitch' | 'white' | 'tint' | 'gold';
 const TONE: Record<Tone, { box: string; title: string; body: string }> = {
   pitch: { box: 'border-pitch bg-pitch', title: 'text-white', body: 'text-white/90' },
-  white: { box: 'border-chalk bg-white', title: 'text-ink', body: 'text-ink/80' },
-  tint:  { box: 'border-chalk bg-tint', title: 'text-ink', body: 'text-ink/80' },
+  white: { box: 'border-edge bg-surface', title: 'text-ink', body: 'text-ink/80' },
+  tint:  { box: 'border-edge bg-sage', title: 'text-ink', body: 'text-ink/80' },
   gold:  { box: 'border-gold bg-gold-bg', title: 'text-ink', body: 'text-ink/80' },
 };
 
@@ -138,7 +138,7 @@ function Feature({ id, tone, span, title, body, shot, alt, extra }: { id: string
         {extra}
       </div>
       <div className="mt-auto pt-8">
-        <div className="relative mx-auto h-[300px] w-[min(100%,272px)] overflow-hidden rounded-t-[34px] border-[6px] border-b-0 border-ink bg-white shadow-phone md:h-[340px]">
+        <div className="relative mx-auto h-[300px] w-[min(100%,272px)] overflow-hidden rounded-t-[34px] border-[6px] border-b-0 border-ink bg-surface shadow-phone md:h-[340px]">
           <Image src={`/landing/${shot}.webp`} alt={alt} width={780} height={1688} sizes="272px" className="h-auto w-full" />
         </div>
       </div>
@@ -191,13 +191,13 @@ function Steps() {
     { title: t('Check afterwards'), body: t('Every analysis is locked at kick-off and graded on the final score. Hits and misses stay public.'), shot: null, alt: '' },
   ];
   return (
-    <section aria-labelledby="steps-heading" className="border-t border-chalk bg-white py-10 md:py-14">
+    <section aria-labelledby="steps-heading" className="border-t border-edge bg-surface py-10 md:py-14">
       <div className={wrap}>
         <h2 id="steps-heading" className="font-display text-[28px] font-semibold leading-tight text-ink md:text-[36px]">{t('How it works')}</h2>
         <ol className="mt-8 grid gap-8 md:grid-cols-3">
           {steps.map((s, i) => (
             <li key={s.title} className="flex flex-col">
-              <div className={cn('mb-4 flex h-[150px] overflow-hidden rounded-card border', s.shot ? 'border-chalk bg-field' : 'border-pitch bg-tint')}>
+              <div className={cn('mb-4 flex h-[150px] overflow-hidden rounded-card border', s.shot ? 'border-edge bg-canvas' : 'border-pitch bg-sage')}>
                 {s.shot ? (
                   <div className="relative h-full w-full"><Image src={`/landing/${s.shot}.webp`} alt={s.alt} fill sizes="(min-width: 768px) 340px, 100vw" style={{ objectFit: 'cover', objectPosition: s.shot === 'match' ? '50% 43%' : '50% 81%' }} /></div>
                 ) : (
@@ -233,11 +233,11 @@ function Plans() {
   const money = (amount: number, currency: string, digits?: number) =>
     new Intl.NumberFormat(intlLocale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: digits }).format(amount);
   return (
-    <section id="plans" aria-labelledby="plans-heading" className="scroll-mt-4 border-t border-chalk py-10 md:py-14">
+    <section id="plans" aria-labelledby="plans-heading" className="scroll-mt-4 border-t border-edge py-10 md:py-14">
       <div className={wrap}>
         <h2 id="plans-heading" className="font-display text-[28px] font-semibold leading-tight text-ink md:text-[36px]">{t('Free and VIP')}</h2>
         <div className="mt-8 grid gap-5 md:grid-cols-2">
-          <div className="flex flex-col rounded-card border border-chalk bg-white p-6 shadow-block">
+          <div className="flex flex-col rounded-card border border-edge bg-surface p-6 shadow-block">
             <h3 className="text-[20px] font-bold text-ink">{t('Free')}</h3>
             <p className="mt-1 text-[32px] font-bold leading-none tabular-nums text-ink">{money(0, 'USD', 0)}</p>
             <List items={[t('The probabilities of the matches of the day'), t('Two markets per match'), t('The free analysis of the day, in full'), t('Team statistics and the public record')]} />
@@ -263,7 +263,7 @@ function Install() {
   const { t } = useLocale();
   const wa = whatsappLink(t('Hello OnzScore, I need help with:'));
   return (
-    <section aria-labelledby="install-heading" className="border-t border-chalk bg-tint py-10 md:py-14">
+    <section aria-labelledby="install-heading" className="border-t border-edge bg-sage py-10 md:py-14">
       <div className={cn(wrap, 'grid gap-10 md:grid-cols-2 md:gap-16')}>
         <div>
           <h2 id="install-heading" className="font-display text-[28px] font-semibold leading-tight text-ink md:text-[36px]">{t('Install the app')}</h2>
@@ -297,7 +297,7 @@ function Legal() {
   const { t } = useLocale();
   const link = cn('inline-flex min-h-11 items-center underline underline-offset-4', focusRing);
   return (
-    <footer className="border-t border-chalk py-10">
+    <footer className="border-t border-edge py-10">
       <div className={wrap}>
         <p className="max-w-[60ch] text-[15px] leading-relaxed text-ink/80">
           {t('Reserved for people aged 18 and over. Statistics are for information only. OnzScore is not a betting service and no result is guaranteed.')}
@@ -320,7 +320,7 @@ function Legal() {
  */
 export function LandingPage() {
   return (
-    <div className="min-h-screen bg-field text-ink">
+    <div className="min-h-screen bg-canvas text-ink">
       <Header />
       <main>
         <Hero />

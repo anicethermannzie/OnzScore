@@ -127,6 +127,14 @@ add a header button with `useShellHeader`.
 - "Afficher les probabilités" hides the bar and the figures; the choice is kept per user
   (`stores/preferencesStore.ts`).
 
+## Public page surfaces ("Sauge")
+
+The public page (`/` for visitors, `/decouvrir`) does not sit on pure white: the canvas is `canvas` `#E4ECE7`, cards and
+the header are `surface` `#F6F9F7` (an off-white), quiet panels are `sage` `#D9E6DE`, hairlines are `edge` `#CFDCD4`.
+Ink on these is 12.8:1 or better, body text at 80 % ink is 7.3:1 or better. The pitch green, mint and ink are unchanged and
+gold is still VIP only. The app screens keep `field` `#F3F6F4` and white blocks; moving them to the same surfaces is an open
+decision (see the owner).
+
 ## Rules for every screen
 
 - Touch targets at least 44 px. Text contrast at least 4.5:1. Real `<button>` / `<a>`. `aria-label` on icon-only controls.
