@@ -14,17 +14,23 @@ import { hasShell } from '@/components/shell/screens';
 
 interface MainLayoutProps {
   children: React.ReactNode;
+  /** True when the server saw a session cookie: decides the first paint of the front door. */
+  hasSession?: boolean;
 }
 
-export function MainLayout({ children }: MainLayoutProps) {
-  const { isAuthenticated } = useAuth();
+export function MainLayout({ children, hasSession = false }: MainLayoutProps) {
+  const { isAuthenticated, isLoading } = useAuth();
   const mounted = useHydrated();
 
   const showAppShell = mounted && isAuthenticated;
   const pathname = usePathname() ?? '/';
 
+  // The front door (/) is the public page for visitors. Before the client knows who is there,
+  // the server's cookie hint decides, so the first paint is already the right one.
+  const visitorHome = pathname === '/' && (mounted && !isLoading ? !isAuthenticated : !hasSession);
+
   // Every screen of the app, for members and visitors, sits in the v3 shell.
-  if (hasShell(pathname)) {
+  if (hasShell(pathname) && !visitorHome) {
     return (
       <>
         {showAppShell && <SwipeNavigator />}
@@ -39,7 +45,7 @@ export function MainLayout({ children }: MainLayoutProps) {
   }
 
   // The public page draws its own header and legal footer: no app chrome around it.
-  if (pathname === '/decouvrir') {
+  if (pathname === '/decouvrir' || visitorHome) {
     return (
       <>
         <ErrorBoundary>{children}</ErrorBoundary>

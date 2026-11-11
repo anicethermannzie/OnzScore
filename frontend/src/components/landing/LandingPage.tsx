@@ -75,6 +75,7 @@ function Hero() {
                 {t('Create a free account')}
               </Link>
               <p className="mt-3 text-[15px] text-white/85">{t('Free to start. No payment needed to create an account.')}</p>
+              <Link href="/matches" className="mt-1 inline-flex min-h-11 items-center text-[15px] font-bold text-white underline underline-offset-4 hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{t('See today’s matches')}</Link>
             </div>
           </div>
           <div className="relative h-[330px] overflow-hidden lg:h-[500px]">

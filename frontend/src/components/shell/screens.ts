@@ -17,13 +17,15 @@ export interface Screen {
 
 const HELP_DEFAULT = tk('OnzScore shows football statistics and the probabilities its model calculates. Nothing here is a guarantee.');
 
+const MATCHES: Screen = {
+  title: tk('Matches'),
+  tab: 'matches',
+  action: 'live',
+  help: tk('Each match shows the chance the model gives the home side, the draw and the away side, then six figures in percent. A figure is a probability, never a certainty.'),
+};
+
 const EXACT: Record<string, Screen> = {
-  '/': {
-    title: tk('Matches'),
-    tab: 'matches',
-    action: 'live',
-    help: tk('Each match shows the chance the model gives the home side, the draw and the away side, then six figures in percent. A figure is a probability, never a certainty.'),
-  },
+  '/': MATCHES,
   '/live': {
     title: tk('Live'),
     tab: 'live',
@@ -44,7 +46,7 @@ const EXACT: Record<string, Screen> = {
     tab: 'analyses',
     help: tk('The selections the model picked out today and the weekend set, each with its probability.'),
   },
-  '/matches': { title: tk('Matches'), back: '/', help: HELP_DEFAULT },
+  '/matches': MATCHES,
   '/picks': { title: tk('Analyses'), back: '/analyses', help: HELP_DEFAULT },
   '/predictions': { title: tk('Analyses'), back: '/analyses', help: HELP_DEFAULT },
   '/profile': { title: tk('Profile'), help: tk('Your account, your plan and your personal reminders.') },

@@ -10,7 +10,7 @@ import { LiveIcon, PitchIcon } from './icons';
 import type { BottomTab } from './screens';
 
 export const BAR_TABS: { id: BottomTab; href: string; label: string }[] = [
-  { id: 'matches', href: '/', label: tk('Matches') },
+  { id: 'matches', href: '/matches', label: tk('Matches') },
   { id: 'live', href: '/live', label: tk('Live') },
   { id: 'vip', href: '/vip', label: 'VIP' },
   { id: 'favorites', href: '/favorites', label: tk('Favorites') },

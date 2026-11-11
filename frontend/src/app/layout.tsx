@@ -58,7 +58,9 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Language chosen on the server so the first paint is already in it:
   // the visitor's FR/EN choice (cookie), else their browser language.
-  const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value, (await headers()).get('accept-language'));
+  const jar = await cookies();
+  const locale = resolveLocale(jar.get(LOCALE_COOKIE)?.value, (await headers()).get('accept-language'));
+  const hasSession = jar.has('betaction-session');
   return (
     <html
       lang={locale}
@@ -72,7 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <ServiceWorkerRegistrar />
             <VersionWatcher />
             <ReferralCapture />
-            <MainLayout>
+            <MainLayout hasSession={hasSession}>
               {children}
             </MainLayout>
           </TooltipProvider>
