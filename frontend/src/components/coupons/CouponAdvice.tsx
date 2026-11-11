@@ -49,7 +49,7 @@ export function CouponAdvice({ className }: { className?: string }) {
       <h4 className="flex items-center gap-2 text-sm font-bold"><Sparkles className="h-4 w-4 text-primary" aria-hidden="true" /> {t('OnzScore advice')}</h4>
 
       <p className="mt-2 text-sm">
-        {t('According to the model, this coupon wins about {a} time(s) in {b}.', { a: f.a, b: f.b })}{' '}
+        {t('According to the model, this combo wins about {a} time(s) in {b}.', { a: f.a, b: f.b })}{' '}
         <span className="num text-muted-foreground">({Math.round(total * 100)}%)</span>
       </p>
 

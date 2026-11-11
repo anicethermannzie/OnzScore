@@ -65,7 +65,7 @@ export default function MyPicksPage() {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground/80">{t('Make your picks, no money involved. 10 points when you are right, 5 more when you beat the model. After two weeks you will know whether you read matches well.')}</p>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{t('Make your own call on any match before kick-off. Your picks are graded with the same results as the model, so you can see who reads the game better.')}</p>
         <Link href="/my-coupons" className="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/[0.06] px-4 py-2.5 text-sm font-semibold text-primary hover:border-primary">
-          {t('Your coupons earn points too: see My coupons')} →
+          {t('Your combos earn points too: see My combos')} →
         </Link>
 
         <div className="mt-8">

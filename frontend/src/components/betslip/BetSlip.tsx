@@ -107,7 +107,7 @@ export function BetSlip() {
                 <button
                   onClick={toggleExpanded}
                   className="p-1 rounded-full hover:bg-muted text-muted-foreground transition-colors"
-                  aria-label={t('Close my coupon')}
+                  aria-label={t('Close my combo')}
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -172,7 +172,7 @@ export function BetSlip() {
                   disabled={isSaving}
                   className="col-span-4 py-3 rounded-lg bg-primary hover:bg-primary/90 disabled:opacity-60 text-primary-foreground font-bold text-sm  transition-colors"
                 >
-                  {isSaving ? t('Saving…') : t('Save my coupon')}
+                  {isSaving ? t('Saving…') : t('Save my combo')}
                 </button>
               </div>
             </div>

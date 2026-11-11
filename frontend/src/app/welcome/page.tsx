@@ -27,7 +27,7 @@ const GOALS: { id: Goal; icon: typeof Gift; title: string; body: string }[] = [
   { id: 'free_pick', icon: Gift, title: tk("Today's free pick"), body: tk('One match analysed for you every day, free.') },
   { id: 'analyse', icon: BarChart3, title: tk('Understand a match before it starts'), body: tk('Form, goals expected, head-to-head and the probability of each result.') },
   { id: 'train', icon: Target, title: tk('Practise without money'), body: tk('Make your own calls, earn points and compare yourself with the model.') },
-  { id: 'coupon', icon: Ticket, title: tk('Build my own coupons'), body: tk('Pick matches, see the combined probability and check the result after.') },
+  { id: 'coupon', icon: Ticket, title: tk('Build my own combos'), body: tk('Pick matches, see the combined probability and check the result after.') },
 ];
 
 /**

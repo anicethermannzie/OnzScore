@@ -115,7 +115,7 @@ export function WellbeingCard() {
       {/* ── Mode calme ── */}
       <div className="mt-8 border-t border-chalk pt-6">
         <h3 className="flex items-center gap-2 font-semibold"><Moon className="h-4 w-4 text-pitch" aria-hidden="true" /> {t('Calm mode')}</h3>
-        <p className="mt-1 text-sm text-ink-muted">{t('Take a break: coupons, prices and the free pick are hidden on all your devices. A pause cannot be shortened once started.')}</p>
+        <p className="mt-1 text-sm text-ink-muted">{t('Take a break: combos, prices and the free pick are hidden on all your devices. A pause cannot be shortened once started.')}</p>
         {calm && calmDate && <p className="mt-3 rounded-lg border border-pitch bg-tint p-3 text-sm">{t('Calm mode until {date}', { date: calmDate })}</p>}
         {confirmDays ? (
           <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">

@@ -130,7 +130,7 @@ describe('CalmNoticeGate', () => {
   });
 });
 
-describe('TodayCoupons rows', () => {
+describe('TodayCombos rows', () => {
   const ticket = (id: string, tier: Ticket['tier'], p: number): Ticket => ({
     id, tier, name: tier, emoji: '', description: '', legs: [{ fixture_id: 1, match: 'Manchester City vs Arsenal', league: 'PL', kickoff: null, market: 'h2h', selection: 'HOME_WIN', probability: 0.5, odds: 2 }],
     combined_odds: 2, combined_probability: p, potential_return_per_unit: 2, confidence: 'high', generated_at: '',

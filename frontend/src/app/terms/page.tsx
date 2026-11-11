@@ -10,7 +10,7 @@ const fr: LegalDoc = {
   sections: [
     { title: 'Éditeur', body: [`OnzScore est édité par ${COMPANY_NAME}, société à responsabilité limitée immatriculée dans l’État du Maryland (États-Unis). Contact : ${CONTACT_EMAIL}.`] },
     { title: 'Nature du service', body: [
-      'OnzScore est un outil d’analyse statistique du football : probabilités, pronostics, coupons et analyses de matchs produits par un modèle informatique.',
+      'OnzScore est un outil d’analyse statistique du football : probabilités, pronostics, combinés et analyses de matchs produits par un modèle informatique.',
       'OnzScore n’est pas un opérateur de paris. Nous ne prenons aucun pari, ne détenons aucun fonds de joueur et ne versons aucun gain.',
       'Aucun pronostic n’est garanti. Les probabilités sont des estimations ; même les pronostics les plus confiants perdent régulièrement, comme le montre notre historique public. Toute décision de parier est prise sous votre seule responsabilité. Les analyses sont fournies à titre indicatif et ne constituent pas un conseil de pari.',
     ] },
@@ -20,7 +20,7 @@ const fr: LegalDoc = {
     ] },
     { title: 'Offres gratuite et VIP', body: [
       'L’offre gratuite donne accès au pronostic gratuit du jour, aux matchs, à une partie des marchés et à l’historique public.',
-      'L’offre VIP donne accès à l’ensemble des marchés, des coupons et des analyses. Elle peut être obtenue :',
+      'L’offre VIP donne accès à l’ensemble des marchés, des combinés et des analyses. Elle peut être obtenue :',
       [
         'par carte bancaire (paiement traité par Stripe) : abonnement mensuel renouvelé automatiquement, résiliable à tout moment depuis votre profil ; l’accès VIP reste actif jusqu’à la fin de la période payée ;',
         'par carte bancaire, en paiement unique (traité par Stripe) : pass VIP d’une durée fixe indiquée avant le paiement, sans abonnement ni renouvellement automatique ;',
@@ -60,7 +60,7 @@ const en: LegalDoc = {
   sections: [
     { title: 'Publisher', body: [`OnzScore is published by ${COMPANY_NAME}, a limited liability company registered in the State of Maryland (USA). Contact: ${CONTACT_EMAIL}.`] },
     { title: 'What the service is', body: [
-      'OnzScore is a football statistical analysis tool: probabilities, predictions, coupons and match analyses produced by a computer model.',
+      'OnzScore is a football statistical analysis tool: probabilities, predictions, combos and match analyses produced by a computer model.',
       'OnzScore is not a betting operator. We do not take bets, hold player funds or pay out winnings.',
       'No prediction is guaranteed. Probabilities are estimates; even the most confident predictions lose regularly, as our public track record shows. Any decision to bet is yours alone. Analyses are indicative only and are not betting advice.',
     ] },
@@ -70,7 +70,7 @@ const en: LegalDoc = {
     ] },
     { title: 'Free and VIP plans', body: [
       'The free plan includes the daily free pick, matches, part of the markets and the public track record.',
-      'VIP includes every market, coupon and analysis. It can be obtained:',
+      'VIP includes every market, combo and analysis. It can be obtained:',
       [
         'by card (payment processed by Stripe): a monthly subscription that renews automatically and can be cancelled at any time from your profile; VIP stays active until the end of the paid period;',
         'by card as a one-off payment (processed by Stripe): a VIP pass of a fixed length shown before payment, with no subscription and no automatic renewal;',

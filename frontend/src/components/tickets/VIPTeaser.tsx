@@ -36,7 +36,7 @@ import { VipText } from '@/components/common/VipText';
 
 const FEATURES = [
   { icon: Layers,    text: tk('All 18 markets per match (free plan: 2)') },
-  { icon: Ticket,    text: tk('Every confidence level, up to 10 picks per coupon (free plan: Steady coupon only, 3 picks)') },
+  { icon: Ticket,    text: tk('Every confidence level, up to 10 picks per combo (free plan: Steady combo only, 3 picks)') },
   { icon: BarChart3, text: tk('Full algorithm factor breakdown') },
   { icon: Bell,      text: tk('Priority notifications') },
 ];

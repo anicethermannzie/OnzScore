@@ -61,9 +61,9 @@ export function CustomTicketBuilder() {
         <div className="h-12 w-12 rounded-full bg-primary/10 border border-primary/25 flex items-center justify-center text-primary mb-4 animate-live-pulse">
           <Sparkles className="h-5 w-5" />
         </div>
-        <h3 className="text-base font-bold text-foreground">{t('My coupon')}</h3>
+        <h3 className="text-base font-bold text-foreground">{t('My combo')}</h3>
         <p className="mt-2 text-xs text-muted-foreground max-w-[260px] leading-relaxed">
-          {t('No selections yet. Browse matches above and add selections to build your coupon.')}
+          {t('No selections yet. Browse matches above and add selections to build your combo.')}
         </p>
       </div>
     );
@@ -77,7 +77,7 @@ export function CustomTicketBuilder() {
       {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-border mb-4">
         <div>
-          <h3 className="text-base font-bold text-foreground ">{t('My coupon')}</h3>
+          <h3 className="text-base font-bold text-foreground ">{t('My combo')}</h3>
           <p className="text-[13px] text-muted-foreground font-semibold  mt-0.5">
             {t(legsCount > 1 ? '{n} picks' : '{n} pick', { n: legsCount })}
           </p>
@@ -174,7 +174,7 @@ export function CustomTicketBuilder() {
             onClick={handleSave}
             type="button"
             className="flex items-center justify-center gap-1.5 py-2.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-bold text-xs ] transition-colors"
-            title={t('Save my coupon')}
+            title={t('Save my combo')}
             disabled={isSaving}
           >
             <Bookmark className="h-3.5 w-3.5 text-muted-foreground" />

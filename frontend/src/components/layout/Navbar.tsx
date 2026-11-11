@@ -26,7 +26,7 @@ import { tk } from '@/i18n/translate';
 const APP_NAV_LINKS = [
   { href: '/', label: tk('Today'), icon: Home },
   { href: '/matches', label: tk('Matches'), icon: CalendarDays },
-  { href: '/picks', label: tk('Coupons'), icon: Ticket },
+  { href: '/picks', label: tk('Combos'), icon: Ticket },
   { href: '/leagues', label: tk('Competitions'), icon: Trophy },
 ];
 
@@ -189,7 +189,7 @@ export function Navbar() {
                   <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">
                     <Link href="/my-coupons" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide">
                       <Ticket className="h-3.5 w-3.5 text-primary" />
-                      {t('My coupons')}
+                      {t('My combos')}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild className="focus:bg-muted cursor-pointer">

@@ -52,7 +52,7 @@ export function TodayCoupons({ signedIn }: { signedIn: boolean }) {
   const href = signedIn ? '/picks' : '/register';
 
   return (
-    <Section title={t("Today's coupons")} hint={t('Ready-made combinations, from cautious to bold.')}>
+    <Section title={t("Today's combos")} hint={t('Ready-made combinations, from cautious to bold.')}>
       {tickets.slice(0, 4).map((ticket) => (
         <Row key={ticket.id}>
           <Link href={href} className={rowLink}>
@@ -157,7 +157,7 @@ export function ResultRows({ days = 3 }: { days?: number }) {
 
   return (
     <Section
-      title={t('Results of our last coupons')}
+      title={t('Results of our last combos')}
       hint={settled.length > 0 ? t('{won} won out of {total}', { won, total: settled.length }) : undefined}
     >
       {results.slice(0, 6).map((r) => (

@@ -76,7 +76,7 @@ export function UserCouponCard({ coupon, onDelete }: { coupon: UserCoupon; onDel
         {!coupon.locked && (
           confirming ? (
             <span className="flex items-center gap-2">
-              <span>{t('Delete this coupon?')}</span>
+              <span>{t('Delete this combo?')}</span>
               <button type="button" onClick={() => void remove()} disabled={deleting} className="rounded border border-down/50 px-2 py-1 font-semibold text-down hover:bg-down/10 disabled:opacity-60">{t('Delete')}</button>
               <button type="button" onClick={() => setConfirming(false)} className="rounded border border-border px-2 py-1 hover:bg-muted">{t('Cancel')}</button>
             </span>

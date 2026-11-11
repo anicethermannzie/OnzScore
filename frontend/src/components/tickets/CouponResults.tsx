@@ -47,7 +47,7 @@ export function CouponResults({ days = 7, compact = false }: { days?: number; co
   return (
     <section>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="section-title">{t('Results of our last coupons')}</h2>
+        <h2 className="section-title">{t('Results of our last combos')}</h2>
         {settled.length > 0 && <p className="text-xs text-muted-foreground">{t('{won} won out of {total}', { won, total: settled.length })}</p>}
       </div>
       <ul className="mt-3 space-y-2">

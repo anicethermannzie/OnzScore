@@ -54,7 +54,7 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
           const d = data as { data?: Prediction } | Prediction;
           setLoaded(('data' in d ? d.data : (d as Prediction)) ?? null);
         })
-        .catch((err) => logger.error('Failed to load markets for the coupon builder', err, { fixtureId: match.fixture.id }))
+        .catch((err) => logger.error('Failed to load markets for the combo builder', err, { fixtureId: match.fixture.id }))
         .finally(() => setLoadState('done'));
     }
   };

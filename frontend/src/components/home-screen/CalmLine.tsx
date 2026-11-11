@@ -19,7 +19,7 @@ export function CalmNoticeGate({ children }: { children: React.ReactNode }) {
     <section className="mx-3.5 mt-3 rounded-card border border-chalk bg-white px-4 pt-3" data-testid="calm-notice">
       <p className="text-[15px] font-bold text-ink">{t('Calm mode until {date}', { date })}</p>
       <p className="mt-1 text-[13.5px] leading-snug text-ink-muted">
-        {t('You chose to take a break. Coupons, prices and the free pick are hidden until then. Match analysis and results stay available.')}
+        {t('You chose to take a break. Combos, prices and the free pick are hidden until then. Match analysis and results stay available.')}
       </p>
       <Link href="/profile#wellbeing" className="flex min-h-11 items-center text-[13.5px] font-bold text-pitch underline underline-offset-2">
         {t('My budget and pauses')}

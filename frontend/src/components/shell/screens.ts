@@ -57,7 +57,7 @@ const EXACT: Record<string, Screen> = {
   '/stats/goals': { title: tk('Goal stats'), help: tk('Goals per match and the share of matches over 1.5, 2.5 and 3.5 goals, team by team.') },
   '/stats/half-time': { title: tk('Half-time and full time'), help: tk('How matches went from half-time to full time: the nine combinations, for the season and, for VIP members, for today’s matches.') },
   '/my-picks': { title: tk('My selections'), help: tk('The outcomes you chose, locked at kick-off and compared with the result.') },
-  '/my-coupons': { title: tk('My selections'), back: '/my-picks', help: HELP_DEFAULT },
+  '/my-coupons': { title: tk('My combos'), back: '/my-picks', help: tk('The combos you saved, locked at the first kick-off and checked after the matches.') },
   '/login': { title: tk('Sign In'), back: '/', help: HELP_DEFAULT },
   '/register': { title: tk('Create an account'), back: '/', help: HELP_DEFAULT },
   '/forgot-password': { title: tk('Forgot password'), back: '/login', help: HELP_DEFAULT },
