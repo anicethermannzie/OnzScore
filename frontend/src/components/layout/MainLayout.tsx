@@ -38,7 +38,17 @@ export function MainLayout({ children }: MainLayoutProps) {
     );
   }
 
-  // The public landing and the welcome flow keep their own chrome.
+  // The public page draws its own header and legal footer: no app chrome around it.
+  if (pathname === '/decouvrir') {
+    return (
+      <>
+        <ErrorBoundary>{children}</ErrorBoundary>
+        <ToastHost />
+      </>
+    );
+  }
+
+  // The welcome flow keeps its own chrome.
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />

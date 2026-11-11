@@ -1,158 +1,321 @@
 'use client';
 
+import type { ReactNode } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Gift, LineChart, Smartphone } from 'lucide-react';
-import { PricingSection } from './PricingSection';
-import { TrackRecordStrip } from './TrackRecordStrip';
-import { TrustSection } from './TrustSection';
-import { FreePickCard } from '@/components/freepick/FreePickCard';
-import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
-import { useT } from '@/i18n/LocaleProvider';
+import { Check, Mail, MessageCircle } from 'lucide-react';
+import { GoldButton, PitchBackground, ProbabilityBar } from '@/components/brand';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import { useMobileMoneyOffer } from '@/components/billing/MobileMoneyButton';
-import { VipText } from '@/components/common/VipText';
+import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
+import { useLocale } from '@/i18n/LocaleProvider';
+import { CONTACT_EMAIL, whatsappLink } from '@/lib/contact';
+import { cn } from '@/lib/utils';
 
-function HeroVisual() {
+const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch';
+const wrap = 'mx-auto w-full max-w-[1080px] px-4 md:px-6';
+const primaryButton = cn('inline-flex h-12 items-center justify-center rounded-btn bg-pitch px-6 text-[16px] font-bold text-white transition-colors hover:bg-pitch-2 motion-reduce:transition-none', focusRing);
+const secondaryButton = cn('inline-flex h-12 items-center justify-center rounded-btn border border-chalk bg-white px-6 text-[16px] font-bold text-pitch transition-colors hover:bg-tint motion-reduce:transition-none', focusRing);
+
+/** Real screenshots of the app at 390px, taken from the running product (see public/landing). */
+type Shot = 'matches' | 'match' | 'streaks' | 'vip';
+
+function Phone({ shot, alt, priority, crop = 'aspect-[390/660]', className }: { shot: Shot; alt: string; priority?: boolean; crop?: string; className?: string }) {
   return (
-    <div className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block" aria-hidden="true">
-      <div className="absolute right-[4%] top-1/4 h-[460px] w-[460px] rounded-full bg-primary/[0.07] blur-[110px]" />
-      <img
-        src="/images/matchwise-human-hero.webp"
-        alt=""
-        className="absolute inset-y-0 right-0 h-full w-[66%] object-cover object-[46%_center] opacity-95 xl:w-[60%]"
-      />
-      <div className="absolute inset-y-0 right-0 h-full w-[66%] xl:w-[60%] bg-[linear-gradient(90deg,hsl(var(--background))_0%,hsl(var(--background)/.72)_16%,transparent_44%,transparent_78%,hsl(var(--background)/.55)_100%),linear-gradient(180deg,hsl(var(--background)/.4)_0%,transparent_20%,transparent_74%,hsl(var(--background))_100%)]" />
+    <div className={cn('mx-auto w-[min(100%,272px)] overflow-hidden rounded-[34px] border-[6px] border-ink bg-white shadow-hero', crop, className)}>
+      <Image src={`/landing/${shot}.webp`} alt={alt} width={780} height={1688} priority={priority} sizes="272px" className="h-auto w-full" />
     </div>
   );
 }
 
-function HeroVisualMobile() {
+function Header() {
+  const { t, locale, setLocale } = useLocale();
   return (
-    <div className="relative h-[360px] w-full overflow-hidden sm:h-[420px] lg:hidden" aria-hidden="true">
-      <div className="absolute left-1/2 top-0 h-[260px] w-[260px] -translate-x-1/2 rounded-full bg-primary/[0.08] blur-[90px]" />
-      <img
-        src="/images/matchwise-human-hero.webp"
-        alt=""
-        className="absolute inset-0 h-full w-full object-cover object-[58%_32%] opacity-90 sm:object-[56%_34%]"
-      />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,hsl(var(--background))_0%,hsl(var(--background)/.7)_14%,hsl(var(--background)/.25)_32%,transparent_50%,transparent_64%,hsl(var(--background))_100%),linear-gradient(90deg,hsl(var(--background)/.5)_0%,transparent_16%,transparent_84%,hsl(var(--background)/.5)_100%)]" />
-    </div>
+    <header className="border-b border-chalk bg-white">
+      <div className={cn(wrap, 'flex h-16 items-center justify-between gap-3')}>
+        <Link href="/decouvrir" aria-label="OnzScore" className={cn('inline-flex min-h-11 items-center rounded-btn', focusRing)}><BrandLogo light /></Link>
+        <div className="flex items-center gap-2">
+          <div role="radiogroup" aria-label={t('Language')} className="flex rounded-full bg-[#E4EAE7] p-0.5">
+            {(['fr', 'en'] as const).map((code) => (
+              <button
+                key={code}
+                type="button"
+                role="radio"
+                aria-checked={locale === code}
+                lang={code}
+                onClick={() => setLocale(code)}
+                className={cn('h-11 min-w-11 rounded-full px-3 text-[15px]', focusRing, locale === code ? 'bg-pitch font-bold text-white' : 'font-medium text-ink-muted')}
+              >
+                {code === 'fr' ? 'FR' : 'EN'}
+              </button>
+            ))}
+          </div>
+          <Link href="/login" className={cn('inline-flex h-11 items-center rounded-btn px-3 text-[15px] font-bold text-pitch hover:underline', focusRing)}>{t('Log in')}</Link>
+        </div>
+      </div>
+    </header>
   );
 }
 
-/** Three steps, in the order a new visitor actually takes them. */
-function HowItWorks() {
-  const t = useT();
-  const mobileMoney = useMobileMoneyOffer()?.enabled;
-  const steps = [
-    { icon: Gift, title: t('1. Take the free pick'), body: t('Every day, one match is fully analysed and open to everyone, no account needed.') },
-    { icon: LineChart, title: t('2. Check our results'), body: t('Every prediction is locked at kick-off and graded after the match. Wins and losses are public.') },
-    { icon: Smartphone, title: t('3. Go VIP when you want more'), body: mobileMoney ? t('All the coupons and all the markets, paid by Mobile Money or card.') : t('All the coupons and all the markets, paid by card. Mobile Money is coming soon.') },
+function Hero() {
+  const { t } = useLocale();
+  return (
+    <section className={cn(wrap, 'pt-4 md:pt-6')}>
+      <PitchBackground className="overflow-hidden rounded-hero shadow-hero">
+        <div className="grid items-end gap-8 px-5 pt-10 text-white md:px-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-6 lg:pt-14">
+          <div className="pb-2 lg:pb-14">
+            <h1 className="max-w-[16ch] text-balance text-[34px] font-bold leading-[1.08] sm:text-[44px] lg:text-[52px]">
+              {t('OnzScore calculates the probability of every football match, and shows you why.')}
+            </h1>
+            <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-white/90">
+              {t('Win, draw or loss, goals, form and past meetings: one clear reading per match. Nothing here is guaranteed.')}
+            </p>
+            <div className="mt-7">
+              <Link href="/register" className={cn('inline-flex h-12 items-center justify-center rounded-btn bg-mint px-6 text-[16px] font-bold text-ink transition-colors hover:bg-white motion-reduce:transition-none', 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white')}>
+                {t('Create a free account')}
+              </Link>
+              <p className="mt-3 text-[15px] text-white/85">{t('Free to start. No payment needed to create an account.')}</p>
+            </div>
+          </div>
+          <div className="relative h-[330px] overflow-hidden lg:h-[500px]">
+            <Phone shot="matches" priority alt={t('The match list of OnzScore: one probability bar per match.')} crop="aspect-auto" className="rounded-b-none" />
+          </div>
+        </div>
+      </PitchBackground>
+    </section>
+  );
+}
+
+function ReadingGuide() {
+  const { t, locale } = useLocale();
+  const gap = locale === 'fr' ? ' ' : '';
+  const lines = [
+    t('Three outcomes add up to 100%: home win, draw, away win.'),
+    t('46% means about 46 matches out of 100 alike, not a certainty.'),
+    t('The most likely outcome does not happen every time. Nothing is guaranteed.'),
   ];
   return (
-    <section id="how-it-works" className="scroll-mt-14 border-b border-border py-14 md:py-20">
-      <div className="mx-auto max-w-7xl px-4 md:px-6">
-        <p className="section-title">{t('How it works')}</p>
-        <h2 className="mt-3 font-display text-3xl font-bold tracking-tight md:text-4xl">{t('Simple, every matchday.')}</h2>
-        <div className="mt-8 grid gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-3">
-          {steps.map(({ icon: Icon, title, body }) => (
-            <div key={title} className="bg-card p-5">
-              <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
-              <h3 className="mt-6 font-display text-lg font-semibold">{title}</h3>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p>
-            </div>
-          ))}
+    <section aria-labelledby="reading-heading" className={cn(wrap, 'py-14 md:py-20')}>
+      <div className="grid gap-8 rounded-card border border-chalk bg-white p-5 md:p-8 lg:grid-cols-2 lg:gap-14">
+        <div>
+          <h2 id="reading-heading" className="text-[26px] font-bold leading-tight text-ink md:text-[30px]">{t('How to read a probability?')}</h2>
+          <ul className="mt-5 space-y-4">
+            {lines.map((line) => (
+              <li key={line} className="flex gap-3 text-[17px] leading-snug text-ink">
+                <Check className="mt-1 h-5 w-5 shrink-0 text-pitch" strokeWidth={2.4} aria-hidden="true" />
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="self-center">
+          <ProbabilityBar home={46} draw={26} away={27} gap={gap} label={t('Home win 46%, draw 26%, away win 27%')} className="h-9" />
+          <div className="mt-2 flex justify-between text-[14.5px] text-ink-muted"><span>{t('Home win')}</span><span>{t('Draw')}</span><span>{t('Away win')}</span></div>
+          <p className="mt-4 text-[15px] leading-relaxed text-ink-muted">{t('An example of the bar you see for each match. The three figures never add up to more than 100%.')}</p>
         </div>
       </div>
     </section>
   );
 }
 
-function FAQSection() {
-  const t = useT();
-  const mobileMoney = useMobileMoneyOffer()?.enabled;
-  const faqs = [
-    {
-      q: t('How accurate are the predictions?'),
-      a: t('We measure it in public. Every match-result prediction shown before kick-off is locked, then graded against the final score, and the running hit rate, misses included, is on the Track record page. Each signal is a probability built from recent form, head-to-head history and market pricing, never a promise.'),
-    },
-    {
-      q: t('What data feeds the model?'),
-      a: t('Recent form, head-to-head results, home and away splits, goal trends, and live market odds for every fixture, the same inputs shown in that match’s own breakdown.'),
-    },
-    {
-      q: t('How do I pay?'),
-      a: mobileMoney
-        ? t('By Mobile Money (Orange Money, MTN MoMo, Moov, Wave) for a 30-day VIP pass with no automatic renewal, or by card for a monthly subscription.')
-        : t('By card, for a monthly subscription you can cancel at any time. Mobile Money (Orange Money, MTN MoMo, Moov, Wave) is coming soon.'),
-    },
-    {
-      q: t('Is this gambling?'),
-      a: t('No. OnzScore is a statistical analysis tool. We don’t accept bets, hold funds, or process wagers, and no prediction is guaranteed.'),
-    },
+function Feature({ id, title, body, shot, alt, extra }: { id: string; title: string; body: string; shot: Shot; alt: string; extra?: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className={cn(wrap, 'grid items-center gap-8 border-t border-chalk py-12 md:py-16 lg:grid-cols-[minmax(0,480px)_272px] lg:justify-center lg:gap-24')}>
+      <div className="max-w-[520px]">
+        <h2 id={id} className="text-balance text-[26px] font-bold leading-tight text-ink md:text-[32px]">{title}</h2>
+        <p className="mt-4 text-[17px] leading-relaxed text-ink-muted">{body}</p>
+        {extra}
+      </div>
+      <Phone shot={shot} alt={alt} />
+    </section>
+  );
+}
+
+function Features() {
+  const { t } = useLocale();
+  return (
+    <div>
+      <Feature
+        id="f-matches"
+        title={t('Every match of the day, one bar each')}
+        body={t('Win, draw and loss in one bar. Under it, six figures; the goal figures (under 2.5, over 2.5, both teams score) are for VIP members. One switch hides every figure if you prefer.')}
+        shot="matches"
+        alt={t('The match list: a probability bar and six figures under each match.')}
+      />
+      <Feature
+        id="f-match"
+        title={t('Why this probability')}
+        body={t('Recent form, past meetings, home and away records and goal trends, written out for each match so you can judge the reading yourself.')}
+        shot="match"
+        alt={t('A match page: the three probabilities and the reasons behind them.')}
+      />
+      <Feature
+        id="f-streaks"
+        title={t('Who is on a run')}
+        body={t('Wins in a row, matches unbeaten, matches over 2.5 goals: counted on the finished matches of the season, competition by competition.')}
+        shot="streaks"
+        alt={t('Team streaks: Premier League teams ranked by wins in a row, with their last five results.')}
+      />
+      <Feature
+        id="f-vip"
+        title={t('All the matches, all the markets')}
+        body={t('Free members see two analysed matches as examples. VIP members see them all, with every market.')}
+        shot="vip"
+        alt={t('The VIP screen: two example matches, then the plans.')}
+        extra={<div className="mt-6"><GoldButton href="#plans" className="w-full sm:w-auto sm:px-8">{t('See the plans')}</GoldButton></div>}
+      />
+    </div>
+  );
+}
+
+function Steps() {
+  const { t } = useLocale();
+  const steps = [
+    { title: t('Pick a match'), body: t('Open the list of the day and choose a match.'), shot: 'matches' as Shot, alt: t('The match list.') },
+    { title: t('Read the analysis'), body: t('See the probabilities and the reasons behind them.'), shot: 'match' as Shot, alt: t('A match page.') },
+    { title: t('Check afterwards'), body: t('Every analysis is locked at kick-off and graded on the final score. Hits and misses stay public.'), shot: null, alt: '' },
   ];
-  return <section className="border-b border-border py-16 md:py-20"><div className="mx-auto max-w-3xl px-4 md:px-6"><div className="mb-10"><p className="section-title">{t('Before you start')}</p><h2 className="mt-3 font-display text-3xl font-bold tracking-tight md:text-4xl">{t('Common questions.')}</h2></div><div className="divide-y divide-border border-t border-border">{faqs.map(({ q, a }) => <div key={q} className="py-6"><h3 className="font-display text-base font-semibold">{q}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{a}</p></div>)}</div></div></section>;
+  return (
+    <section aria-labelledby="steps-heading" className="border-t border-chalk bg-white py-12 md:py-16">
+      <div className={wrap}>
+        <h2 id="steps-heading" className="text-[26px] font-bold leading-tight text-ink md:text-[32px]">{t('How it works')}</h2>
+        <ol className="mt-8 grid gap-8 md:grid-cols-3">
+          {steps.map((s, i) => (
+            <li key={s.title} className="flex flex-col">
+              <div className="mb-4 flex h-[150px] overflow-hidden rounded-card border border-chalk bg-field">
+                {s.shot ? (
+                  <div className="relative h-full w-full"><Image src={`/landing/${s.shot}.webp`} alt={s.alt} fill sizes="(min-width: 768px) 340px, 100vw" style={{ objectFit: 'cover', objectPosition: s.shot === 'match' ? '50% 43%' : '50% 81%' }} /></div>
+                ) : (
+                  <Link href="/track-record" className={cn(secondaryButton, 'm-auto')}>{t('See the record')}</Link>
+                )}
+              </div>
+              <h3 className="flex items-baseline gap-3 text-[19px] font-bold text-ink"><span className="tabular-nums text-pitch">{i + 1}</span>{s.title}</h3>
+              <p className="mt-2 text-[16px] leading-relaxed text-ink-muted">{s.body}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function List({ items, vip }: { items: string[]; vip?: boolean }) {
+  return (
+    <ul className="mt-5 space-y-3">
+      {items.map((item) => (
+        <li key={item} className="flex gap-3 text-[16px] leading-snug text-ink">
+          <Check className={cn('mt-0.5 h-5 w-5 shrink-0', vip ? 'text-gold-text' : 'text-pitch')} strokeWidth={2.4} aria-hidden="true" />
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Plans() {
+  const { t, intlLocale } = useLocale();
+  const offer = useMobileMoneyOffer();
+  const money = (amount: number, currency: string, digits?: number) =>
+    new Intl.NumberFormat(intlLocale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: digits }).format(amount);
+  return (
+    <section id="plans" aria-labelledby="plans-heading" className="scroll-mt-4 border-t border-chalk py-12 md:py-16">
+      <div className={wrap}>
+        <h2 id="plans-heading" className="text-[26px] font-bold leading-tight text-ink md:text-[32px]">{t('Free and VIP')}</h2>
+        <div className="mt-8 grid gap-5 md:grid-cols-2">
+          <div className="flex flex-col rounded-card border border-chalk bg-white p-6">
+            <h3 className="text-[20px] font-bold text-ink">{t('Free')}</h3>
+            <p className="mt-1 text-[32px] font-bold leading-none tabular-nums text-ink">{money(0, 'USD', 0)}</p>
+            <List items={[t('The probabilities of the matches of the day'), t('Two markets per match'), t('The free analysis of the day, in full'), t('Team statistics and the public record')]} />
+            <Link href="/register" className={cn(primaryButton, 'mt-7 w-full')}>{t('Create a free account')}</Link>
+          </div>
+          <div className="flex flex-col rounded-card border border-gold bg-gold-bg p-6">
+            <h3 className="text-[20px] font-bold text-gold-text">VIP</h3>
+            <p className="mt-1 text-[32px] font-bold leading-none tabular-nums text-ink">{money(5.99, 'USD')}<span className="ml-1.5 text-[16px] font-medium text-ink-muted">{t('per month')}</span></p>
+            <p className="mt-2 text-[15px] text-ink-muted">{t('By card. Cancel at any time.')}</p>
+            {offer?.enabled && (
+              <p className="mt-1 text-[15px] text-ink-muted">{t('Or {price} for {days} days by Mobile Money, with no automatic renewal.', { price: money(offer.amount, offer.currency, 0), days: offer.days })}</p>
+            )}
+            <List vip items={[t('Every analysed match of the day'), t('All 18 markets'), t('The goal figures on every match'), t('The detailed analysis of each match'), t('Combinations to copy, save and share'), t('Priority support')]} />
+            <GoldButton href="/vip" className="mt-7 w-full">{t('See the VIP plans')}</GoldButton>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Install() {
+  const { t } = useLocale();
+  const wa = whatsappLink(t('Hello OnzScore, I need help with:'));
+  return (
+    <section aria-labelledby="install-heading" className="border-t border-chalk bg-white py-12 md:py-16">
+      <div className={cn(wrap, 'grid gap-10 md:grid-cols-2 md:gap-16')}>
+        <div>
+          <h2 id="install-heading" className="text-[26px] font-bold leading-tight text-ink md:text-[32px]">{t('Install the app')}</h2>
+          <p className="mt-4 text-[17px] leading-relaxed text-ink-muted">{t('OnzScore works in your browser and installs like an app, without a store.')}</p>
+          <ul className="mt-4 space-y-2 text-[16px] leading-snug text-ink">
+            <li><strong className="font-bold">Android</strong> : {t('open the Chrome menu, then Install app.')}</li>
+            <li><strong className="font-bold">iPhone</strong> : {t('in Safari, tap Share, then Add to Home Screen.')}</li>
+          </ul>
+          <InstallAppBanner className="mt-5" />
+        </div>
+        <div>
+          <h2 className="text-[26px] font-bold leading-tight text-ink md:text-[32px]">{t('Need help?')}</h2>
+          <p className="mt-4 text-[17px] leading-relaxed text-ink-muted">{t('Write to us, we answer in French and in English.')}</p>
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+            {wa && (
+              <a href={wa} target="_blank" rel="noopener noreferrer" className={cn(secondaryButton, 'gap-2')}>
+                <MessageCircle className="h-5 w-5" strokeWidth={2} aria-hidden="true" />WhatsApp
+              </a>
+            )}
+            <a href={`mailto:${CONTACT_EMAIL}`} className={cn(secondaryButton, 'gap-2')}>
+              <Mail className="h-5 w-5" strokeWidth={2} aria-hidden="true" />{CONTACT_EMAIL}
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Legal() {
+  const { t } = useLocale();
+  const link = cn('inline-flex min-h-11 items-center underline underline-offset-4', focusRing);
+  return (
+    <footer className="border-t border-chalk py-10">
+      <div className={wrap}>
+        <p className="max-w-[60ch] text-[15px] leading-relaxed text-ink-muted">
+          {t('Reserved for people aged 18 and over. Statistics are for information only. OnzScore is not a betting service and no result is guaranteed.')}
+        </p>
+        <nav aria-label={t('Legal')} className="mt-3 flex flex-wrap gap-x-6 text-[15px] text-pitch">
+          <Link href="/terms" className={link}>{t('Terms of use')}</Link>
+          <Link href="/privacy" className={link}>{t('Privacy policy')}</Link>
+          <Link href="/responsible-gaming" className={link}>{t('Responsible play')}</Link>
+        </nav>
+        <p className="mt-3 text-[14px] text-ink-muted">© 2026 ZahTech LLC</p>
+      </div>
+    </footer>
+  );
 }
 
 /**
- * Public home page. One promise, one first step: today's free pick, with the
- * results of the previous ones right under it. Everything else (how it works,
- * the measured record, prices, questions) follows in the order a doubting
- * visitor needs it.
+ * Public page for visitors: what OnzScore does in one sentence, how to read a probability,
+ * the features with real screenshots, how it works, the plans with their real prices, how to
+ * install the app, and the 18+ notice.
  */
 export function LandingPage() {
-  const t = useT();
-  const mobileMoney = useMobileMoneyOffer()?.enabled;
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <section className="relative overflow-hidden border-b border-border lg:flex lg:min-h-[560px] lg:items-center">
-        <HeroVisual />
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-8 pt-12 md:px-6 lg:py-0">
-          <div className="max-w-xl">
-            <h1 className="font-display text-[clamp(2.4rem,6vw,4.75rem)] font-bold leading-[0.98] tracking-[-0.04em]">
-              {t('Today’s best picks,')}<br /><span className="text-primary">{t('analysed by AI.')}</span>
-            </h1>
-            <p className="mt-6 max-w-lg text-lg leading-8 text-muted-foreground">
-              {mobileMoney
-                ? t('One free pick every day, ready-made coupons, and every result published, wins and losses. Pay by Mobile Money.')
-                : t('One free pick every day, ready-made coupons, and every result published, wins and losses. 3 days of VIP when you sign up.')}
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <a href="#free-pick" className="inline-flex h-12 items-center justify-center gap-2 rounded bg-primary px-6 text-sm font-semibold uppercase tracking-wider text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                <Gift className="h-4 w-4" aria-hidden="true" /> {t('See today’s free pick')}
-              </a>
-              <Link href="/register" className="inline-flex h-12 items-center justify-center gap-2 rounded border border-border px-6 text-sm font-semibold hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                {t('Create a free account')} <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-            <p className="mt-3 text-sm"><VipText>{t('3 days of VIP free when you sign up, no card.')}</VipText></p>
-            <p className="mt-5 text-sm text-muted-foreground">{t('No “100 % sure” coupons: honest probabilities and every result published, even the bad ones.')}</p>
-            <p className="mt-2 label">{t('18+ · Statistical analysis, no prediction is guaranteed')}</p>
-          </div>
-        </div>
-        <HeroVisualMobile />
-      </section>
-
-      <div className="mx-auto w-full max-w-7xl px-4 pt-8 md:px-6"><InstallAppBanner /></div>
-      <FreePickCard wrapperClassName="mx-auto w-full max-w-7xl px-4 py-10 md:px-6" />
-      <TrustSection />
-      <TrackRecordStrip />
-      <HowItWorks />
-      <PricingSection />
-      <FAQSection />
-
-      <section className="border-b border-border bg-card py-14 text-center md:py-20">
-        <div className="mx-auto max-w-2xl px-4 md:px-6">
-          <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">{t('Your next match starts here')}</h2>
-          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <a href="#free-pick" className="inline-flex h-12 items-center justify-center gap-2 rounded bg-primary px-6 text-sm font-semibold uppercase tracking-wider text-primary-foreground hover:bg-primary/90">
-              <Gift className="h-4 w-4" aria-hidden="true" /> {t('See today’s free pick')}
-            </a>
-            <Link href="/matches" className="inline-flex h-12 items-center justify-center gap-2 rounded border border-border px-6 text-sm font-semibold hover:border-primary hover:text-primary">
-              {t('Explore matches')} <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      </section>
+    <div className="min-h-screen bg-field text-ink">
+      <Header />
+      <main>
+        <Hero />
+        <ReadingGuide />
+        <Features />
+        <Steps />
+        <Plans />
+        <Install />
+      </main>
+      <Legal />
     </div>
   );
 }
