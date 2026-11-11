@@ -98,7 +98,7 @@ function ReadingGuide() {
     <section aria-labelledby="reading-heading" className={cn(wrap, 'py-14 md:py-20')}>
       <div className="grid gap-8 rounded-card border border-chalk bg-white p-5 md:p-8 lg:grid-cols-2 lg:gap-14">
         <div>
-          <h2 id="reading-heading" className="text-[26px] font-bold leading-tight text-ink md:text-[30px]">{t('How to read a probability?')}</h2>
+          <h2 id="reading-heading" className="font-display text-[28px] font-semibold leading-tight text-ink md:text-[34px]">{t('How to read a probability?')}</h2>
           <ul className="mt-5 space-y-4">
             {lines.map((line) => (
               <li key={line} className="flex gap-3 text-[17px] leading-snug text-ink">
@@ -122,7 +122,7 @@ function Feature({ id, title, body, shot, alt, extra }: { id: string; title: str
   return (
     <section aria-labelledby={id} className={cn(wrap, 'grid items-center gap-8 border-t border-chalk py-12 md:py-16 lg:grid-cols-[minmax(0,480px)_272px] lg:justify-center lg:gap-24')}>
       <div className="max-w-[520px]">
-        <h2 id={id} className="text-balance text-[26px] font-bold leading-tight text-ink md:text-[32px]">{title}</h2>
+        <h2 id={id} className="text-balance font-display text-[28px] font-semibold leading-tight text-ink md:text-[36px]">{title}</h2>
         <p className="mt-4 text-[17px] leading-relaxed text-ink-muted">{body}</p>
         {extra}
       </div>
@@ -178,7 +178,7 @@ function Steps() {
   return (
     <section aria-labelledby="steps-heading" className="border-t border-chalk bg-white py-12 md:py-16">
       <div className={wrap}>
-        <h2 id="steps-heading" className="text-[26px] font-bold leading-tight text-ink md:text-[32px]">{t('How it works')}</h2>
+        <h2 id="steps-heading" className="font-display text-[28px] font-semibold leading-tight text-ink md:text-[36px]">{t('How it works')}</h2>
         <ol className="mt-8 grid gap-8 md:grid-cols-3">
           {steps.map((s, i) => (
             <li key={s.title} className="flex flex-col">
@@ -220,7 +220,7 @@ function Plans() {
   return (
     <section id="plans" aria-labelledby="plans-heading" className="scroll-mt-4 border-t border-chalk py-12 md:py-16">
       <div className={wrap}>
-        <h2 id="plans-heading" className="text-[26px] font-bold leading-tight text-ink md:text-[32px]">{t('Free and VIP')}</h2>
+        <h2 id="plans-heading" className="font-display text-[28px] font-semibold leading-tight text-ink md:text-[36px]">{t('Free and VIP')}</h2>
         <div className="mt-8 grid gap-5 md:grid-cols-2">
           <div className="flex flex-col rounded-card border border-chalk bg-white p-6">
             <h3 className="text-[20px] font-bold text-ink">{t('Free')}</h3>
@@ -251,7 +251,7 @@ function Install() {
     <section aria-labelledby="install-heading" className="border-t border-chalk bg-white py-12 md:py-16">
       <div className={cn(wrap, 'grid gap-10 md:grid-cols-2 md:gap-16')}>
         <div>
-          <h2 id="install-heading" className="text-[26px] font-bold leading-tight text-ink md:text-[32px]">{t('Install the app')}</h2>
+          <h2 id="install-heading" className="font-display text-[28px] font-semibold leading-tight text-ink md:text-[36px]">{t('Install the app')}</h2>
           <p className="mt-4 text-[17px] leading-relaxed text-ink-muted">{t('OnzScore works in your browser and installs like an app, without a store.')}</p>
           <ul className="mt-4 space-y-2 text-[16px] leading-snug text-ink">
             <li><strong className="font-bold">Android</strong> : {t('open the Chrome menu, then Install app.')}</li>
@@ -260,7 +260,7 @@ function Install() {
           <InstallAppBanner className="mt-5" />
         </div>
         <div>
-          <h2 className="text-[26px] font-bold leading-tight text-ink md:text-[32px]">{t('Need help?')}</h2>
+          <h2 className="font-display text-[28px] font-semibold leading-tight text-ink md:text-[36px]">{t('Need help?')}</h2>
           <p className="mt-4 text-[17px] leading-relaxed text-ink-muted">{t('Write to us, we answer in French and in English.')}</p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row">
             {wa && (

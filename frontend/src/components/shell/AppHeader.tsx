@@ -76,7 +76,7 @@ export function AppHeader({ screen, railVisible }: { screen: Screen; railVisible
           </button>
         )}
 
-        <h1 className="pointer-events-none absolute inset-x-[112px] line-clamp-2 text-center text-[16.5px] font-semibold leading-tight">{title}</h1>
+        <h1 className="pointer-events-none absolute inset-x-[112px] line-clamp-2 text-center font-sans text-[16.5px] font-semibold leading-tight tracking-normal">{title}</h1>
 
         <div className="flex items-center gap-2">
           <HelpButton title={title} help={t(screen.help)} />

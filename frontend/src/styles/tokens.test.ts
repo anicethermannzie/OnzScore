@@ -77,10 +77,13 @@ describe('shadcn semantic tokens resolve to the brand palette', () => {
 });
 
 describe('typography', () => {
-  it('uses the system stack first and Inter as the fallback', () => {
+  it('uses Plus Jakarta Sans for text and Fraunces for titles, with system fallbacks', () => {
     const fam = extend.fontFamily;
-    expect(fam.sans).toEqual(['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', 'var(--font-inter)', 'system-ui', 'sans-serif']);
-    expect(fam.display).toEqual(['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', 'var(--font-inter)', 'system-ui', 'sans-serif']);
+    expect(fam.sans).toEqual(['var(--font-body)', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif']);
+    expect(fam.display).toEqual(['var(--font-display)', 'Georgia', '"Times New Roman"', 'serif']);
+    const layout = readFileSync(fileURLToPath(new URL('../app/layout.tsx', import.meta.url)), 'utf8');
+    expect(layout).toMatch(/Plus_Jakarta_Sans/);
+    expect(layout).toMatch(/Fraunces/);
   });
   it('has no monospace face: font-mono resolves to the sans stack, figures use tabular-nums', () => {
     expect(extend.fontFamily.mono).toEqual(extend.fontFamily.sans);

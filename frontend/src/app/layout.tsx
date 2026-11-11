@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies, headers } from 'next/headers';
-import { Inter } from 'next/font/google';
+import { Fraunces, Plus_Jakarta_Sans } from 'next/font/google';
 import '@/styles/globals.css';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { NavigationTracker } from '@/lib/navigation';
@@ -11,12 +11,19 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { LocaleProvider } from '@/i18n/LocaleProvider';
 import { LOCALE_COOKIE, resolveLocale } from '@/i18n/config';
 
-// Fallback face for Android and desktop. The font stacks (tailwind.config.ts) put the
-// system UI font first (SF on Apple); Inter only renders where that is missing.
-const inter = Inter({
-  subsets: ['latin'],
+// Text: Plus Jakarta Sans, a rounded geometric sans with real tabular figures.
+// Titles: Fraunces, a soft serif with an optical-size axis, used only at heading sizes.
+// Latin-ext covers club and player names (Beşiktaş, Łódź, Újpest).
+const body = Plus_Jakarta_Sans({
+  subsets: ['latin', 'latin-ext'],
   weight: ['400', '500', '600', '700'],
-  variable: '--font-inter',
+  variable: '--font-body',
+  display: 'swap',
+});
+const display = Fraunces({
+  subsets: ['latin', 'latin-ext'],
+  axes: ['opsz'],
+  variable: '--font-display',
   display: 'swap',
 });
 
@@ -55,7 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang={locale}
-      className={inter.variable}
+      className={`${body.variable} ${display.variable}`}
       suppressHydrationWarning
     >
       <body>

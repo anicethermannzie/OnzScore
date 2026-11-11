@@ -16,7 +16,7 @@
     color-scheme: light;
 
     /* Same stack as Tailwind font-sans, for places that need a plain CSS string (charts). */
-    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), system-ui, sans-serif;
+    --font-ui: var(--font-body), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 
     /* ── Brand palette (hex; mirrored in tailwind.config.ts) ───────────── */
     --ink:        #10231C;   /* primary text                                  */
@@ -84,7 +84,15 @@
     @apply bg-background text-foreground antialiased;
   }
 
-  /* Figures: system/Inter with tabular numerals so columns of numbers line up.
+  /* Page titles: the serif, with its optical size following the text size, tight and balanced. */
+  h1, .font-display {
+    font-optical-sizing: auto;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  h1 { font-family: var(--font-display), Georgia, "Times New Roman", serif; }
+
+  /* Figures: Plus Jakarta Sans with tabular numerals so columns of numbers line up.
      Only one font family in the UI: `font-mono` just adds the tabular behaviour. */
   .num,
   [data-num],

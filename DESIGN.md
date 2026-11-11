@@ -59,11 +59,13 @@ so remapping them restyles the whole app at once. Choices worth knowing:
 
 ## Typography
 
-- Body (`font-sans`): `-apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), system-ui, sans-serif`
-- Titles (`font-display`): same, with `"SF Pro Display"`.
-- Inter (`next/font/google`, weights 400/500/600/700, latin) is only the Android/desktop fallback.
-- **No monospace face in the interface.** Figures use the same stack with `font-variant-numeric: tabular-nums`
+- Text (`font-sans`): **Plus Jakarta Sans** (`next/font/google`, 400/500/600/700, latin + latin-ext), then the system UI font.
+- Titles (`font-display`): **Fraunces**, a soft serif with an optical-size axis, then Georgia. It is for page titles (`h1`) and
+  big headings only, at 24px and above. Small labels, list titles, buttons and every figure stay in Plus Jakarta Sans.
+- Headings use `letter-spacing: -0.015em` and `text-wrap: balance`; the header bar title (16px) stays sans.
+- **No monospace face in the interface.** Figures use Plus Jakarta Sans with `font-variant-numeric: tabular-nums`
   (scores and probabilities still align). `font-mono` and `.num` remain as class names but only add that behaviour.
+- The earlier choice (system font, Inter as fallback) was replaced on 2026-11-11 at the owner's request: the system font read as too plain.
 - **Weights stop at 700.** `font-extrabold` and `font-black` are pinned to 700. `-webkit-font-smoothing: antialiased`.
 - Space Grotesk and JetBrains Mono are removed (font files deleted). The OG share image route ships its own
   fonts in `public/fonts/og`: that is an image, not the interface.
