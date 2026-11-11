@@ -97,7 +97,7 @@ export function MatchRow({ fixture, prediction, href, vip = false, showProbabili
   const minute = isMatchHalftime(status.short) ? t('HT') : status.elapsed !== null ? `${status.elapsed}′` : t('Live');
 
   return (
-    <li className="relative border-b border-chalk px-3 py-3 last:border-b-0">
+    <li className="relative border-b border-chalk px-3 py-3.5 transition-colors last:border-b-0 hover:bg-[#F9FBFA] motion-reduce:transition-none">
       <div className="flex min-h-[32px] items-center gap-2">
         {live && (
           <span className="shrink-0 rounded-md bg-down px-1.5 py-1 text-[12.5px] font-bold leading-none tabular-nums text-white">
@@ -112,7 +112,7 @@ export function MatchRow({ fixture, prediction, href, vip = false, showProbabili
           className={cn('flex min-w-0 flex-1 items-center gap-2 rounded-md after:absolute after:inset-0 after:content-[""]', focusRing)}
         >
           <TeamCrest src={home.logo} name="" size={22} />
-          <span className="flex min-w-0 items-baseline text-[16px] font-semibold text-ink">
+          <span className="flex min-w-0 items-baseline text-[16px] font-semibold tracking-snug text-ink">
             <span className="truncate">{home.name}</span>
             <span aria-hidden="true" className="shrink-0 px-1.5 text-ink-muted">–</span>
             <span className="truncate">{away.name}</span>
@@ -147,17 +147,17 @@ export function MatchList({ groups, predictions, hrefFor, vip = false, showProba
 }) {
   const { t, intlLocale } = useLocale();
   return (
-    <div className="space-y-3 px-3.5 pb-2 pt-3">
+    <div className="space-y-4 px-3.5 pb-2 pt-4">
       {groups.map((group) => {
         const country = group.country ? countryName(group.country, group.flag, intlLocale, t) : '';
         return (
-          <section key={group.leagueId} aria-label={t(group.name)} className="overflow-hidden rounded-card border border-chalk bg-white">
+          <section key={group.leagueId} aria-label={t(group.name)} className="overflow-hidden rounded-card border border-chalk bg-white shadow-block">
             <Link
               href={`/leagues/${group.leagueId}`}
               className={cn('flex min-h-[52px] items-center gap-3 border-b border-chalk px-3', 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-pitch')}
             >
               <CountryFlag src={group.flag} name="" size={22} />
-              <h2 className="min-w-0 truncate text-[17px] font-bold text-ink">{t(group.name)}</h2>
+              <h2 className="min-w-0 truncate text-[17px] font-bold tracking-snug text-ink">{t(group.name)}</h2>
               {country && <span className="shrink-0 text-[13.5px] text-ink-muted">{country}</span>}
               <ChevronRight className="ml-auto h-5 w-5 shrink-0 text-ink-muted" strokeWidth={2} aria-hidden="true" />
             </Link>

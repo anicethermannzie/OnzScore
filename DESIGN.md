@@ -79,6 +79,13 @@ so remapping them restyles the whole app at once. Choices worth knowing:
 | `rounded-btn` | 14px | Buttons |
 | `shadow-hero` | `0 22px 44px -28px rgba(10,79,58,.6)` | Elevated green blocks |
 | `shadow-gold` | `0 20px 40px -26px rgba(133,96,28,.7)` | VIP blocks |
+| `shadow-block` | `0 1px 2px rgba(16,35,28,.05), 0 12px 28px -18px rgba(16,35,28,.22)` | White blocks and cards: a hairline contact shadow plus a long soft one, tinted with the ink |
+| `shadow-btn` | `0 1px 2px rgba(10,79,58,.28), 0 10px 20px -12px rgba(10,79,58,.6)` | Primary (pitch) buttons; removed while pressed |
+| `shadow-phone` | `0 2px 4px rgba(16,35,28,.12), 0 34px 60px -30px rgba(10,79,58,.6)` | Phone frames on the public page |
+| `shadow-top` | `0 10px 22px -16px rgba(5,40,29,.7)` | Under the 64px header |
+
+Depth is always an offset plus a soft blur, tinted green-black, never a grey halo. Buttons step on hover (`pitch-2`) and press
+down 1px; rows in a list lighten on hover. Blocks sit 16px apart. Caret and form controls take the pitch colour.
 
 ## Components (`frontend/src/components/brand/`)
 

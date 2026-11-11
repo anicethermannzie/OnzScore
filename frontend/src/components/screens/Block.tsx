@@ -5,11 +5,13 @@ import { cn } from '@/lib/utils';
 export function Block({ children, className, as: Tag = 'section', ...rest }: {
   children: React.ReactNode; className?: string; as?: 'section' | 'div'; 'aria-label'?: string;
 }) {
-  return <Tag {...rest} className={cn('mx-3.5 mt-3 overflow-hidden rounded-card border border-chalk bg-white', className)}>{children}</Tag>;
+  return <Tag {...rest} className={cn('mx-3.5 mt-4 overflow-hidden rounded-card border border-chalk bg-white shadow-block', className)}>{children}</Tag>;
 }
 
 export const primaryButton =
-  'inline-flex h-11 items-center justify-center rounded-btn bg-pitch px-5 text-[15px] font-bold text-white ' +
+  'inline-flex h-11 items-center justify-center rounded-btn bg-pitch px-5 text-[15px] font-bold text-white shadow-btn ' +
+  'transition-[transform,box-shadow,background-color] duration-150 hover:bg-pitch-2 active:translate-y-px active:shadow-none ' +
+  'motion-reduce:transition-none motion-reduce:active:translate-y-0 ' +
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch disabled:opacity-60';
 
 /** Empty or error state: what happened, in one or two sentences, and one thing to do about it. */

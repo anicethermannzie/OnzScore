@@ -60,7 +60,7 @@ export function AppHeader({ screen, railVisible }: { screen: Screen; railVisible
   const title = override?.title ?? t(screen.title);
 
   return (
-    <header className="sticky top-0 z-40 bg-pitch text-white">
+    <header className="sticky top-0 z-40 bg-pitch text-white shadow-top">
       <div className="relative mx-auto flex h-16 w-full max-w-[560px] items-center justify-between px-3.5">
         {screen.back ? (
           <BackButton fallback={screen.back} />

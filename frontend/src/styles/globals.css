@@ -108,6 +108,9 @@
   ::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.6); }
 
   ::selection { background: hsl(var(--primary) / 0.25); }
+  /* Browser surfaces carry the brand too: caret, form controls and kerning. */
+  html { text-rendering: optimizeLegibility; font-kerning: normal; }
+  input, textarea, select { caret-color: var(--pitch); accent-color: var(--pitch); }
 
   :focus-visible {
     outline: 1px solid hsl(var(--ring));

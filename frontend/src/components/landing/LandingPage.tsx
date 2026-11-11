@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch';
 const wrap = 'mx-auto w-full max-w-[1080px] px-4 md:px-6';
-const primaryButton = cn('inline-flex h-12 items-center justify-center rounded-btn bg-pitch px-6 text-[16px] font-bold text-white transition-colors hover:bg-pitch-2 motion-reduce:transition-none', focusRing);
+const primaryButton = cn('inline-flex h-12 items-center justify-center rounded-btn bg-pitch px-6 text-[16px] font-bold text-white shadow-btn transition-[transform,box-shadow,background-color] duration-150 hover:bg-pitch-2 active:translate-y-px active:shadow-none motion-reduce:transition-none motion-reduce:active:translate-y-0', focusRing);
 const secondaryButton = cn('inline-flex h-12 items-center justify-center rounded-btn border border-chalk bg-white px-6 text-[16px] font-bold text-pitch transition-colors hover:bg-tint motion-reduce:transition-none', focusRing);
 
 /** Real screenshots of the app at 390px, taken from the running product (see public/landing). */
@@ -22,7 +22,7 @@ type Shot = 'matches' | 'match' | 'streaks' | 'vip';
 
 function Phone({ shot, alt, priority, crop = 'aspect-[390/660]', className }: { shot: Shot; alt: string; priority?: boolean; crop?: string; className?: string }) {
   return (
-    <div className={cn('mx-auto w-[min(100%,272px)] overflow-hidden rounded-[34px] border-[6px] border-ink bg-white shadow-hero', crop, className)}>
+    <div className={cn('mx-auto w-[min(100%,272px)] overflow-hidden rounded-[34px] border-[6px] border-ink bg-white shadow-phone', crop, className)}>
       <Image src={`/landing/${shot}.webp`} alt={alt} width={780} height={1688} priority={priority} sizes="272px" className="h-auto w-full" />
     </div>
   );
@@ -96,7 +96,7 @@ function ReadingGuide() {
   ];
   return (
     <section aria-labelledby="reading-heading" className={cn(wrap, 'py-14 md:py-20')}>
-      <div className="grid gap-8 rounded-card border border-chalk bg-white p-5 md:p-8 lg:grid-cols-2 lg:gap-14">
+      <div className="grid gap-8 rounded-card border border-chalk bg-white p-5 shadow-block md:p-8 lg:grid-cols-2 lg:gap-14">
         <div>
           <h2 id="reading-heading" className="font-display text-[28px] font-semibold leading-tight text-ink md:text-[34px]">{t('How to read a probability?')}</h2>
           <ul className="mt-5 space-y-4">
@@ -222,13 +222,13 @@ function Plans() {
       <div className={wrap}>
         <h2 id="plans-heading" className="font-display text-[28px] font-semibold leading-tight text-ink md:text-[36px]">{t('Free and VIP')}</h2>
         <div className="mt-8 grid gap-5 md:grid-cols-2">
-          <div className="flex flex-col rounded-card border border-chalk bg-white p-6">
+          <div className="flex flex-col rounded-card border border-chalk bg-white p-6 shadow-block">
             <h3 className="text-[20px] font-bold text-ink">{t('Free')}</h3>
             <p className="mt-1 text-[32px] font-bold leading-none tabular-nums text-ink">{money(0, 'USD', 0)}</p>
             <List items={[t('The probabilities of the matches of the day'), t('Two markets per match'), t('The free analysis of the day, in full'), t('Team statistics and the public record')]} />
             <Link href="/register" className={cn(primaryButton, 'mt-7 w-full')}>{t('Create a free account')}</Link>
           </div>
-          <div className="flex flex-col rounded-card border border-gold bg-gold-bg p-6">
+          <div className="flex flex-col rounded-card border border-gold bg-gold-bg p-6 shadow-gold">
             <h3 className="text-[20px] font-bold text-gold-text">VIP</h3>
             <p className="mt-1 text-[32px] font-bold leading-none tabular-nums text-ink">{money(5.99, 'USD')}<span className="ml-1.5 text-[16px] font-medium text-ink-muted">{t('per month')}</span></p>
             <p className="mt-2 text-[15px] text-ink-muted">{t('By card. Cancel at any time.')}</p>

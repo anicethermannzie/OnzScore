@@ -98,6 +98,11 @@ const config: Config = {
         gold: '0 20px 40px -26px rgba(133,96,28,.7)',
         bar:  '0 16px 36px -14px rgba(10,79,58,.38), 0 2px 6px -2px rgba(10,79,58,.12)',
         menu: '18px 0 44px -22px rgba(16,35,28,.55)',
+        // Premium depth: a hairline contact shadow plus a long soft one, tinted with the ink, never grey.
+        block: '0 1px 2px rgba(16,35,28,.05), 0 12px 28px -18px rgba(16,35,28,.22)',
+        btn:   '0 1px 2px rgba(10,79,58,.28), 0 10px 20px -12px rgba(10,79,58,.6)',
+        phone: '0 2px 4px rgba(16,35,28,.12), 0 34px 60px -30px rgba(10,79,58,.6)',
+        top:   '0 10px 22px -16px rgba(5,40,29,.7)',
       },
       // Weights stop at 700: the heavier utilities are pinned to it.
       fontWeight: { extrabold: '700', black: '700' },
@@ -112,6 +117,7 @@ const config: Config = {
       },
       letterSpacing: {
         label: '0.18em',   // uppercase micro-labels
+        snug: '-0.01em',   // titles inside lists and blocks
       },
       keyframes: {
         'accordion-down': {
