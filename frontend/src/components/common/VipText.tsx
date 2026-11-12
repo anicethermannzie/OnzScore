@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { BrandText } from './BrandText';
 
 /**
  * Writes every "VIP" of a sentence in gold, the colour reserved for VIP
@@ -11,7 +12,7 @@ export function VipText({ children }: { children: string }) {
       {parts.map((part, i) =>
         part === 'VIP'
           ? <span key={i} className="font-bold text-gold-text">VIP</span>
-          : <Fragment key={i}>{part}</Fragment>,
+          : <Fragment key={i}><BrandText>{part}</BrandText></Fragment>,
       )}
     </>
   );

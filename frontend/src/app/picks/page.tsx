@@ -1,4 +1,6 @@
 'use client';
+import { BrandText } from '@/components/common/BrandText';
+
 
 import Link from 'next/link';
 
@@ -169,7 +171,7 @@ export default function PicksPage() {
 
           {/* Disclaimer */}
           <p className="mt-5 text-[13px] text-muted-foreground/50 italic max-w-2xl">
-            {t('OnzScore is a statistical analysis tool. No prediction is guaranteed and past performance does not guarantee future results. All probabilities are model estimates.')}
+            <BrandText>{t('OnzScore is a statistical analysis tool. No prediction is guaranteed and past performance does not guarantee future results. All probabilities are model estimates.')}</BrandText>
           </p>
         </div>
       </section>

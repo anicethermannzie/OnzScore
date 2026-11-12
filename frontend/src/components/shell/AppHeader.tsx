@@ -5,6 +5,7 @@ import Link from 'next/link';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ChevronLeft, CircleHelp, Menu } from 'lucide-react';
 import { useT } from '@/i18n/LocaleProvider';
+import { VipText } from '@/components/common/VipText';
 import { useGoBack } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { LiveIcon } from './icons';
@@ -61,7 +62,7 @@ export function AppHeader({ screen, railVisible }: { screen: Screen; railVisible
 
   return (
     <header className="sticky top-0 z-40 bg-pitch text-white shadow-top">
-      <div className="relative mx-auto flex h-16 w-full max-w-[560px] items-center justify-between px-3.5">
+      <div className="relative mx-auto flex h-16 w-full max-w-[760px] items-center justify-between px-3.5">
         {screen.back ? (
           <BackButton fallback={screen.back} />
         ) : (
@@ -76,7 +77,7 @@ export function AppHeader({ screen, railVisible }: { screen: Screen; railVisible
           </button>
         )}
 
-        <h1 className="pointer-events-none absolute inset-x-[112px] line-clamp-2 text-center font-sans text-[16.5px] font-semibold leading-tight tracking-normal">{title}</h1>
+        <h1 className="pointer-events-none absolute inset-x-[112px] line-clamp-2 text-center font-sans text-[16.5px] font-semibold leading-tight tracking-normal"><VipText>{title}</VipText></h1>
 
         <div className="flex items-center gap-2">
           <HelpButton title={title} help={t(screen.help)} />

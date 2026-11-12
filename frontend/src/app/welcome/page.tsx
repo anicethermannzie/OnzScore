@@ -1,4 +1,6 @@
 'use client';
+import { BrandText } from '@/components/common/BrandText';
+
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
@@ -136,7 +138,7 @@ export default function WelcomePage() {
                 </button>
               ))}
             </div>
-            <p className="mt-6 text-xs text-muted-foreground">{t('OnzScore is a statistical analysis tool: no prediction is guaranteed.')}</p>
+            <p className="mt-6 text-xs text-muted-foreground"><BrandText>{t('OnzScore is a statistical analysis tool: no prediction is guaranteed.')}</BrandText></p>
           </section>
         )}
       </div>

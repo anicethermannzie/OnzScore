@@ -1,9 +1,10 @@
-﻿'use client';
+'use client';
+import { BrandText } from '@/components/common/BrandText';
 
 import { useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { Check, Lock, MessageCircle, Share2, Star } from 'lucide-react';
-import { FormBall, GoldButton, PitchBackground, TeamCrest, type FormResult } from '@/components/brand';
+import { FormBall, GoldButton, TeamCrest, type FormResult } from '@/components/brand';
 import { MatchChat } from '@/components/chat/MatchChat';
 import { WinsInWords } from '@/components/common/PlainOdds';
 import { FreePickBanner } from '@/components/freepick/FreePickCard';
@@ -19,6 +20,7 @@ import { ConfidenceMeter } from '@/components/predictions/ConfidenceMeter';
 import { LockedMarkets } from '@/components/predictions/LockedMarkets';
 import { ShareImageButton } from '@/components/predictions/ShareImageButton';
 import { WhyThisPick } from '@/components/predictions/WhyThisPick';
+import { TeamSeasonPanels } from '@/components/predictions/TeamSeasonPanels';
 import { headerButton } from '@/components/shell/AppHeader';
 import { useShellHeader } from '@/components/shell/shellStore';
 import { CalmGate } from '@/components/wellbeing/CalmGate';
@@ -36,7 +38,7 @@ import type { ApiFixture, H2HMatch, MatchOdds, Prediction } from '@/types';
 
 type Tab = 'overview' | 'live' | 'insights' | 'chat' | 'lineups';
 /** The page's own tabs: "model" holds what the old overview showed below its headline. */
-type View = 'overview' | 'model' | 'live' | 'insights' | 'chat' | 'lineups';
+type View = 'overview' | 'model' | 'season' | 'live' | 'insights' | 'chat' | 'lineups';
 
 interface Props {
   fixture: ApiFixture;
@@ -66,6 +68,7 @@ interface Props {
 const VIEWS: { id: View; label: string }[] = [
   { id: 'overview', label: tk('Overview') },
   { id: 'model', label: tk('Model read') },
+  { id: 'season', label: tk('Team statistics') },
   { id: 'live', label: tk('Live context') },
   { id: 'insights', label: tk('Deep analysis') },
   { id: 'chat', label: tk('Ask AI') },
@@ -171,16 +174,16 @@ export function PredictionWorkspace({ fixture, prediction, predictionPending = f
   const hasScore = fixture.goals.home !== null && fixture.goals.away !== null;
 
   // "Model read" is this component's own tab; the five others are the page's.
-  const [modelView, setModelView] = useState(false);
-  const view: View = modelView ? 'model' : tab;
+  const [localView, setLocalView] = useState<'model' | 'season' | null>(null);
+  const view: View = localView ?? tab;
   const select = (next: View) => {
-    if (next === 'model') { setModelView(true); return; }
-    setModelView(false);
+    if (next === 'model' || next === 'season') { setLocalView(next); return; }
+    setLocalView(null);
     onTab(next);
   };
 
   const star = useMemo(() => <FavoriteStar fixture={fixture} />, [fixture]);
-  useShellHeader(fixture.league.name, star);
+  useShellHeader(`${home.name} – ${away.name}`, star);
 
   const homeForm = useRecentForm(home.id, fixture.league.id, fixture.league.season);
   const awayForm = useRecentForm(away.id, fixture.league.id, fixture.league.season);
@@ -216,8 +219,8 @@ export function PredictionWorkspace({ fixture, prediction, predictionPending = f
 
   const side = (team: typeof home) => (
     <div className="flex min-w-0 flex-col items-center gap-2 px-1">
-      <TeamCrest src={team.logo} name="" size={56} onPitch />
-      <span className="max-w-full truncate text-[17px] font-bold text-white">{team.name}</span>
+      <TeamCrest src={team.logo} name="" size={56} />
+      <span className="max-w-full text-center text-[16px] font-semibold text-ink">{team.name}</span>
     </div>
   );
 
@@ -238,10 +241,10 @@ export function PredictionWorkspace({ fixture, prediction, predictionPending = f
     <div className="text-ink">
       {/* Pitch, then the three probabilities */}
       <section aria-label={`${home.name} – ${away.name}`} className={cn(block, 'overflow-hidden shadow-hero')}>
-        <PitchBackground className="h-[224px]">
+        <div className="h-[200px] bg-[#202020]">
           <div className="grid h-full grid-cols-[1fr_auto_1fr] items-center gap-1 px-3">
             {side(home)}
-            <div className="flex h-[92px] w-[92px] flex-col items-center justify-center rounded-full border-[1.5px] border-white/40 bg-pitch text-white">
+            <div className="flex h-[92px] w-[92px] flex-col items-center justify-center text-ink">
               {live || finished ? (
                 <>
                   {hasScore && <span className="text-[24px] font-bold leading-none tabular-nums">{fixture.goals.home} – {fixture.goals.away}</span>}
@@ -258,7 +261,8 @@ export function PredictionWorkspace({ fixture, prediction, predictionPending = f
             </div>
             {side(away)}
           </div>
-        </PitchBackground>
+        </div>
+        <p className="border-b border-chalk px-4 py-3 text-center text-sm text-ink-muted">{fixture.league.name} · {fixture.league.season}</p>
         {p ? (
           <div className="grid grid-cols-3 items-end px-2 pb-4 pt-4">
             {figure('home', t('{team} win', { team: home.name }))}
@@ -316,6 +320,14 @@ export function PredictionWorkspace({ fixture, prediction, predictionPending = f
 
       {view === 'overview' && (
         <>
+          {markets.filter(market => market.options.some(option => option.key === 'over_2_5' || option.key === 'btts_yes')).map(market => (
+            <section key={market.id} className={cn(block, 'p-4')}>
+              <h2 className="mb-3 text-sm font-semibold">{ml(market.name)}</h2>
+              <div className="grid grid-cols-2 gap-2">
+                {market.options.map(option => <OddsButton key={option.name} label={ml(option.name)} odds={option.decimalOdds} probability={option.probability} recommended={modelPicks(market).has(option.name)} isSelected={isSelected(market.name, option.name)} onClick={() => onSelect(market.name, option.name, option.decimalOdds)} />)}
+              </div>
+            </section>
+          ))}
           {prediction && (
             <div className="mx-3.5 mt-3 [&>section]:rounded-card">
               <WhyThisPick prediction={prediction} h2h={h2h} home={home.name} away={away.name} />
@@ -384,7 +396,7 @@ export function PredictionWorkspace({ fixture, prediction, predictionPending = f
         <>
           <section className={cn(block, 'p-4')}>
             <h2 className={h2}>{callLabel ?? (predictionPending ? t('Reading the match…') : t('Awaiting model read'))}</h2>
-            <p className="mt-1 text-[14.5px] text-ink-muted">{t('Primary outcome from the OnzScore model')}</p>
+            <p className="mt-1 text-[14.5px] text-ink-muted"><BrandText>{t('Primary outcome from the OnzScore model')}</BrandText></p>
             {prediction?.locked && (
               <p className="mt-2 flex items-start gap-1.5 text-[13.5px] text-pitch"><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {t('Locked at kick-off: this is the prediction published before the match.')}</p>
             )}
@@ -403,7 +415,7 @@ export function PredictionWorkspace({ fixture, prediction, predictionPending = f
 
           {prediction?.factors && (
             <section className={cn(block, 'p-4')}>
-              <h2 className={h2}>{t('Why OnzScore thinks this')}</h2>
+              <h2 className={h2}><BrandText>{t('Why OnzScore thinks this')}</BrandText></h2>
               <AlgorithmBreakdown prediction={prediction} className="mt-3" />
             </section>
           )}
@@ -447,6 +459,7 @@ export function PredictionWorkspace({ fixture, prediction, predictionPending = f
         </>
       )}
 
+      {view === 'season' && <TeamSeasonPanels fixture={fixture} />}
       {view === 'live' && (
         <div className="mx-3.5 mt-3 space-y-3">
           <MomentumChart fixtureId={fixtureId} isLive={live} currentMinute={status.elapsed} homeTeam={home.name} awayTeam={away.name} />

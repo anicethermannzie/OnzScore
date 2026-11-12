@@ -1,4 +1,6 @@
 'use client';
+import { BrandText } from '@/components/common/BrandText';
+
 
 import { Mail, MessageCircle } from 'lucide-react';
 import { useLocale } from '@/i18n/LocaleProvider';
@@ -27,7 +29,7 @@ export default function ContactPage() {
           </a>
         </div>
         <p className="mt-6 text-xs text-muted-foreground">{t('For a payment, include your username and the transaction reference shown after payment.')}</p>
-        <p className="mt-10 text-xs text-muted-foreground">OnzScore · {COMPANY_NAME} · {COMPANY_LOCATION}</p>
+        <p className="mt-10 text-xs text-muted-foreground"><BrandText>{"OnzScore ·"}</BrandText>{COMPANY_NAME} · {COMPANY_LOCATION}</p>
       </div>
     </main>
   );

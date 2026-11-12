@@ -39,7 +39,7 @@ export function ReferralCard() {
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   return (
-    <section aria-label={t('Referral')} className="rounded-card border border-chalk bg-surface p-5">
+    <section id="referral" aria-label={t('Referral')} className="scroll-mt-52 rounded-card border border-chalk bg-surface p-5">
       <h2 className="flex items-start gap-3 text-[19px] font-bold leading-snug text-ink">
         <Gift className="mt-0.5 h-5 w-5 shrink-0 text-pitch" strokeWidth={2} aria-hidden="true" />
         <span><VipText>{t('Invite your friends, earn VIP days')}</VipText></span>

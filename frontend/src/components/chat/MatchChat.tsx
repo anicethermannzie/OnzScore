@@ -1,4 +1,6 @@
 'use client';
+import { BrandText } from '@/components/common/BrandText';
+
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
@@ -72,7 +74,7 @@ export function MatchChat({ fixtureId, homeTeam, awayTeam }: { fixtureId: number
     <section className="rounded-2xl border border-chalk bg-surface p-5 lg:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[13px] font-semibold  text-pitch">{t('Ask OnzScore AI')}</p>
+          <p className="text-[13px] font-semibold  text-pitch"><BrandText>{t('Ask OnzScore AI')}</BrandText></p>
           <h2 className="mt-2 text-xl font-semibold">{t('{home} vs {away}', { home: homeTeam, away: awayTeam })}</h2>
           <p className="mt-1 text-sm text-ink-muted">{t('Answers use this match’s model data only. They can be wrong, and probabilities are estimates, not guarantees.')}</p>
         </div>
@@ -85,7 +87,7 @@ export function MatchChat({ fixtureId, homeTeam, awayTeam }: { fixtureId: number
 
       {!isAuthenticated ? (
         <p className="mt-5 text-sm text-ink-muted">
-          <Link href="/login" className="text-pitch hover:underline">{t('Sign in')}</Link> {t('to ask OnzScore AI about this match.')}
+          <Link href="/login" className="text-pitch hover:underline">{t('Sign in')}</Link> <BrandText>{t('to ask OnzScore AI about this match.')}</BrandText>
         </p>
       ) : (
         <>
@@ -111,7 +113,7 @@ export function MatchChat({ fixtureId, homeTeam, awayTeam }: { fixtureId: number
               </div>
             ))}
             {sending && (
-              <p className="flex items-center gap-2 text-sm text-ink-muted"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {t('OnzScore AI is thinking…')}</p>
+              <p className="flex items-center gap-2 text-sm text-ink-muted"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> <BrandText>{t('OnzScore AI is thinking…')}</BrandText></p>
             )}
             <div ref={endRef} />
           </div>

@@ -1,13 +1,15 @@
 'use client';
+import { BrandText } from '@/components/common/BrandText';
+
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
   ArrowLeftRight, BarChart3, Bookmark, Gift, LogIn, LogOut, Mail, Pencil, Search,
-  Settings, Share2, Shield, Ticket, TrendingUp, Trophy, User, X,
+  Settings, Share2, Shield, Ticket, TrendingUp, Trophy, X,
 } from 'lucide-react';
-import { BallIcon } from '@/components/brand';
+import { BrandLogo } from '@/components/common/BrandLogo';
 import { useAuth } from '@/hooks/useAuth';
 import { useHydrated } from '@/hooks/useHydrated';
 import { useT } from '@/i18n/LocaleProvider';
@@ -37,7 +39,6 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: tk('My account'),
     items: [
-      { label: tk('My profile'), icon: User, href: '/profile', when: 'member' },
       { label: tk('Sign In'), icon: LogIn, href: '/login', when: 'visitor' },
       { label: tk('VIP plans'), icon: Ticket, href: '/vip' },
       { label: tk('Referral'), icon: Gift, href: '/profile#referral' },
@@ -102,11 +103,11 @@ export function MenuContent({ onNavigate }: { onNavigate?: () => void }) {
     const active = item.href !== undefined && pathname === item.href;
     const inner = (
       <>
-        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-tint text-pitch">
+        <span aria-hidden="true" className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]', item.href === '/vip' ? 'bg-gold-bg text-gold-text' : 'bg-tint text-pitch')}>
           <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
         </span>
-        <span className={cn('mr-3.5 flex min-h-[52px] flex-1 items-center border-b border-chalk', active && 'font-semibold text-pitch')}>
-          {t(item.label)}
+        <span className={cn('mr-3.5 flex min-h-[52px] flex-1 items-center border-b border-chalk', item.href === '/vip' ? 'font-semibold text-gold-text' : active && 'font-semibold text-pitch')}>
+          <BrandText>{t(item.label)}</BrandText>
         </span>
       </>
     );
@@ -119,8 +120,7 @@ export function MenuContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col bg-menu">
       <div className="flex h-16 shrink-0 items-center gap-3 bg-pitch pl-4 pr-3 text-white">
-        <BallIcon size={30} fill="#FFFFFF" patch="var(--ink)" />
-        <span className="text-[20px] font-bold">OnzScore</span>
+        <BrandLogo className="shrink-0" />
         {member && isVip && (
           <span className="ml-auto rounded-full bg-gold-bg px-2.5 py-1 text-[13px] font-bold leading-none text-gold-text">VIP</span>
         )}
@@ -131,7 +131,7 @@ export function MenuContent({ onNavigate }: { onNavigate?: () => void }) {
           const items = group.items.filter((item) => (!item.when || (item.when === 'member') === member));
           return (
             <section key={group.title}>
-              <h2 className="px-3.5 pb-1.5 pt-4 text-[13.5px] font-semibold text-ink-muted">{t(group.title)}</h2>
+              <h2 className="px-3.5 pb-1.5 pt-4 text-[13.5px] font-semibold text-ink-muted"><BrandText>{t(group.title)}</BrandText></h2>
               <ul>{items.map((item) => <li key={item.label}>{render(item)}</li>)}</ul>
             </section>
           );

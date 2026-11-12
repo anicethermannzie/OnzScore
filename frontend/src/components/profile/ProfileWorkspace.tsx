@@ -1,4 +1,6 @@
 'use client';
+import { BrandText } from '@/components/common/BrandText';
+
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -17,6 +19,7 @@ import type { SubscriptionDetail, User } from '@/types';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { PushOptIn } from '@/components/pwa/PushOptIn';
 import { VipText } from '@/components/common/VipText';
+import styles from './profile.module.css';
 
 interface Props {
   user: User;
@@ -63,25 +66,25 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
   };
 
   return (
-    <main className="min-h-screen bg-canvas px-4 pb-16 pt-6 text-ink md:px-6 lg:pt-10">
-      <div className="mx-auto max-w-6xl space-y-6">
+    <div className={styles.profile}>
+      <div className={cn(styles.content, 'space-y-6')}>
         <header className="border-b border-chalk pb-6">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t('Your OnzScore workspace')}</h1>
+          <h2 className="font-semibold tracking-tight"><BrandText>{t('Your OnzScore workspace')}</BrandText></h2>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-muted">{t('Manage access and revisit the model signal sets you have saved on this device.')}</p>
         </header>
 
-        <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <section className={styles.accountGrid}>
           <div className="rounded-2xl border border-chalk bg-surface p-5 sm:p-7">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
               <Avatar className="h-20 w-20 shrink-0 border border-chalk"><AvatarFallback className={cn('text-2xl font-bold text-white', avatarBg)}>{getInitials(user.username)}</AvatarFallback></Avatar>
               <div className="min-w-0 flex-1"><h2 className="truncate text-2xl font-semibold">{user.username}</h2><p className="truncate text-sm text-ink-muted">{user.email}</p>{user.createdAt && <p className="mt-2 text-xs text-ink-muted">{t('Member since {date}', { date: formatFullDate(user.createdAt, dateLocale) })}</p>}</div>
-              <span className={cn('inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold', plan === 'vip' ? 'border-gold bg-gold-bg text-gold-text' : 'border-pitch bg-tint text-pitch')}><ShieldCheck className="h-3.5 w-3.5" /> {planLabel}</span>
+              <span className={cn('inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold', plan === 'vip' || trialActive ? 'border-gold bg-gold-bg text-gold-text' : 'border-pitch bg-tint text-pitch')}><ShieldCheck className="h-3.5 w-3.5" /> <VipText>{planLabel}</VipText></span>
             </div>
           </div>
 
-          <section className="rounded-2xl border border-pitch bg-surface p-5 sm:p-7">
-            <h2 className="text-xl font-bold">{planLabel}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted">{planDetail}</p>
+          <section className={cn(styles.plan, (plan === 'vip' || trialActive) && styles.vipPlan)}>
+            <h2 className="text-xl font-bold"><VipText>{planLabel}</VipText></h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted"><VipText>{planDetail}</VipText></p>
             {trialActive && <p className="mt-2 text-xs text-pitch">{t('Trial period active · Free access level')}</p>}
             {renewal && plan === 'vip' && <p className="mt-2 text-xs text-ink-muted">{subscription?.cancelAtPeriodEnd ? t('Access continues until {date}.', { date: renewal }) : t('Renews {date}.', { date: renewal })}</p>}
             {billingError && <p role="alert" className="mt-3 text-xs text-red-300">{t(billingError)}</p>}
@@ -103,7 +106,7 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
           <Link href="/track-record" className="flex min-h-11 items-start gap-3 rounded-card border border-chalk bg-surface p-4 hover:border-pitch focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch"><BarChart3 className="mt-0.5 h-5 w-5 shrink-0 text-pitch" aria-hidden="true" /><span><span className="block text-[16px] font-bold text-ink">{t('Track record')}</span><span className="mt-0.5 block text-[14px] leading-snug text-ink-muted">{t('Every past prediction, graded.')}</span></span></Link>
         </nav>
 
-        <section className="grid gap-6 lg:grid-cols-[1fr_auto]">
+        <section className={styles.settingsGrid}>
           <div className="rounded-2xl border border-chalk bg-surface p-5 sm:p-7"><h2 className="text-xl font-bold">{t('Analysis history')}</h2><p className="mt-1 text-sm text-ink-muted">{t('Personal prediction history is not available yet.')}</p><div className="mt-5 rounded-xl border border-chalk bg-field p-5"><EmptyState icon={Inbox} title={t('Analysis history is coming soon')} description={t('OnzScore does not currently record which predictions you have viewed or followed.')} /></div></div>
           <div className="rounded-2xl border border-chalk bg-surface p-5 sm:min-w-[250px] sm:p-7">
             <h2 className="text-lg font-bold">{t('Sign out')}</h2>
@@ -131,7 +134,7 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
                     />
                   </div>
                   {deleteError && <p role="alert" className="text-xs text-red-300">{t(deleteError)}</p>}
-                  <div className="flex gap-2">
+                  <div className={styles.deleteActions}>
                     <Button variant="destructive" size="sm" onClick={confirmDelete} disabled={deleting || !deletePassword}>
                       {deleting ? t('Deleting…') : t('Permanently delete')}
                     </Button>
@@ -143,7 +146,7 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
           </div>
         </section>
       </div>
-    </main>
+    </div>
   );
 }
 

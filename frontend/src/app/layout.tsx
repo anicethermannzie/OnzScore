@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies, headers } from 'next/headers';
-import { Fraunces, Plus_Jakarta_Sans } from 'next/font/google';
+import { Manrope } from 'next/font/google';
 import '@/styles/globals.css';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { NavigationTracker } from '@/lib/navigation';
@@ -11,19 +11,12 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { LocaleProvider } from '@/i18n/LocaleProvider';
 import { LOCALE_COOKIE, resolveLocale } from '@/i18n/config';
 
-// Text: Plus Jakarta Sans, a rounded geometric sans with real tabular figures.
-// Titles: Fraunces, a soft serif with an optical-size axis, used only at heading sizes.
+// Manrope is shared by interface text and headings, matching the public landing.
 // Latin-ext covers club and player names (Beşiktaş, Łódź, Újpest).
-const body = Plus_Jakarta_Sans({
+const body = Manrope({
   subsets: ['latin', 'latin-ext'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-body',
-  display: 'swap',
-});
-const display = Fraunces({
-  subsets: ['latin', 'latin-ext'],
-  axes: ['opsz'],
-  variable: '--font-display',
   display: 'swap',
 });
 
@@ -72,7 +65,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang={locale}
-      className={`${body.variable} ${display.variable}`}
+      className={body.variable}
       suppressHydrationWarning
     >
       <body>

@@ -41,7 +41,7 @@ export default function TeamPage() {
     return () => { cancelled = true; };
   }, [id, attempt]);
 
-  const current: State = state.for === id ? state : { status: 'loading' };
+  const current = useMemo<State>(() => state.for === id ? state : { status: 'loading' }, [state, id]);
   const name = current.status === 'ready' ? current.data.team.name : undefined;
   useShellHeader(name, undefined);
 

@@ -15,6 +15,7 @@ import { MatchList } from './MatchList';
 import { TrialLine } from './TrialLine';
 import { buildDayTabs, filterFixtures, groupByCompetition, pickHero, searchFixtures, type DayTab, type HomeFilter } from './homeModel';
 import { useHomeFeed } from './useHomeFeed';
+import workspace from '@/components/shell/workspace.module.css';
 
 /**
  * Matches, the first screen of the app (the header and the bottom bar come from the shell).
@@ -60,9 +61,11 @@ export function HomeScreen() {
 
   return (
     <div className="text-ink">
+      <div className={workspace.homeControls}>
       <DayPills tabs={tabs} selected={offset} onSelect={setOffset} filter={filter} onFilter={setFilter} />
       <ProbabilityToggle checked={showProbabilities} onChange={(value) => setPreference(userKey, { showProbabilities: value })} />
       <MatchSearch value={query} onChange={setQuery} />
+      </div>
       {signedIn && <div className="mx-3.5 mt-3 overflow-hidden rounded-card empty:hidden"><TrialLine /></div>}
 
       {feed.status === 'loading' && (

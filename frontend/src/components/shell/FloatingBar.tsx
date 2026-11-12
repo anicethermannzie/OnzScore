@@ -8,6 +8,7 @@ import { tk } from '@/i18n/translate';
 import { cn } from '@/lib/utils';
 import { LiveIcon, PitchIcon } from './icons';
 import type { BottomTab } from './screens';
+import styles from './workspace.module.css';
 
 export const BAR_TABS: { id: BottomTab; href: string; label: string }[] = [
   { id: 'matches', href: '/matches', label: tk('Matches') },
@@ -19,7 +20,7 @@ export const BAR_TABS: { id: BottomTab; href: string; label: string }[] = [
 
 function TabIcon({ id }: { id: BottomTab }) {
   switch (id) {
-    case 'matches': return <BallIcon size={24} fill="none" stroke="currentColor" patch="currentColor" />;
+    case 'matches': return <BallIcon size={28} fill="#FFFFFF" stroke="#10231C" patch="#10231C" />;
     case 'live': return <LiveIcon size={24} />;
     case 'vip': return <Trophy className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />;
     case 'favorites': return <Star className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />;
@@ -39,6 +40,7 @@ export function FloatingBar({ active, railVisible }: { active?: BottomTab; railV
       aria-label={t('Main navigation')}
       className={cn(
         'pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3.5 pb-[max(14px,env(safe-area-inset-bottom))]',
+        styles.bottomNav,
         railVisible && 'xl:left-[306px]',
       )}
     >

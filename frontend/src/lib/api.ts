@@ -88,7 +88,7 @@ export const matchApi = {
   standings:  (leagueId: number, season?: number) =>
     api.get(`/leagues/${leagueId}/standings`, { params: { season } }),
   teamStats:  (teamId: number, leagueId: number, season?: number) =>
-    api.get(`/teams/${teamId}/stats`, { params: { league: leagueId, season } }),
+    cached(`teamStats:${teamId}:${leagueId}:${season ?? 'current'}`, 5 * 60_000, () => api.get(`/teams/${teamId}/stats`, { params: { league: leagueId, season } })),
   getInternationalMatches: (date?: string) =>
     api.get('/matches/international' + (date ? `/${date}` : '')),
   getClubMatches: (date?: string) =>

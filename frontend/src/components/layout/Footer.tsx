@@ -1,4 +1,6 @@
 'use client';
+import { BrandText } from '@/components/common/BrandText';
+
 
 import React from 'react';
 import Link from 'next/link';
@@ -107,7 +109,7 @@ export function Footer() {
 
           <div className="rounded-lg border border-border bg-card p-4 text-[11px] leading-relaxed text-muted-foreground/70">
             <span className="label block mb-1">{t('Disclaimer')} · 18+</span>
-            {t('OnzScore is a statistical analysis tool built by ZahTech LLC. It does not accept bets or process wagers. No prediction is guaranteed. Analyses are indicative and are not betting advice.')}{' '}
+            <BrandText>{t('OnzScore is a statistical analysis tool built by ZahTech LLC. It does not accept bets or process wagers. No prediction is guaranteed. Analyses are indicative and are not betting advice.')}</BrandText>{' '}
             <a href="/responsible-gaming" className="underline hover:text-foreground">{t('Play responsibly')}</a>
           </div>
         </div>

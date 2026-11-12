@@ -1,8 +1,13 @@
 'use client';
+import { BrandText } from '@/components/common/BrandText';
+
 
 import { cn } from '@/lib/utils';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { useT } from '@/i18n/LocaleProvider';
+import Link from 'next/link';
+import { ArrowLeft, BarChart3, Star, Activity } from 'lucide-react';
+import styles from './auth.module.css';
 
 // ── Brand logo ─────────────────────────────────────────────────────────────
 
@@ -21,13 +26,30 @@ interface AuthFormProps {
 
 export function AuthForm({ title, subtitle, children, className }: AuthFormProps) {
   const t = useT();
-  // In the v3 shell: one white block on the field. The header already names the page.
+  // Public authentication has its own layout, separate from the match workspace.
   return (
-    <div className={cn('mx-3.5 mt-3 rounded-card border border-chalk bg-surface px-5 pb-6 pt-6 text-ink', className)}>
-      <h2 className="font-display text-[24px] font-bold leading-tight text-ink">{title}</h2>
-      <p className="mt-1.5 text-[15px] leading-relaxed text-ink-muted">{subtitle}</p>
-      <div className="mt-6">{children}</div>
-      <p className="mt-6 text-center text-[13.5px] leading-snug text-ink-muted">{t('Statistics for information only, with no guaranteed result.')}</p>
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <Link href="/decouvrir" aria-label="OnzScore"><BrandLogo /></Link>
+        <Link href="/decouvrir" className={styles.back}><ArrowLeft size={16} aria-hidden="true" /><BrandText>{t('Back to OnzScore')}</BrandText></Link>
+      </header>
+      <main className={styles.layout}>
+        <aside className={styles.intro}>
+          <h1>{t('Football statistics and match analysis')}</h1>
+          <p><BrandText>{t('OnzScore calculates the probability of every football match, and shows you why.')}</BrandText></p>
+          <ul className={styles.features}>
+            <li><BarChart3 aria-hidden="true" />{t('Read the analysis')}</li>
+            <li><Activity aria-hidden="true" />{t('Team streaks')}</li>
+            <li><Star aria-hidden="true" />{t('Favorites')}</li>
+          </ul>
+        </aside>
+        <section className={cn(styles.panel, className)}>
+          <h2>{title}</h2>
+          <p className={styles.subtitle}><BrandText>{subtitle}</BrandText></p>
+          <div className={styles.content}>{children}</div>
+        </section>
+      </main>
+      <p className={styles.disclaimer}>{t('Statistics for information only, with no guaranteed result.')}</p>
     </div>
   );
 }
@@ -96,7 +118,7 @@ export function OrDivider() {
 export function ErrorAlert({ message }: { message: string }) {
   const t = useT();
   return (
-    <div className="rounded-btn border border-down/40 bg-down/[0.06] px-4 py-3 text-[15px] text-down">
+    <div role="alert" className="rounded-btn border border-down/40 bg-down/[0.06] px-4 py-3 text-[15px] text-down">
       {t(message)}
     </div>
   );
@@ -107,7 +129,7 @@ export function ErrorAlert({ message }: { message: string }) {
 export function SuccessAlert({ message }: { message: string }) {
   const t = useT();
   return (
-    <div className="rounded-btn border border-pitch/30 bg-tint px-4 py-3 text-[15px] text-pitch">
+    <div role="status" className="rounded-btn border border-pitch/30 bg-tint px-4 py-3 text-[15px] text-pitch">
       {t(message)}
     </div>
   );

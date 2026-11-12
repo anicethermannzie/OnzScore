@@ -1,4 +1,6 @@
 'use client';
+import { BrandText } from '@/components/common/BrandText';
+
 
 import { useState } from 'react';
 import { useHydrated } from '@/hooks/useHydrated';
@@ -226,7 +228,7 @@ export function Navbar() {
                 </SheetTrigger>
                 <SheetContent side="right" className="bg-background border-l border-border w-64 p-6 flex flex-col justify-between">
                   <SheetTitle className="sr-only">{t('Navigation menu')}</SheetTitle>
-                  <SheetDescription className="sr-only">{t('Browse OnzScore navigation links, or sign in and create an account.')}</SheetDescription>
+                  <SheetDescription className="sr-only"><BrandText>{t('Browse OnzScore navigation links, or sign in and create an account.')}</BrandText></SheetDescription>
                   <div className="space-y-8">
                     <Wordmark />
                     <nav className="flex flex-col gap-5">

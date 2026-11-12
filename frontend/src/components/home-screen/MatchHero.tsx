@@ -6,6 +6,7 @@ import { PitchBackground, TeamCrest } from '@/components/brand';
 import { formatTime } from '@/lib/utils';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { kickoffCaption, percentagesOf, type HeroPick } from './homeModel';
+import workspace from '@/components/shell/workspace.module.css';
 
 /**
  * The match to watch, on a small pitch (112px): a crest and a name on each side, and in the
@@ -36,7 +37,7 @@ export function MatchHero({ hero, href }: { hero: HeroPick; href: string }) {
   );
 
   return (
-    <section aria-label={t('Match to watch')} className="px-3.5 pt-3">
+    <section aria-label={t('Match to watch')} className={`px-3.5 pt-3 ${workspace.heroFeature}`}>
       <Link
         href={href}
         aria-label={t('Match to watch: {home} vs {away}, {time}', { home: home.name, away: away.name, time: formatTime(fixture.fixture.date) })}

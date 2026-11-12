@@ -29,6 +29,11 @@ export function MainLayout({ children, hasSession = false }: MainLayoutProps) {
   // the server's cookie hint decides, so the first paint is already the right one.
   const visitorHome = pathname === '/' && (mounted && !isLoading ? !isAuthenticated : !hasSession);
 
+  // Authentication is a public entry flow, not a screen inside the match workspace.
+  if (['/login', '/register', '/forgot-password', '/reset-password'].includes(pathname)) {
+    return <><ErrorBoundary>{children}</ErrorBoundary><ToastHost /></>;
+  }
+
   // Every screen of the app, for members and visitors, sits in the v3 shell.
   if (hasShell(pathname) && !visitorHome) {
     return (

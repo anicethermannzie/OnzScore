@@ -5,6 +5,7 @@ import { AlertTriangle, CalendarDays, RefreshCw, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useT } from '@/i18n/LocaleProvider';
+import { BrandText } from './BrandText';
 
 /**
  * Shared empty and error states.
@@ -36,10 +37,10 @@ function Shell({ title, description, icon: Icon, className, children }: BaseProp
     >
       {Icon && <Icon className="h-9 w-9 text-muted-foreground/40" aria-hidden="true" />}
       <div className="space-y-1">
-        <p className="text-sm font-semibold text-foreground">{title}</p>
+        <p className="text-sm font-semibold text-foreground"><BrandText>{title}</BrandText></p>
         {description && (
           <p className="text-xs text-muted-foreground max-w-[320px] mx-auto leading-relaxed">
-            {description}
+            <BrandText>{description}</BrandText>
           </p>
         )}
       </div>

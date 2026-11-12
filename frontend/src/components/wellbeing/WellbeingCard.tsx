@@ -1,4 +1,6 @@
 'use client';
+import { BrandText } from '@/components/common/BrandText';
+
 
 import { useState } from 'react';
 import { Moon, Trash2 } from 'lucide-react';
@@ -51,7 +53,7 @@ export function WellbeingCard() {
   return (
     <section id="wellbeing" className="scroll-mt-24 rounded-2xl border border-chalk bg-surface p-5 sm:p-7">
       <h2 className="text-xl font-bold">{t('My budget and pauses')}</h2>
-      <p className="mt-1 text-sm text-ink-muted">{t('OnzScore never takes bets. If you bet elsewhere, set yourself a monthly budget: we remind you at 80% and 100%.')}</p>
+      <p className="mt-1 text-sm text-ink-muted"><BrandText>{t('OnzScore never takes bets. If you bet elsewhere, set yourself a monthly budget: we remind you at 80% and 100%.')}</BrandText></p>
 
       {/* ── Monthly budget ── */}
       <div className="mt-6">

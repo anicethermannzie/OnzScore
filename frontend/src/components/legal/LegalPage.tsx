@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { CONTACT_EMAIL } from '@/lib/contact';
+import { BrandText } from '@/components/common/BrandText';
 
 export interface LegalSection { title: string; body: (string | string[])[] }
 export interface LegalDoc { title: string; intro: string; sections: LegalSection[] }
@@ -23,16 +24,16 @@ export function LegalPage({ docs }: { docs: { fr: LegalDoc; en: LegalDoc } }) {
       <article className="mx-auto max-w-3xl px-4 py-10 md:px-6 md:py-14">
         <h1 className="font-display text-3xl font-bold tracking-tight md:text-4xl">{doc.title}</h1>
         <p className="mt-2 text-xs text-muted-foreground">{t('Last updated: {date}', { date: updated })}</p>
-        <p className="mt-6 text-sm leading-7 text-muted-foreground">{doc.intro}</p>
+        <p className="mt-6 text-sm leading-7 text-muted-foreground"><BrandText>{doc.intro}</BrandText></p>
         {doc.sections.map((s, i) => (
           <section key={s.title} className="mt-8">
             <h2 className="font-display text-lg font-semibold">{i + 1}. {s.title}</h2>
             {s.body.map((block, j) => Array.isArray(block) ? (
               <ul key={j} className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-7 text-muted-foreground">
-                {block.map((item) => <li key={item}>{item}</li>)}
+                {block.map((item) => <li key={item}><BrandText>{item}</BrandText></li>)}
               </ul>
             ) : (
-              <p key={j} className="mt-3 text-sm leading-7 text-muted-foreground">{block}</p>
+              <p key={j} className="mt-3 text-sm leading-7 text-muted-foreground"><BrandText>{block}</BrandText></p>
             ))}
           </section>
         ))}

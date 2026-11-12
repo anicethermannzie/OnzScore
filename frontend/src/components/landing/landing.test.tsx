@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { LocaleProvider } from '@/i18n/LocaleProvider';
 import { LandingPage } from './LandingPage';
+vi.mock('next/font/google', () => ({ Manrope: () => ({ variable: 'test-manrope' }) }));
+const textOf = (html: string) => html.replace(/<[^>]*>/g, '');
 
 const render = (locale: 'fr' | 'en') => renderToStaticMarkup(<LocaleProvider initialLocale={locale}><LandingPage /></LocaleProvider>);
 const NBSP = ' ';
@@ -12,7 +14,7 @@ describe('public page', () => {
 
   it('says what OnzScore does in one sentence, without "IA" or "AI" in the title', () => {
     const h1 = (html: string) => /<h1[^>]*>(.*?)<\/h1>/.exec(html)![1];
-    expect(h1(fr)).toBe('OnzScore calcule la probabilité de chaque match de football et vous montre pourquoi.');
+    expect(textOf(h1(fr))).toBe('Vivez le match.Voyez plus loin.');
     expect(h1(en)).not.toMatch(/\bAI\b/);
     expect(h1(fr)).not.toMatch(/\bIA\b/);
   });
@@ -35,7 +37,7 @@ describe('public page', () => {
   });
 
   it('keeps gold for VIP only and shows the real monthly price', () => {
-    expect(fr).toContain('Voir les formules VIP');
+    expect(textOf(fr)).toContain('Voir les formules VIP');
     expect(fr).toMatch(/5,99/);
     expect(en).toContain('$5.99');
   });
@@ -47,7 +49,11 @@ describe('public page', () => {
   });
 
   it('shows real screenshots with a text alternative', () => {
-    for (const shot of ['matches', 'match', 'streaks', 'vip']) expect(fr).toContain(`%2Flanding%2F${shot}.webp`);
-    expect(fr).not.toMatch(/<img[^>]*alt=""/);
+    for (const shot of ['matches', 'match', 'streaks', 'vip']) {
+      expect(fr).toContain(`%2Flanding%2F${shot}-neutral-fr.webp`);
+      expect(en).toContain(`%2Flanding%2F${shot}-neutral-en.webp`);
+    }
+    expect(fr).toContain('aria-label="Ce que montre OnzScore"');
+    expect(fr).toContain('Statistiques du match');
   });
 });

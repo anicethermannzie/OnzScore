@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, Loader2, Lock, Minus } from 'lucide-react';
 import { TodayCoupons } from '@/components/analyses-screen/CouponRows';
+import { VipText } from '@/components/common/VipText';
 import { MobileMoneyButton } from '@/components/billing/MobileMoneyButton';
 import { BallIcon, GoldButton, PitchBackground } from '@/components/brand';
 import { CalmNoticeGate } from '@/components/home-screen/CalmLine';
@@ -76,7 +77,7 @@ function Plans() {
     }
   };
 
-  const outline = cn('flex h-[52px] w-full items-center justify-center gap-2 rounded-btn border-[1.5px] border-pitch bg-surface text-[16px] font-bold text-pitch disabled:opacity-60', focusRing);
+  const outline = cn('flex h-[52px] w-full items-center justify-center gap-2 rounded-btn border-[1.5px] border-gold bg-surface text-[16px] font-bold text-gold-text disabled:opacity-60', focusRing);
 
   return (
     <div id="plans" className="scroll-mt-20">
@@ -97,11 +98,11 @@ function Plans() {
       <section aria-label={t('Monthly subscription')} className="mx-3.5 mt-4 overflow-hidden rounded-card border border-gold bg-gold-bg">
         <div className="flex items-start justify-between gap-3 px-4 pb-4 pt-4">
           <div className="min-w-0">
-            <h3 className="text-[18px] font-bold text-ink">{t('Monthly subscription')}</h3>
+            <h3 className="text-[18px] font-bold text-gold-text">{t('Monthly subscription')}</h3>
             <p className="mt-0.5 text-[14.5px] leading-snug text-ink-muted">{t('Renewed every month, cancel at any time')}</p>
           </div>
           <p className="shrink-0 text-right">
-            <span className="block text-[28px] font-bold leading-none tabular-nums text-pitch">{money(5.99, 'USD')}</span>
+            <span className="block text-[28px] font-bold leading-none tabular-nums text-gold-text">{money(5.99, 'USD')}</span>
             <span className="mt-1 block text-[13.5px] text-ink-muted">{t('per month')}</span>
           </p>
         </div>
@@ -256,7 +257,7 @@ export function VipScreen() {
   return (
     <div className="text-ink">
       <div role="group" aria-label={t('VIP sections')} className="grid grid-cols-2 gap-2 px-3.5 pt-3">
-        <button type="button" aria-pressed={tab === 'matches'} onClick={() => setTab('matches')} className={pill(tab === 'matches')}>{t('VIP matches')}</button>
+        <button type="button" aria-pressed={tab === 'matches'} onClick={() => setTab('matches')} className={cn(pill(false), 'border border-gold text-gold-text', tab === 'matches' && 'bg-gold-bg font-bold')}><VipText>{t('VIP matches')}</VipText></button>
         <button type="button" aria-pressed={tab === 'combos'} onClick={() => setTab('combos')} className={pill(tab === 'combos')}>{t('Combinations of the day')}</button>
       </div>
 
@@ -273,7 +274,7 @@ export function VipScreen() {
 
       {vip ? (
         <Block as="div" className="flex items-center justify-between gap-3 border-gold bg-gold-bg px-4 py-4">
-          <p className="text-[15.5px] font-semibold text-ink">{t('You are a VIP member: everything is open.')}</p>
+          <p className="text-[15.5px] font-semibold text-ink"><VipText>{t('You are a VIP member: everything is open.')}</VipText></p>
           <Link href="/profile" className={cn('shrink-0 text-[15px] font-bold text-gold-text underline underline-offset-2', focusRing)}>{t('My plan')}</Link>
         </Block>
       ) : <Plans />}

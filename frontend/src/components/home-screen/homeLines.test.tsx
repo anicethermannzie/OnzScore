@@ -44,7 +44,7 @@ describe('TrialLine', () => {
     const out = fr(<TrialLine />);
     expect(out).toContain('bg-gold-bg');
     expect(out).toContain('text-ink');
-    expect(out).toMatch(/Essai VIP : .*2 jours.* restants/);
+    expect(out.replace(/<[^>]*>/g, '')).toMatch(/Essai VIP : .*2 jours.* restants/);
     const link = anchors(out).find((a) => a.includes('href="/vip"'));
     expect(link).toContain('text-gold-text');
     expect(link).toContain('min-h-11');
@@ -170,7 +170,7 @@ describe('HomeScreen: visitor and member', () => {
     expect(out).toContain('role="switch"');
     expect(out).toContain('type="search"');
     expect(out).not.toContain('Essayer le VIP');
-    expect(out).toContain('OnzScore n’est pas un service de paris');
+    expect(out.replace(/<[^>]*>/g, '')).toContain('OnzScore n’est pas un service de paris');
   });
   it('member: the trial line while the trial runs', () => {
     signIn(user({ trialEndsAt: inDays(2) }));

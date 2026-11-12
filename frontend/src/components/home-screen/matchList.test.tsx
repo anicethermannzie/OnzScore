@@ -79,7 +79,7 @@ describe('MatchRow', () => {
 
   it('links the whole row to the match and shows the kick-off time', () => {
     const out = fr(<MatchRow fixture={fixture(1001)} prediction={vipPrediction} href="/predictions/1001" vip />);
-    expect(out.match(/<a /g)).toHaveLength(1);
+    expect((out.match(/<a [^>]*>/g) ?? []).every(link => link.includes('href="/predictions/1001"'))).toBe(true);
     expect(out).toContain('href="/predictions/1001"');
     expect(out).toContain('Manchester City');
     expect(out).toContain('>20:45<');
@@ -96,10 +96,9 @@ describe('MatchRow', () => {
 
   it('gives a free member one gold padlock link to the plans for the goal figures', () => {
     const out = fr(<MatchRow fixture={fixture(1001)} prediction={predictions.get(1001)} href="/predictions/1001" />);
-    const links = out.match(/<a [^>]*>/g) ?? [];
-    expect(links).toHaveLength(2);
-    expect(links[1]).toContain('href="/vip"');
-    expect(links[1]).toContain('aria-label="Les chiffres de buts sont réservés aux membres VIP. Voir les formules."');
+    const links = (out.match(/<a [^>]*>/g) ?? []).filter(link => link.includes('href="/vip"'));
+    expect(links).toHaveLength(1);
+    expect(links[0]).toContain('aria-label="Les chiffres de buts sont réservés aux membres VIP. Voir les formules."');
     expect(out.match(/lucide-lock/g)).toHaveLength(3);
     expect(out).toContain('text-gold-text');
   });

@@ -8,6 +8,7 @@ import { cn, formatTime, isMatchFinished, isMatchHalftime, isMatchInProgress } f
 import { useLocale } from '@/i18n/LocaleProvider';
 import { marketPills, percentagesOf, type CompetitionGroup, type MarketKey, type MarketPill } from './homeModel';
 import type { ApiFixture, Prediction } from '@/types';
+import workspace from '@/components/shell/workspace.module.css';
 
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch';
 
@@ -97,7 +98,23 @@ export function MatchRow({ fixture, prediction, href, vip = false, showProbabili
   const minute = isMatchHalftime(status.short) ? t('HT') : status.elapsed !== null ? `${status.elapsed}′` : t('Live');
 
   return (
-    <li className="relative border-b border-chalk px-3 py-3.5 transition-colors last:border-b-0 hover:bg-[#F9FBFA] motion-reduce:transition-none">
+    <li className={cn(workspace.fixture, 'relative border-b border-chalk transition-colors last:border-b-0 motion-reduce:transition-none')}>
+      <div className={workspace.desktopFixture}>
+        <Link href={href} className={workspace.desktopTeams}>
+          <span className={workspace.fixtureTime}>{live ? `${t('Live')} · ${minute}` : time}{hasScore ? ` · ${fixture.goals.home} – ${fixture.goals.away}` : ''}</span>
+          <span><TeamCrest src={home.logo} name="" size={36} />{home.name}</span>
+          <span><TeamCrest src={away.logo} name="" size={36} />{away.name}</span>
+        </Link>
+        {showProbabilities && <div className={workspace.marketColumns}>
+          {([
+            [t('Home win'), p?.home], [t('Draw'), p?.draw], [t('Away win'), p?.away],
+          ] as const).map(([label, value]) => <div key={label}>
+            <span>{label}</span>
+            <Link href={href} aria-label={`${home.name} – ${away.name}: ${label}${value === undefined ? '' : ` ${value}%`}`} data-favorite={value !== undefined && value === Math.max(p!.home,p!.draw,p!.away)}>{value === undefined ? '—' : `${value}${gap}%`}</Link>
+          </div>)}
+        </div>}
+      </div>
+      <div className={workspace.mobileFixture}>
       <div className="flex min-h-[32px] items-center gap-2">
         {live && (
           <span className="shrink-0 rounded-md bg-down px-1.5 py-1 text-[12.5px] font-bold leading-none tabular-nums text-white">
@@ -133,6 +150,7 @@ export function MatchRow({ fixture, prediction, href, vip = false, showProbabili
           <MarketPills prediction={prediction} vip={vip} />
         </>
       )}
+      </div>
     </li>
   );
 }

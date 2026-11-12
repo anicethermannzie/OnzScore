@@ -151,3 +151,24 @@ Step 1 changed tokens and added components; **no screen was edited**. Some exist
 dark-theme colours (`text-white`, `bg-white/5`, `border-white/10`, `bg-[#…]`) and need a visual pass in
 later steps. Largest offenders: `PredictionWorkspace`, `ProfileWorkspace`, `WellbeingCard`, `MatchChat`,
 `ReferralCard`, `MyPickPanel`, `MatchLineups`, `WhyThisPick`, `LockedMarkets`.
+
+
+## Current visual direction — supersedes earlier light-surface guidance
+
+The user-approved redesign uses neutral black and anthracite surfaces, white text,
+Manrope typography, restrained OnzScore green actions and gold exclusively for VIP.
+Large backgrounds must remain neutral rather than green-tinted. The actual logo
+and inline wordmark share the same brand green.
+
+The landing combines an editorial hero, real localized FR/EN app screenshots,
+a right-moving gallery with pause controls, illustrated steps, clear plans and
+structured installation, support and footer sections. Scroll reveals run once;
+reduced-motion preferences keep content visible and disable movement.
+
+The app workspace uses a wide desktop rail, horizontal competition navigation,
+charcoal match panels, probability columns and compact mobile rows. Authentication
+uses its own neutral layout with restrained green focus/hover outlines.
+
+References: user-supplied BetMGM screenshot, Betanaliz, awesome-design-md,
+taste-skill and Impeccable. These are visual references, not claims of feature parity.
+Historical-odds integration research and remaining feature gaps are documented in docs/.
