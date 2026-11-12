@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 import { Star, Trophy } from 'lucide-react';
 import { BallIcon } from '@/components/brand';
 import { useT } from '@/i18n/LocaleProvider';
@@ -28,16 +29,37 @@ function TabIcon({ id }: { id: BottomTab }) {
   }
 }
 
-/**
- * Floating bottom bar: white, 32px radius, 14px from the edges, soft green shadow.
- * Five 56px targets. The active one sits on a quiet green tile, in pitch and bold.
- * VIP is the only entry that may use gold.
- */
+/** Hide while reading down the page; restore on pause, upward scroll or keyboard focus. */
 export function FloatingBar({ active, railVisible }: { active?: BottomTab; railVisible?: boolean }) {
   const t = useT();
+  const nav = useRef<HTMLElement>(null);
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    let lastY = Math.max(0, window.scrollY);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      const y = Math.max(0, window.scrollY);
+      const delta = y - lastY;
+      lastY = y;
+      clearTimeout(timer);
+      if (nav.current?.contains(document.activeElement)) {
+        setHidden(false);
+        return;
+      }
+      if (y < 72 || delta < 0) setHidden(false);
+      else if (delta > 1) setHidden(true);
+      timer = setTimeout(() => setHidden(false), 650);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); clearTimeout(timer); };
+  }, []);
   return (
     <nav
+      ref={nav}
       aria-label={t('Main navigation')}
+      data-scroll-hidden={hidden}
+      onFocusCapture={() => setHidden(false)}
+      onClickCapture={() => setHidden(false)}
       className={cn(
         'pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3.5 pb-[max(14px,env(safe-area-inset-bottom))]',
         styles.bottomNav,

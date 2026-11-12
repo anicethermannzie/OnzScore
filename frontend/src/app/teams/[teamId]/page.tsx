@@ -76,7 +76,7 @@ export default function TeamPage() {
       {form.length > 0 && (
         <Block aria-label={t('Recent form')} className="px-4 py-4">
           <h2 className="text-[18px] font-bold text-ink">{t('Recent form')}</h2>
-          <div className="mt-3 flex gap-3">{form.map((r, i) => <FormBall key={i} result={toFormResult(r)} size={30} />)}</div>
+          <div className="mt-3 flex flex-wrap gap-3">{form.map((r, i) => <FormBall key={i} result={toFormResult(r)} size={30} letter={locale === 'en' ? r : undefined} label={t(r === 'W' ? 'Win' : r === 'D' ? 'Draw' : 'Loss')} />)}</div>
         </Block>
       )}
 

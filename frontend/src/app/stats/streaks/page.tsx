@@ -22,7 +22,7 @@ const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:o
 
 /** Team streaks: who is on a run of wins, matches unbeaten, over 2.5 goals or both teams scoring. */
 export default function StreaksPage() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [league, setLeague] = useState(DEFAULT_STATS_COMPETITION);
   const [kind, setKind] = useState<StreakKind>('wins');
   const { state, retry } = useLeagueStats(league);
@@ -33,7 +33,7 @@ export default function StreaksPage() {
   return (
     <>
       <CompetitionSelect value={league} onChange={setLeague} />
-      <div role="group" aria-label={t('Kind of streak')} className="scrollbar-none flex gap-2 overflow-x-auto px-3.5 pt-3">
+      <div role="group" aria-label={t('Kind of streak')} className="scrollbar-none flex gap-1.5 overflow-x-auto px-3.5 pt-2">
         {STREAK_KINDS.map((k) => (
           <button
             key={k}
@@ -41,7 +41,7 @@ export default function StreaksPage() {
             aria-pressed={k === kind}
             onClick={() => setKind(k)}
             className={cn(
-              'h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[15px] transition-colors motion-reduce:transition-none', focusRing,
+              'h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-[14px] transition-colors motion-reduce:transition-none', focusRing,
               k === kind ? 'bg-pitch font-bold text-white' : 'bg-sage font-medium text-ink-muted',
             )}
           >
@@ -50,25 +50,28 @@ export default function StreaksPage() {
         ))}
       </div>
 
+      <div className="flex flex-wrap items-center gap-3 px-4 py-2 text-[12px] text-ink-muted">
+        {(['W', 'D', 'L'] as const).map(result => <span key={result} className="inline-flex items-center gap-2"><FormBall result={toFormResult(result)} size={24} letter={locale === 'en' ? result : undefined} label={t(result === 'W' ? 'Win' : result === 'D' ? 'Draw' : 'Loss')} />{t(result === 'W' ? 'Win' : result === 'D' ? 'Draw' : 'Loss')}</span>)}
+      </div>
       <StatsGate state={state} retry={retry}>
         {() => rows.length === 0 ? (
           <StateBlock title={t('No team is on a streak of {n} or more.', { n: MIN_STREAK })} text={t('Try another kind of streak or another competition.')} />
         ) : (
-          <Block as="div">
+          <Block as="div" className="mt-2">
             <ul>
               {rows.map((team) => (
                 <li key={team.id} className="border-b border-chalk last:border-b-0">
-                  <Link href={`/teams/${team.id}`} className={cn('flex min-h-[64px] items-center gap-3 px-3 py-2', focusRing)}>
+                  <Link href={`/teams/${team.id}`} className={cn('flex min-h-[60px] items-center gap-2.5 px-3 py-2', focusRing)}>
                     <TeamCrest src={team.logo} name="" size={26} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[16px] font-semibold text-ink">{team.name}</span>
-                      <span className="flex gap-1.5 pt-1" aria-label={t('Last results')}>
-                        {team.form.map((r, i) => <FormBall key={i} result={toFormResult(r)} size={18} />)}
+                      <span className="block truncate text-[15px] font-semibold text-ink">{team.name}</span>
+                      <span className="flex flex-wrap gap-1 pt-1" aria-label={t('Last results')}>
+                        {team.form.map((r, i) => <FormBall key={i} result={toFormResult(r)} size={24} letter={locale === 'en' ? r : undefined} label={t(r === 'W' ? 'Win' : r === 'D' ? 'Draw' : 'Loss')} />)}
                       </span>
                     </span>
                     <span className="shrink-0 text-right">
-                      <span className="block text-[26px] font-bold leading-none tabular-nums text-pitch">{team.streaks[kind]}</span>
-                      <span className="mt-1 block max-w-[110px] text-[12.5px] leading-tight text-ink-muted">{t(words.unit)}</span>
+                      <span className="block text-[23px] font-bold leading-none tabular-nums text-pitch">{team.streaks[kind]}</span>
+                      <span className="mt-1 block max-w-[110px] text-[12px] leading-tight text-ink-muted">{t(words.unit)}</span>
                     </span>
                     <ChevronRight className="h-5 w-5 shrink-0 text-ink-muted" aria-hidden="true" />
                   </Link>

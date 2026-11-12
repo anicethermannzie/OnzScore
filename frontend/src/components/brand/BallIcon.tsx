@@ -40,10 +40,10 @@ export function BallIcon({ size = 32, fill = '#FFFFFF', patch = 'var(--ink)', st
 
 export type FormResult = 'V' | 'N' | 'D';
 
-const FORM: Record<FormResult, { patch: string; label: string }> = {
-  V: { patch: '#12C892', label: 'Victoire' },
-  N: { patch: '#D9E1DD', label: 'Nul' },
-  D: { patch: '#E4A29C', label: 'Défaite' },
+const FORM: Record<FormResult, { background: string; label: string }> = {
+  V: { background: '#087D45', label: 'Victoire' },
+  N: { background: '#4B5563', label: 'Nul' },
+  D: { background: '#B83B3B', label: 'Défaite' },
 };
 
 export interface FormBallProps {
@@ -51,17 +51,19 @@ export interface FormBallProps {
   size?: number;
   /** Overrides the spoken label (e.g. for another language). */
   label?: string;
+  /** Localized short form, e.g. W/D/L in English. */
+  letter?: string;
   className?: string;
 }
 
-/** One match of a team's form: a ball whose patch carries the result, the letter underneath. */
-export function FormBall({ result, size = 26, label, className }: FormBallProps) {
-  const { patch, label: defaultLabel } = FORM[result];
+/** A readable result badge: both the letter and colour convey the outcome. */
+export function FormBall({ result, size = 26, label, letter, className }: FormBallProps) {
+  const { background, label: defaultLabel } = FORM[result];
+  const diameter = Math.max(24, size);
   return (
-    <span role="img" aria-label={label ?? defaultLabel} className={cn('inline-flex flex-col items-center gap-0.5', className)}>
-      <BallIcon size={size} patch={patch} />
-      <span aria-hidden="true" className="text-[11px] font-semibold leading-none text-ink">
-        {result}
+    <span role="img" aria-label={label ?? defaultLabel} title={label ?? defaultLabel} className={cn('inline-flex shrink-0 items-center justify-center rounded-md border border-white/15', className)} style={{ width: diameter, height: diameter, backgroundColor: background, color: '#FFFFFF' }}>
+      <span aria-hidden="true" className="text-[12px] font-bold leading-none">
+        {letter ?? result}
       </span>
     </span>
   );
