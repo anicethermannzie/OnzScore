@@ -363,7 +363,7 @@ export const fr: Record<string, string> = {
   'OnzScore does not currently record which predictions you have viewed or followed.': 'OnzScore n\'enregistre pas encore les choix que vous avez consultés ou suivis.',
   'OnzScore intelligence': 'Analyse OnzScore',
   'OnzScore is a statistical analysis tool built by ZahTech LLC. It does not accept bets or process wagers. No prediction is guaranteed. Analyses are indicative and are not betting advice.': 'OnzScore est un outil d\'analyse statistique conçu par ZahTech LLC. Il n\'accepte aucun pari et ne traite aucune mise. Aucun résultat n\'est garanti. Les analyses sont indicatives et ne constituent pas un conseil de pari.',
-  'OnzScore is a statistical analysis tool. No prediction is guaranteed and past performance does not guarantee future results. All probabilities are model estimates; model-implied prices are indicative only.': 'OnzScore est un outil d\'analyse statistique. Aucun résultat n\'est garanti et les performances passées ne garantissent pas les résultats futurs. Toutes les probabilités sont des estimations du modèle.',
+  'OnzScore is a statistical analysis tool. No prediction is guaranteed and past performance does not guarantee future results. All probabilities are model estimates.': 'OnzScore est un outil d\'analyse statistique. Aucun résultat n\'est garanti et les performances passées ne garantissent pas les résultats futurs. Toutes les probabilités sont des estimations du modèle.',
   'OnzScore is a statistical analysis tool. We do not take bets or hold money, and no prediction is guaranteed: even our most confident picks lose regularly, as our public track record shows.': 'OnzScore est un outil d\'analyse statistique. Nous ne prenons aucun pari et ne détenons aucun argent, et aucun résultat n\'est garanti : même nos choix les plus sûrs perdent régulièrement, comme le montre notre historique public.',
   'OnzScore signal set': 'Sélection OnzScore',
   'Measured hit rate': 'Taux de réussite mesuré',
@@ -1480,4 +1480,5 @@ export const fr: Record<string, string> = {
   'Wins in a row, matches unbeaten, matches over 2.5 goals: counted on this season’s finished matches, competition by competition.': 'Victoires de suite, matchs sans défaite, matchs à plus de 2,5 buts : comptés sur les matchs terminés de la saison, compétition par compétition.',
   'Every match, every market with VIP': 'Tous les matchs, tous les marchés avec le VIP',
   'Free members see two analysed matches as examples. VIP members see all of them, with every market.': 'Les membres gratuits voient deux matchs analysés en exemple. Les membres VIP les voient tous, avec tous les marchés.',
+  'The probability of every football match, explained. Statistics for information only; nothing is guaranteed.': 'La probabilité de chaque match de football, expliquée. Statistiques à titre informatif ; rien n’est garanti.',
 };

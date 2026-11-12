@@ -27,32 +27,40 @@ const display = Fraunces({
   display: 'swap',
 });
 
-export const metadata: Metadata = {
-  title:       'OnzScore - AI-powered football predictions',
-  description: 'AI-powered football predictions: match probabilities, model-implied price, and statistical analysis. Built by ZahTech LLC.',
-  applicationName: 'OnzScore',
-  icons: {
-    icon: '/brand/favicon.png?v=3',
-    shortcut: '/brand/favicon.png?v=3',
-    apple: '/icons/apple-touch-icon.png?v=3',
+const COPY = {
+  fr: {
+    title: 'OnzScore - La probabilité de chaque match de football',
+    description: 'Les probabilités de chaque match de football, expliquées : forme, face-à-face, buts. Statistiques à titre informatif, aucun résultat n’est garanti. Réservé aux 18 ans et plus.',
   },
-  appleWebApp: { capable: true, title: 'OnzScore', statusBarStyle: 'default' },
-  openGraph: {
-    title:       'OnzScore - AI-powered football predictions',
-    description: 'AI-powered football predictions: match probabilities, model-implied price, and statistical analysis.',
-    siteName:    'OnzScore',
-    type:        'website',
+  en: {
+    title: 'OnzScore - The probability of every football match',
+    description: 'The probability of every football match, explained: form, head-to-head, goals. Statistics for information only, no result is guaranteed. 18 and over.',
   },
-  twitter: {
-    card:        'summary',
-    title:       'OnzScore - AI-powered football predictions',
-    description: 'AI-powered football predictions: match probabilities, model-implied price, and statistical analysis.',
-  },
-  keywords:    ['football', 'soccer', 'predictions', 'live scores', 'match analysis', 'OnzScore', 'ZahTech'],
-};
+} as const;
+
+// The title and descriptions follow the visitor's language, like the rest of the page.
+export async function generateMetadata(): Promise<Metadata> {
+  const jar = await cookies();
+  const locale = resolveLocale(jar.get(LOCALE_COOKIE)?.value, (await headers()).get('accept-language'));
+  const { title, description } = COPY[locale === 'fr' ? 'fr' : 'en'];
+  return {
+    title,
+    description,
+    applicationName: 'OnzScore',
+    icons: {
+      icon: '/brand/favicon.png?v=3',
+      shortcut: '/brand/favicon.png?v=3',
+      apple: '/icons/apple-touch-icon.png?v=3',
+    },
+    appleWebApp: { capable: true, title: 'OnzScore', statusBarStyle: 'default' },
+    openGraph: { title, description, siteName: 'OnzScore', type: 'website' },
+    twitter: { card: 'summary', title, description },
+    keywords: ['football', 'soccer', 'probabilities', 'live scores', 'match analysis', 'OnzScore', 'ZahTech'],
+  };
+}
 
 export const viewport: Viewport = {
-  themeColor: '#FFFFFF',
+  themeColor: '#0A4F3A',
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

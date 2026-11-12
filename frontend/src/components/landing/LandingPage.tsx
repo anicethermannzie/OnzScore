@@ -34,6 +34,10 @@ function Header() {
     <header className="border-b border-edge bg-surface">
       <div className={cn(wrap, 'flex h-16 items-center justify-between gap-3')}>
         <Link href="/decouvrir" aria-label="OnzScore" className={cn('inline-flex min-h-11 items-center rounded-btn', focusRing)}><BrandLogo light /></Link>
+        <nav aria-label={t('How it works')} className="hidden items-center gap-6 lg:flex">
+          <a href="#how-it-works" className={cn('inline-flex min-h-11 items-center text-[15px] font-semibold text-ink-muted transition-colors hover:text-pitch', focusRing)}>{t('How it works')}</a>
+          <a href="#plans" className={cn('inline-flex min-h-11 items-center text-[15px] font-semibold text-ink-muted transition-colors hover:text-pitch', focusRing)}>{t('See the plans')}</a>
+        </nav>
         <div className="flex items-center gap-2">
           <div role="radiogroup" aria-label={t('Language')} className="flex rounded-full bg-sage p-0.5">
             {(['fr', 'en'] as const).map((code) => (
@@ -62,15 +66,15 @@ function Hero() {
   return (
     <section className={cn(wrap, 'pt-4 md:pt-6')}>
       <PitchBackground className="overflow-hidden rounded-hero shadow-hero">
-        <div className="grid items-end gap-8 px-5 pt-10 text-white md:px-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-6 lg:pt-14">
+        <div className="grid items-end gap-8 px-5 pt-10 text-white md:px-10 lg:grid-cols-[1.35fr_0.85fr] lg:gap-10 lg:pt-16">
           <div className="pb-2 lg:pb-14">
-            <h1 className="max-w-[16ch] text-balance text-[34px] font-bold leading-[1.08] sm:text-[44px] lg:text-[52px]">
+            <h1 className="max-w-[19ch] text-balance font-display text-[36px] font-semibold leading-[1.08] tracking-tight sm:text-[46px] lg:text-[56px]">
               {t('OnzScore calculates the probability of every football match, and shows you why.')}
             </h1>
             <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-white/90">
               {t('Win, draw or loss and goals: one clear reading per match, with the reasons. Nothing here is guaranteed.')}
             </p>
-            <div className="mt-7">
+            <div className="mt-8">
               <Link href="/register" className={cn('inline-flex h-12 items-center justify-center rounded-btn bg-mint px-6 text-[16px] font-bold text-ink transition-colors hover:bg-surface motion-reduce:transition-none', 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white')}>
                 {t('Create a free account')}
               </Link>
@@ -191,10 +195,10 @@ function Steps() {
     { title: t('Check afterwards'), body: t('Every analysis is locked at kick-off and graded on the final score. Hits and misses stay public.'), shot: null, alt: '' },
   ];
   return (
-    <section aria-labelledby="steps-heading" className="border-t border-edge bg-surface py-10 md:py-14">
-      <div className={wrap}>
+    <section id="how-it-works" aria-labelledby="steps-heading" className="scroll-mt-6 border-t border-edge bg-surface py-12 md:py-20">
+      <div className={cn(wrap, 'lg:grid lg:grid-cols-[0.7fr_1.3fr] lg:gap-16')}>
         <h2 id="steps-heading" className="font-display text-[28px] font-semibold leading-tight text-ink md:text-[36px]">{t('How it works')}</h2>
-        <ol className="mt-8 grid gap-8 md:grid-cols-3">
+        <ol className="mt-8 grid gap-8 sm:grid-cols-3 lg:mt-0">
           {steps.map((s, i) => (
             <li key={s.title} className="flex flex-col">
               <div className={cn('mb-4 flex h-[150px] overflow-hidden rounded-card border', s.shot ? 'border-edge bg-canvas' : 'border-pitch bg-sage')}>
@@ -233,7 +237,7 @@ function Plans() {
   const money = (amount: number, currency: string, digits?: number) =>
     new Intl.NumberFormat(intlLocale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: digits }).format(amount);
   return (
-    <section id="plans" aria-labelledby="plans-heading" className="scroll-mt-4 border-t border-edge py-10 md:py-14">
+    <section id="plans" aria-labelledby="plans-heading" className="scroll-mt-6 border-t border-edge py-12 md:py-20">
       <div className={wrap}>
         <h2 id="plans-heading" className="font-display text-[28px] font-semibold leading-tight text-ink md:text-[36px]">{t('Free and VIP')}</h2>
         <div className="mt-8 grid gap-5 md:grid-cols-2">

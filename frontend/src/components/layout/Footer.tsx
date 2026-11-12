@@ -54,7 +54,7 @@ export function Footer() {
               <WordmarkText className="font-mono text-sm" />
             </Link>
             <p className="text-xs leading-relaxed max-w-xs">
-              {t('AI-powered football predictions. Model probabilities and market odds side by side — generated in real time.')}
+              {t('The probability of every football match, explained. Statistics for information only; nothing is guaranteed.')}
             </p>
             <a
               href="https://zahtech.org"
