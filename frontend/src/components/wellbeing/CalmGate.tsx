@@ -15,7 +15,7 @@ export function CalmNotice({ until, compact = false }: { until: string; compact?
       <Moon className="mx-auto h-6 w-6 text-primary" aria-hidden="true" />
       <p className="mt-3 font-semibold">{t('Calm mode until {date}', { date })}</p>
       <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-        {t('You chose to take a break. Coupons, prices and the free pick are hidden until then. Match analysis and results stay available.')}
+        {t('You chose to take a break. Combos, prices and the free pick are hidden until then. Match analysis and results stay available.')}
       </p>
       <Link href="/profile#wellbeing" className="mt-4 inline-block text-sm font-semibold text-primary hover:underline">{t('My budget and pauses')}</Link>
     </div>

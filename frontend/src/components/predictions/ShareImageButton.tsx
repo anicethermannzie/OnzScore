@@ -60,7 +60,7 @@ export function ShareImageButton({ fixtureId, text, className }: Props) {
       onClick={onClick}
       disabled={state === 'busy'}
       aria-label={t('Share as image')}
-      className={cn('inline-flex h-9 items-center gap-1.5 rounded-md border border-[#00d084]/40 bg-[#00d084]/10 px-3 text-xs font-semibold text-[#00d084] transition hover:bg-[#00d084]/20 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00d084]', className)}
+      className={cn('inline-flex h-9 items-center gap-1.5 rounded-md border border-pitch bg-tint px-3 text-xs font-semibold text-pitch transition hover:bg-tint disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch', className)}
     >
       {state === 'busy' ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />}
       <span className="hidden sm:inline">{state === 'error' ? t('Image unavailable') : t('Image')}</span>

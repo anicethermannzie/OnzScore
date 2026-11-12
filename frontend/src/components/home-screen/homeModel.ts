@@ -35,6 +35,58 @@ export function percentagesOf(prediction: Prediction): Percentages {
   };
 }
 
+// ── The six figures under a match ────────────────────────────────────────────
+
+export type MarketKey = 'home' | 'draw' | 'away' | 'under' | 'over' | 'btts';
+
+export interface MarketPill {
+  key: MarketKey;
+  /** Whole percent, or null when there is no figure to show. */
+  value: number | null;
+  /** Highlighted: the most likely result, and any goal figure the model is clear about. */
+  strong: boolean;
+  /** Reserved for VIP: a padlock that leads to the plans. */
+  locked: boolean;
+}
+
+/** From this probability a goal figure is highlighted. Below it the model has no clear lean. */
+export const STRONG_GOAL_FIGURE = 55;
+
+/**
+ * 1, draw, 2, under 2.5, over 2.5, both teams to score. Always model probabilities in percent,
+ * never a price. The goal figures come with the prediction for VIP members only; for anyone else
+ * they are locked. A VIP member whose prediction has no goal figures (published before kick-off,
+ * before the figures existed) sees a dash, not a padlock.
+ */
+export function marketPills(prediction: Prediction, vip: boolean): MarketPill[] {
+  const p = percentagesOf(prediction);
+  const top = Math.max(p.home, p.draw, p.away);
+  const topKey: MarketKey = p.home === top ? 'home' : p.away === top ? 'away' : 'draw';
+  const goals = prediction.goals ?? null;
+  const pct = (fraction: number) => Math.round(fraction * 100);
+  const goal = (key: MarketKey, fraction: number | undefined): MarketPill => {
+    const value = fraction === undefined ? null : pct(fraction);
+    return { key, value, strong: value !== null && value >= STRONG_GOAL_FIGURE, locked: value === null && !vip };
+  };
+  return [
+    ...(['home', 'draw', 'away'] as const).map((key) => ({ key, value: p[key], strong: key === topKey, locked: false })),
+    goal('under', goals?.under_2_5),
+    goal('over', goals?.over_2_5),
+    goal('btts', goals?.btts_yes),
+  ];
+}
+
+// ── Search ───────────────────────────────────────────────────────────────────
+
+const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+/** Matches of the day whose home team, away team or competition contains the query (accents ignored). */
+export function searchFixtures(fixtures: ApiFixture[], query: string): ApiFixture[] {
+  const q = fold(query);
+  if (!q) return fixtures;
+  return fixtures.filter((f) => [f.teams.home.name, f.teams.away.name, f.league.name].some((name) => fold(name).includes(q)));
+}
+
 const topOf = (p: Prediction) => Math.max(p.home_win, p.draw, p.away_win);
 
 // ── Match to watch ───────────────────────────────────────────────────────────

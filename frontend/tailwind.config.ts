@@ -66,13 +66,24 @@ const config: Config = {
         // (== --muted-foreground). Values are mirrored in globals.css and
         // checked by src/styles/tokens.test.ts.
         ink:       { DEFAULT: '#10231C', muted: '#54645E' },
-        chalk:     '#E3ECE7',
+        chalk:     '#CFDCD4',   // Sauge hairline (was #E3ECE7)
         pitch:     { DEFAULT: '#0A4F3A', 2: '#0C5A43' },
         mint:      '#12C892',
         // Gold is VIP only. `gold` is for fills and borders (2.6:1 on white,
         // never for text); text uses `gold-text`, tint uses `gold-bg`.
         gold:      { DEFAULT: '#C99A2E', text: '#85601C', bg: '#FBF4E2' },
         loss:      '#E4A29C',
+        // v3 shell surfaces (DESIGN.md, "Shell"): page field, quiet green tint
+        // (icon tiles, active tab, strongest figure), side-menu surface.
+        field:     '#E4ECE7',   // Sauge canvas (was #F3F6F4)
+        tint:      { DEFAULT: '#E7F0EC', strong: '#E7F4EE' },
+        menu:      '#F7F9F8',
+        // "Sauge" surfaces of the public page: a soft sage canvas, an off-white that does not glare,
+        // a deeper sage for quiet panels, and the hairline between them (DESIGN.md, "Public page").
+        canvas:    '#E4ECE7',
+        surface:   '#F6F9F7',
+        sage:      '#D9E6DE',
+        edge:      '#CFDCD4',
         panel: {
           DEFAULT: 'hsl(var(--panel))',
           raised:  'hsl(var(--panel-raised))',
@@ -85,24 +96,34 @@ const config: Config = {
         hero:  '24px',                             // hero blocks, pitch
         block: '20px',                             // content blocks
         btn:   '14px',                             // buttons
+        card:  '16px',                             // v3 white blocks on the field
+        bar:   '32px',                             // v3 floating bottom bar
       },
       boxShadow: {
         hero: '0 22px 44px -28px rgba(10,79,58,.6)',
         gold: '0 20px 40px -26px rgba(133,96,28,.7)',
+        bar:  '0 16px 36px -14px rgba(10,79,58,.38), 0 2px 6px -2px rgba(10,79,58,.12)',
+        menu: '18px 0 44px -22px rgba(16,35,28,.55)',
+        // Premium depth: a hairline contact shadow plus a long soft one, tinted with the ink, never grey.
+        block: '0 1px 2px rgba(16,35,28,.05), 0 12px 28px -18px rgba(16,35,28,.22)',
+        btn:   '0 1px 2px rgba(10,79,58,.28), 0 10px 20px -12px rgba(10,79,58,.6)',
+        phone: '0 2px 4px rgba(16,35,28,.12), 0 34px 60px -30px rgba(10,79,58,.6)',
+        top:   '0 10px 22px -16px rgba(5,40,29,.7)',
       },
       // Weights stop at 700: the heavier utilities are pinned to it.
       fontWeight: { extrabold: '700', black: '700' },
       fontFamily: {
-        // System UI font first (SF on Apple), Inter as the Android/desktop fallback.
-        // There is no monospace face in the interface: `font-mono` is kept so existing
-        // markup still compiles, but it resolves to the sans stack (figures stay aligned
-        // through font-variant-numeric: tabular-nums, see globals.css).
-        sans:    ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', 'var(--font-inter)', 'system-ui', 'sans-serif'],
-        display: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', 'var(--font-inter)', 'system-ui', 'sans-serif'],
-        mono:    ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', 'var(--font-inter)', 'system-ui', 'sans-serif'],
+        // Plus Jakarta Sans for text, Fraunces for titles (see app/layout.tsx). There is no
+        // monospace face in the interface: `font-mono` is kept so existing markup still
+        // compiles, but it resolves to the sans stack (figures stay aligned through
+        // font-variant-numeric: tabular-nums, see globals.css).
+        sans:    ['var(--font-body)', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'Georgia', '"Times New Roman"', 'serif'],
+        mono:    ['var(--font-body)', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
       },
       letterSpacing: {
         label: '0.18em',   // uppercase micro-labels
+        snug: '-0.01em',   // titles inside lists and blocks
       },
       keyframes: {
         'accordion-down': {

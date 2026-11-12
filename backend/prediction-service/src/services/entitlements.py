@@ -92,16 +92,18 @@ def limit_markets(result: FullPredictionResult, plan: str, free_pick: bool = Fal
     limited.markets = MarketsResult(**kept)
     if not free_pick:
         limited.factors = None  # analysis breakdown is a VIP row on the pricing page
+        limited.goals = None    # same figures as the VIP over_under / btts markets
     return limited
 
 
 def limit_prediction(result: PredictionResult, plan: str, free_pick: bool = False) -> PredictionResult:
-    """Strip the factor breakdown from a 1x2 prediction for free callers."""
+    """Strip the factor breakdown and the goal figures from a 1x2 prediction for free callers."""
     if plan == "vip" or free_pick:
         return result
 
     limited = result.model_copy(deep=True)
     limited.factors = None
+    limited.goals = None  # total goals and BTTS are VIP markets (see FREE_MARKET_FIELDS)
     return limited
 
 

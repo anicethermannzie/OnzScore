@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -91,7 +91,7 @@ export default function BillingSuccessPage() {
             <h1 className="text-lg font-bold text-foreground"><VipText>{t("You're VIP")}</VipText></h1>
             <p className="mx-auto max-w-[360px] text-sm text-muted-foreground">
               {isPass
-                ? t('Payment received — your VIP pass is active: every market, every coupon and the weekend ticket are unlocked.')
+                ? t('Payment received — your VIP pass is active: every market, every combo and the weekend ticket are unlocked.')
                 : t('Payment received — every market, every confidence level, and the full analysis breakdown are unlocked.')}
             </p>
           </div>

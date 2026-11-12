@@ -10,7 +10,7 @@ import { tk } from '@/i18n/translate';
 function formatTicketText(ticket: Ticket): string {
   const lines = [
     `🎯 ${ticket.emoji} ${ticketLabel(ticket)} Combo`,
-    `Combined market odds: ${ticket.combined_odds}x`,
+    `All picks together: ${Math.round(ticket.combined_probability * 100)} %`,
     ``,
     ...ticket.legs.map(
       (leg, i) =>

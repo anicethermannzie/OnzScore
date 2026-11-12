@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -221,14 +221,14 @@ export function AiInsightsPanel({ fixtureId, prediction }: AiInsightsPanelProps)
           <h3 className="text-sm font-bold text-foreground">{t('How We Got Here')}</h3>
           <AlgorithmBreakdown prediction={prediction} />
           {prediction.confidence && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               {t('Model confidence: {level} · {prob} on the favoured outcome.', { level: t(`${prediction.confidence} confidence`), prob: formatProbability(Math.max(prediction.home_win, prediction.draw, prediction.away_win)) })}
             </p>
           )}
         </section>
       )}
 
-      <p className="text-[10px] text-muted-foreground text-center pt-2">
+      <p className="text-[13px] text-muted-foreground text-center pt-2">
         {t(response.disclaimer || DISCLAIMER_FALLBACK)}
       </p>
     </div>

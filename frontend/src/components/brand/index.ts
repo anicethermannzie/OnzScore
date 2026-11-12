@@ -9,3 +9,5 @@ export type { TeamCrestProps } from './TeamCrest';
 export { CountryFlag } from './CountryFlag';
 export type { CountryFlagProps } from './CountryFlag';
 export { GoldButton } from './GoldButton';
+export { ProbabilityBar } from './ProbabilityBar';
+export type { ProbabilityBarProps } from './ProbabilityBar';

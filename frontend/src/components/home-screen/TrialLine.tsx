@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { formatDistance } from 'date-fns';
 import { X } from 'lucide-react';
+import { VipText } from '@/components/common/VipText';
 import { useAuthStore } from '@/stores/authStore';
 import { useLocale } from '@/i18n/LocaleProvider';
 
@@ -34,8 +35,8 @@ export function TrialLine() {
   };
 
   return (
-    <div role="note" className="flex min-h-11 items-center gap-3 bg-gold-bg pl-5 text-[13.5px] text-ink">
-      <p className="min-w-0 flex-1 leading-snug">{t('VIP trial: {left} left', { left: formatDistance(ends, now, { locale: dateLocale }) })}</p>
+    <div role="note" className="flex min-h-11 items-center gap-3 bg-gold-bg pl-4 text-[13.5px] text-ink">
+      <p className="min-w-0 flex-1 leading-snug"><VipText>{t('VIP trial: {left} left', { left: formatDistance(ends, now, { locale: dateLocale }) })}</VipText></p>
       <Link href="/vip" className="flex min-h-11 shrink-0 items-center font-bold text-gold-text underline underline-offset-2">
         {t('Try VIP')}
       </Link>

@@ -11,11 +11,11 @@ describe('swipe navigation', () => {
   });
 
   it('moves between the bottom-bar pages in their order', () => {
-    expect(swipeTarget('/', 'left')).toEqual({ kind: 'go', href: '/matches' });
-    expect(swipeTarget('/matches', 'left')).toEqual({ kind: 'go', href: '/picks' });
-    expect(swipeTarget('/picks', 'right')).toEqual({ kind: 'go', href: '/matches' });
-    expect(swipeTarget('/', 'right')).toBeNull();          // nothing before Today
-    expect(swipeTarget('/profile', 'left')).toBeNull();    // nothing after Profile
+    expect(swipeTarget('/', 'left')).toEqual({ kind: 'go', href: '/live' });
+    expect(swipeTarget('/live', 'left')).toEqual({ kind: 'go', href: '/vip' });
+    expect(swipeTarget('/vip', 'right')).toEqual({ kind: 'go', href: '/live' });
+    expect(swipeTarget('/', 'right')).toBeNull();           // nothing before Matches
+    expect(swipeTarget('/analyses', 'left')).toBeNull();    // nothing after Analyses
   });
 
   it('goes back from any other page with a swipe to the right', () => {

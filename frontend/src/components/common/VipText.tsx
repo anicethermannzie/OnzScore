@@ -1,8 +1,9 @@
 import { Fragment } from 'react';
+import { BrandText } from './BrandText';
 
 /**
  * Writes every "VIP" of a sentence in gold, the colour reserved for VIP
- * across the app: <VipText>{t('Go VIP to see this coupon')}</VipText>.
+ * across the app: <VipText>{t('Go VIP to see this combo')}</VipText>.
  */
 export function VipText({ children }: { children: string }) {
   const parts = children.split(/(\bVIP\b)/);
@@ -10,8 +11,8 @@ export function VipText({ children }: { children: string }) {
     <>
       {parts.map((part, i) =>
         part === 'VIP'
-          ? <span key={i} className="font-semibold text-vip">VIP</span>
-          : <Fragment key={i}>{part}</Fragment>,
+          ? <span key={i} className="font-bold text-gold-text">VIP</span>
+          : <Fragment key={i}><BrandText>{part}</BrandText></Fragment>,
       )}
     </>
   );

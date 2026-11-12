@@ -40,7 +40,7 @@ describe('brand palette: Tailwind and CSS variables agree', () => {
   const pairs: [string, string, string][] = [
     ['ink', colors.ink.DEFAULT, '#10231C'],
     ['muted-text', colors.ink.muted, '#54645E'],
-    ['chalk', colors.chalk, '#E3ECE7'],
+    ['chalk', colors.chalk, '#CFDCD4'],
     ['pitch', colors.pitch.DEFAULT, '#0A4F3A'],
     ['pitch-2', colors.pitch[2], '#0C5A43'],
     ['mint', colors.mint, '#12C892'],
@@ -68,7 +68,7 @@ describe('shadcn semantic tokens resolve to the brand palette', () => {
   it.each([
     ['foreground', '#10231C'],
     ['muted-foreground', '#54645E'],
-    ['border', '#E3ECE7'],
+    ['border', '#CFDCD4'],
     ['primary', '#0A4F3A'],
     ['muted', '#EEF4F1'],
   ])('--%s ~ %s', (name, hex) => {
@@ -77,10 +77,15 @@ describe('shadcn semantic tokens resolve to the brand palette', () => {
 });
 
 describe('typography', () => {
-  it('uses the system stack first and Inter as the fallback', () => {
+  it('uses Manrope for text and titles, with system fallbacks', () => {
     const fam = extend.fontFamily;
-    expect(fam.sans).toEqual(['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', 'var(--font-inter)', 'system-ui', 'sans-serif']);
-    expect(fam.display).toEqual(['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', 'var(--font-inter)', 'system-ui', 'sans-serif']);
+    expect(fam.sans).toEqual(['var(--font-body)', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif']);
+    expect(fam.display).toEqual(['var(--font-display)', 'Georgia', '"Times New Roman"', 'serif']);
+    const layout = readFileSync(fileURLToPath(new URL('../app/layout.tsx', import.meta.url)), 'utf8');
+    expect(layout).toMatch(/Manrope/);
+    expect(layout).toMatch(/variable:\s*['"]--font-body['"]/);
+    expect(css).toMatch(/--font-display:\s*var\(--font-body\)/);
+    expect(layout).not.toMatch(/Plus_Jakarta_Sans|Fraunces/);
   });
   it('has no monospace face: font-mono resolves to the sans stack, figures use tabular-nums', () => {
     expect(extend.fontFamily.mono).toEqual(extend.fontFamily.sans);

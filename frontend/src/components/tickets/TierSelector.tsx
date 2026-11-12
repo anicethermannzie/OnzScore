@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -18,10 +18,10 @@ export const TIER_META: Record<TicketTierKey, {
   activeColor:  string;
   activeBorder: string;
 }> = {
-  ultra_safe: { label: TIER_LABELS.ultra_safe, range: tk('~2x combined odds'), dot: 'bg-up',            color: 'text-up',        emoji: '🟢', activeColor: 'bg-up/10',        activeBorder: 'border-b-2 border-up' },
-  safe:       { label: TIER_LABELS.safe, range: tk('~6x combined odds'), dot: 'bg-foreground/60', color: 'text-foreground', emoji: '🔵', activeColor: 'bg-muted',       activeBorder: 'border-b-2 border-foreground/40' },
-  moderate:   { label: TIER_LABELS.moderate, range: tk('~12x combined odds'), dot: 'bg-hold',          color: 'text-hold',      emoji: '🟡', activeColor: 'bg-hold/10',      activeBorder: 'border-b-2 border-hold' },
-  risky:      { label: TIER_LABELS.risky, range: tk('12x+ combined odds'), dot: 'bg-down',          color: 'text-down',      emoji: '🔴', activeColor: 'bg-down/10',      activeBorder: 'border-b-2 border-down' },
+  ultra_safe: { label: TIER_LABELS.ultra_safe, range: tk('The most likely'), dot: 'bg-up',            color: 'text-up',        emoji: '🟢', activeColor: 'bg-up/10',        activeBorder: 'border-b-2 border-up' },
+  safe:       { label: TIER_LABELS.safe, range: tk('Likely'), dot: 'bg-foreground/60', color: 'text-foreground', emoji: '🔵', activeColor: 'bg-muted',       activeBorder: 'border-b-2 border-foreground/40' },
+  moderate:   { label: TIER_LABELS.moderate, range: tk('Less likely'), dot: 'bg-hold',          color: 'text-hold',      emoji: '🟡', activeColor: 'bg-hold/10',      activeBorder: 'border-b-2 border-hold' },
+  risky:      { label: TIER_LABELS.risky, range: tk('The least likely'), dot: 'bg-down',          color: 'text-down',      emoji: '🔴', activeColor: 'bg-down/10',      activeBorder: 'border-b-2 border-down' },
 };
 
 interface TierSelectorProps {
@@ -64,13 +64,13 @@ export function TierSelector({ tickets, selectedTier, onSelect, lockedTiers = []
             >
               <span className="flex items-center gap-1.5">
                 {dot && <span className={cn('h-1.5 w-1.5 rounded-sm', dot)} />}
-                <span className={cn('font-mono text-[11px] font-semibold uppercase tracking-wide', isActive && color ? color : 'text-foreground')}>
+                <span className={cn('tabular-nums text-[13px] font-semibold  ', isActive && color ? color : 'text-foreground')}>
                   {label}
                 </span>
                 {key !== 'all' && lockedTiers.includes(key) ? (
-                  <span className="inline-flex items-center gap-0.5 rounded bg-vip/15 px-1 font-mono text-[9px] font-semibold text-vip"><Lock className="h-2.5 w-2.5" />VIP</span>
+                  <span className="inline-flex items-center gap-0.5 rounded bg-vip/15 px-1 tabular-nums text-[13px] font-semibold text-vip"><Lock className="h-2.5 w-2.5" />VIP</span>
                 ) : typeof count === 'number' && (
-                  <span className="num text-[10px] text-muted-foreground">({count})</span>
+                  <span className="num text-[13px] text-muted-foreground">({count})</span>
                 )}
               </span>
               <span className="label normal-case tracking-normal text-muted-foreground/70">{sub}</span>
