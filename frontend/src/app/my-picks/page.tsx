@@ -32,7 +32,7 @@ function PickRow({ p }: { p: MyPick }) {
       <div className="min-w-0"><div className="truncate text-sm font-medium">{p.home_team} <span className="text-muted-foreground">{t('vs')}</span> {p.away_team}</div><div className="label mt-0.5 truncate">{p.league_name}</div></div>
       <div className="text-sm">{t('You')}: <span className="font-medium">{name(p.pick)}</span></div>
       <div className="text-sm text-muted-foreground">{t('Model')}: {name(p.model_pick)}{p.home_goals !== null && p.away_goals !== null ? <span className="num ml-2 text-foreground">{p.home_goals}–{p.away_goals}</span> : null}</div>
-      <div className={cn('flex items-center gap-1.5 text-xs font-semibold uppercase tracking-label', s.className)}><Icon className="h-3.5 w-3.5" aria-hidden="true" />{t(s.label)}</div>
+      <div className={cn('flex items-center gap-1.5 text-xs font-semibold  ', s.className)}><Icon className="h-3.5 w-3.5" aria-hidden="true" />{t(s.label)}</div>
     </Link>
   );
 }
@@ -65,7 +65,7 @@ export default function MyPicksPage() {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground/80">{t('Make your picks, no money involved. 10 points when you are right, 5 more when you beat the model. After two weeks you will know whether you read matches well.')}</p>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{t('Make your own call on any match before kick-off. Your picks are graded with the same results as the model, so you can see who reads the game better.')}</p>
         <Link href="/my-coupons" className="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/[0.06] px-4 py-2.5 text-sm font-semibold text-primary hover:border-primary">
-          {t('Your coupons earn points too: see My coupons')} →
+          {t('Your combos earn points too: see My combos')} →
         </Link>
 
         <div className="mt-8">

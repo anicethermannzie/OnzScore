@@ -6,13 +6,13 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'OnzScore',
     short_name: 'OnzScore',
-    description: 'AI-powered football predictions / Pronostics football par IA',
+    description: 'The probability of every football match, explained / La probabilité de chaque match de football, expliquée',
     start_url: '/?source=pwa',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#0A0C0F',
-    theme_color: '#0A0C0F',
+    background_color: '#E4ECE7',
+    theme_color: '#0A4F3A',
     categories: ['sports'],
     icons: [
       { src: '/icons/icon-192.png?v=3', sizes: '192x192', type: 'image/png', purpose: 'any' },

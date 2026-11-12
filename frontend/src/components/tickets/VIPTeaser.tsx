@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect } from 'react';
 import Link from 'next/link';
@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useSubscriptionStore } from '@/stores/subscriptionStore';
 import { useT } from '@/i18n/LocaleProvider';
 import { tk } from '@/i18n/translate';
+import { VipText } from '@/components/common/VipText';
 
 /**
  * VIP upsell.
@@ -35,7 +36,7 @@ import { tk } from '@/i18n/translate';
 
 const FEATURES = [
   { icon: Layers,    text: tk('All 18 markets per match (free plan: 2)') },
-  { icon: Ticket,    text: tk('Every confidence level, up to 10 picks per coupon (free plan: Steady coupon only, 3 picks)') },
+  { icon: Ticket,    text: tk('Every confidence level, up to 10 picks per combo (free plan: Steady combo only, 3 picks)') },
   { icon: BarChart3, text: tk('Full algorithm factor breakdown') },
   { icon: Bell,      text: tk('Priority notifications') },
 ];
@@ -58,7 +59,7 @@ export function VIPTeaser() {
           <span className="flex items-center justify-center h-6 w-6 rounded-sm border border-vip/40 text-vip">
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
-          <span className="font-mono text-sm font-bold uppercase tracking-wide text-foreground">{t('VIP Intelligence')}</span>
+          <span className="tabular-nums text-sm font-bold  text-foreground"><VipText>{t('VIP Intelligence')}</VipText></span>
         </span>
         {isVip && <span className="tick bg-vip/10 text-vip">{t('Active')}</span>}
       </div>
@@ -82,11 +83,11 @@ export function VIPTeaser() {
           {isVip ? (
             <div className="flex items-center gap-2 text-sm text-primary font-medium">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {t('You have VIP — enjoy every market and level.')}
+              <VipText>{t('You have VIP — enjoy every market and level.')}</VipText>
             </div>
           ) : isAuthenticated ? (
             <>
-              <p className="text-sm text-muted-foreground">{t('$9.99/month, cancel anytime. Saved sets remain on this device.')}</p>
+              <p className="text-sm text-muted-foreground">{t('$5.99/month, cancel anytime. Saved sets remain on this device.')}</p>
               <Button size="sm" className="self-start bg-vip text-vip-foreground hover:bg-vip hover:brightness-110" onClick={() => void startCheckout()} disabled={isRedirecting}>
                 {isRedirecting
                   ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" aria-hidden="true" />
@@ -97,7 +98,7 @@ export function VIPTeaser() {
           ) : (
             <>
               <p className="text-sm text-muted-foreground">
-                {t('Create a free account to get started — VIP unlocks everything above.')}
+                <VipText>{t('Create a free account to get started — VIP unlocks everything above.')}</VipText>
               </p>
               <Button asChild size="sm" className="self-start">
                 <Link href="/register">{t('Create free account')}</Link>

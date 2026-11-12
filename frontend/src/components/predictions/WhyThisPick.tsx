@@ -5,6 +5,7 @@ import { Lightbulb, Lock } from 'lucide-react';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { FORM_MAX_POINTS, headToHead, type WhyReason } from '@/lib/whyThisPick';
 import type { H2HMatch, Prediction } from '@/types';
+import { VipText } from '@/components/common/VipText';
 
 /**
  * "Why this pick?" in a few plain sentences a beginner can check: recent
@@ -36,18 +37,18 @@ export function WhyThisPick({ prediction, h2h, home, away }: { prediction: Predi
   if (reasons.length === 0 && f) return null;
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-[#0b1714] p-5 lg:p-7">
-      <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]"><Lightbulb className="h-3.5 w-3.5" aria-hidden="true" /> {t('Why this pick?')}</p>
-      <ul className="mt-3 space-y-2 text-sm leading-6 text-white/80">
-        {reasons.map((r) => <li key={r.key} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#00d084]" aria-hidden="true" />{r.text}</li>)}
+    <section className="rounded-2xl border border-chalk bg-surface p-5 lg:p-7">
+      <p className="flex items-center gap-2 text-[13px] font-semibold text-pitch"><Lightbulb className="h-3.5 w-3.5" aria-hidden="true" /> {t('Why this pick?')}</p>
+      <ul className="mt-3 space-y-2 text-sm leading-6 text-ink">
+        {reasons.map((r) => <li key={r.key} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-pitch" aria-hidden="true" />{r.text}</li>)}
       </ul>
       {!f && (
-        <p className="mt-3 flex items-center gap-2 text-xs text-white/50">
-          <Lock className="h-3.5 w-3.5 text-vip" aria-hidden="true" /> {t('Form, home/away record and goals expected are in VIP.')}{' '}
-          <Link href="/#pricing" className="font-semibold text-vip hover:underline">{t('See VIP')}</Link>
+        <p className="mt-3 flex items-center gap-2 text-xs text-ink-muted">
+          <Lock className="h-3.5 w-3.5 text-vip" aria-hidden="true" /> <VipText>{t('Form, home/away record and goals expected are in VIP.')}</VipText>{' '}
+          <Link href="/vip" className="font-semibold text-vip hover:underline"><VipText>{t('See VIP')}</VipText></Link>
         </p>
       )}
-      <p className="mt-3 text-xs text-white/40">{t('Check it yourself: these are the same numbers the model uses.')}</p>
+      <p className="mt-3 text-xs text-ink-muted">{t('Check it yourself: these are the same numbers the model uses.')}</p>
     </section>
   );
 }

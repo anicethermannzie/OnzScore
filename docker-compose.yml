@@ -285,7 +285,7 @@ services:
       # They must also be addresses the USER's browser can resolve: "http://nginx"
       # is a Docker-internal name and was never reachable from outside the network.
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - ./frontend/src:/app/src
     depends_on:

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import { Check, X, Clock, Inbox } from 'lucide-react';
@@ -31,7 +31,7 @@ function StatusBadge({ status }: { status: PredictionRecord['status'] }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-sm shrink-0 whitespace-nowrap',
+        'inline-flex items-center gap-1 text-[13px] font-semibold px-1.5 py-0.5 rounded-sm shrink-0 whitespace-nowrap',
         status === 'correct'   ? 'bg-primary/15 text-primary' :
         status === 'incorrect' ? 'bg-down/15 text-down'         :
                                  'bg-hold/15 text-hold'
@@ -93,7 +93,7 @@ function PredictionHistoryItem({ record }: { record: PredictionRecord }) {
           {record.actualScore && (
             <span className="text-xs">
               <span className="text-muted-foreground">Score: </span>
-              <span className="font-mono font-semibold">{record.actualScore}</span>
+              <span className="tabular-nums font-semibold">{record.actualScore}</span>
             </span>
           )}
         </div>
@@ -163,7 +163,7 @@ export function PredictionHistory({ predictions, className }: PredictionHistoryP
               className="text-xs capitalize data-[state=active]:bg-muted data-[state=active]:text-foreground"
             >
               {f}
-              <span className="ml-1 text-[10px] text-muted-foreground/70">
+              <span className="ml-1 text-[13px] text-muted-foreground/70">
                 ({counts[f]})
               </span>
             </TabsTrigger>

@@ -20,8 +20,22 @@ export interface FavoriteLeague {
   logo?: string;
 }
 
+/** A match the user starred. Enough is kept to list it without a fetch, even on another day. */
+export interface FavoriteMatch {
+  id: number;
+  /** Kick-off, ISO. */
+  date: string;
+  home: { name: string; logo?: string };
+  away: { name: string; logo?: string };
+  league: { id: number; name: string };
+}
+
 interface FavoritesState {
   leagues: FavoriteLeague[];
+  matches: FavoriteMatch[];
+  /** Adds the match, or removes it when it is already a favourite. */
+  toggleMatch: (match: FavoriteMatch) => void;
+  removeMatch: (id: number) => void;
   /** Adds the league, or removes it when it is already a favourite. */
   toggleLeague: (league: FavoriteLeague) => void;
   removeLeague: (id: number) => void;
@@ -36,6 +50,14 @@ export const useFavoritesStore = create<FavoritesState>()(
   persist(
     (set) => ({
       leagues: [],
+      matches: [],
+      toggleMatch: (match) =>
+        set((state) =>
+          state.matches.some((item) => item.id === match.id)
+            ? { matches: state.matches.filter((item) => item.id !== match.id) }
+            : { matches: [...state.matches, match] },
+        ),
+      removeMatch: (id) => set((state) => ({ matches: state.matches.filter((item) => item.id !== id) })),
       toggleLeague: (league) =>
         set((state) =>
           state.leagues.some((item) => item.id === league.id)
@@ -43,12 +65,12 @@ export const useFavoritesStore = create<FavoritesState>()(
             : { leagues: [...state.leagues, league] },
         ),
       removeLeague: (id) => set((state) => ({ leagues: state.leagues.filter((item) => item.id !== id) })),
-      reset: () => set({ leagues: [] }),
+      reset: () => set({ leagues: [], matches: [] }),
     }),
     {
       name: FAVORITES_STORAGE_KEY,
       version: 1,
-      partialize: (state) => ({ leagues: state.leagues }),
+      partialize: (state) => ({ leagues: state.leagues, matches: state.matches }),
     },
   ),
 );

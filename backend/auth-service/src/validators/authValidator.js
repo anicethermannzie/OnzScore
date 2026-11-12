@@ -61,6 +61,17 @@ const deleteAccountSchema = Joi.object({
   }),
 });
 
+const changePasswordSchema = Joi.object({
+  currentPassword: Joi.string().required().messages({
+    'any.required': 'Enter your current password',
+  }),
+  // Same policy as register and reset, and it must actually be a change.
+  newPassword: passwordRule.invalid(Joi.ref('currentPassword')).messages({
+    'any.invalid': 'The new password must be different from the current one',
+    'any.required': 'Enter a new password',
+  }),
+});
+
 const forgotPasswordSchema = Joi.object({
   email: Joi.string().email().lowercase().required().messages({
     'string.email': 'Please provide a valid email address',
@@ -95,6 +106,7 @@ module.exports = {
   validateLogin: validate(loginSchema),
   validateRefreshToken: validate(refreshTokenSchema),
   validateDeleteAccount: validate(deleteAccountSchema),
+  validateChangePassword: validate(changePasswordSchema),
   validateForgotPassword: validate(forgotPasswordSchema),
   validateResetPassword: validate(resetPasswordSchema),
 };

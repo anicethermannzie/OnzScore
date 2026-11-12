@@ -8,7 +8,8 @@ FROM nginx:1.30.6-alpine
 LABEL maintainer="Matchwise Team"
 
 # curl is needed for the health check (not present in nginx:1.30.6-alpine by default)
-RUN apk upgrade --no-cache && apk add --no-cache curl
+ARG APK_REFRESH=0
+RUN apk upgrade --no-cache && apk add --no-cache curl && : "apk-refresh=${APK_REFRESH}"
 
 # Remove the default welcome-page config shipped with the base image
 RUN rm -f /etc/nginx/conf.d/default.conf

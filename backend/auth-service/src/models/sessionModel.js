@@ -51,6 +51,13 @@ async function revoke(token) {
 async function revokeAllForUser(userId) {
   await pool.query('UPDATE auth_sessions SET revoked=TRUE WHERE user_id=$1', [userId]);
 }
+/**
+ * Revoke every session for a user except one — used after a password change,
+ * where the session that made the change must stay signed in.
+ */
+async function revokeOthers(userId, keepSessionId) {
+  await pool.query('UPDATE auth_sessions SET revoked=TRUE WHERE user_id=$1 AND id<>$2', [userId, keepSessionId]);
+}
 async function active(id) {
   const { rows } = await pool.query('SELECT id FROM auth_sessions WHERE id=$1 AND revoked=FALSE AND expires_at>NOW()', [id]);
   return rows.length > 0;
@@ -59,10 +66,14 @@ async function active(id) {
 // session to its user and require the user to still exist, even without cascades.
 async function activeForClaims(claims) {
   if (!claims.length) return [];
-  // VIP = the Stripe rules below OR an active Mobile Money pass (migration 010).
+  // VIP = an active pass (Mobile Money, referral: migrations 010-011) OR the
+  // 3-day VIP trial every new account gets (users.trial_ends_at, see
+  // userModel.create) OR the Stripe rules below.
   const { rows } = await sessionPool.query(`SELECT s.id, s.user_id,
     CASE WHEN EXISTS (SELECT 1 FROM vip_passes p WHERE p.user_id=u.id AND p.revoked_at IS NULL
         AND p.starts_at<=NOW() AND p.ends_at>NOW())
+    THEN 'vip'
+    WHEN u.trial_ends_at IS NOT NULL AND isfinite(u.trial_ends_at) AND u.trial_ends_at>NOW()
     THEN 'vip'
     WHEN u.plan='vip' AND NOT subscription.entitlement_revoked AND (
       (subscription.status IN ('active','trialing') AND isfinite(subscription.current_period_end)
@@ -87,4 +98,4 @@ async function activeForClaims(claims) {
   [claims.map(c => c.sid), claims.map(c => c.id)]);
   return rows;
 }
-module.exports = { create, resolve, revoke, revokeAllForUser, active, activeForClaims };
+module.exports = { create, resolve, revoke, revokeAllForUser, revokeOthers, active, activeForClaims };

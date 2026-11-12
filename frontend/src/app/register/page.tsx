@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
@@ -71,11 +71,11 @@ export default function RegisterPage() {
   return (
     <AuthForm
       title={t('Create Account')}
-      subtitle={t('Create your free OnzScore intelligence account.')}
+      subtitle={t('Create your free account: 3 days of VIP included, no card.')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {referralCode && (
-          <p className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-primary">
+          <p className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-[14px] text-pitch">
             {t('Invited by a friend (code {code}).', { code: referralCode })}
           </p>
         )}
@@ -147,7 +147,7 @@ export default function RegisterPage() {
             className="mt-0.5 w-3.5 h-3.5 accent-emerald-500 shrink-0"
             required
           />
-          <span className="text-xs text-muted-foreground leading-relaxed">
+          <span className="text-[14px] leading-relaxed text-ink-muted">
             {t('I confirm I am 18 or older.')}{' '}
             <Link href="/responsible-gaming" className="text-primary hover:underline">{t('Play responsibly')}</Link>
           </span>
@@ -162,7 +162,7 @@ export default function RegisterPage() {
             className="mt-0.5 w-3.5 h-3.5 accent-emerald-500 shrink-0"
             required
           />
-          <span className="text-xs text-muted-foreground leading-relaxed">
+          <span className="text-[14px] leading-relaxed text-ink-muted">
             {t('I agree to the')}{' '}
             <Link href="/terms" target="_blank" className="text-primary hover:underline">{t('Terms of Service')}</Link>{' '}
             {t('and the')}{' '}
@@ -176,7 +176,7 @@ export default function RegisterPage() {
         {/* Submit */}
         <Button
           type="submit"
-          className="w-full bg-primary hover:bg-primary text-foreground font-semibold h-10"
+          className="h-12 w-full rounded-btn bg-pitch text-[16px] font-bold text-white hover:bg-pitch-2"
           disabled={isLoading || !agreedTerms || !isAdult}
         >
           {isLoading ? (
@@ -193,7 +193,7 @@ export default function RegisterPage() {
       <OrDivider />
 
       {/* Sign in link */}
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-[15px] text-ink-muted">
         {t('Already have an account?')}{' '}
         <Link href="/login" className="text-primary hover:text-primary font-semibold hover:underline transition-colors">
           {t('Sign In')}

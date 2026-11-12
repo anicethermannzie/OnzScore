@@ -1,7 +1,9 @@
 'use strict';
 
 const { pool } = require('../config/database');
-const { getStripeClient, getPriceId, getWebhookSecret, APP_TAG, isTaxEnabled } = require('../config/stripe');
+const { getStripeClient, getPriceId, getWebhookSecret, getPassPriceId, getPassDays, APP_TAG, isTaxEnabled } = require('../config/stripe');
+const vipPassModel = require('../models/vipPassModel');
+const { grantRewardForFirstPayment } = require('../models/referralModel');
 const subscriptionModel = require('../models/subscriptionModel');
 const userModel = require('../models/userModel');
 const logger = require('../utils/logger');
@@ -38,6 +40,19 @@ function extractCurrentPeriodEnd(subscription) {
   if (!Array.isArray(items) || items.length === 0) return null;
   const ends = items.map((item) => toDate(item?.current_period_end));
   return ends.every(Boolean) ? new Date(Math.min(...ends.map((date) => date.getTime()))) : null;
+}
+
+/**
+ * Whether the subscription is scheduled to end (cancelled but still active until
+ * the period closes). Classic billing mode flags this with cancel_at_period_end;
+ * under Stripe's "flexible" billing mode (the default on current API versions,
+ * and what the Customer Portal uses) cancelling at period end sets `cancel_at`
+ * to the period end and leaves cancel_at_period_end false. Either means the
+ * subscription will not renew.
+ */
+function isCancellationScheduled(subscription) {
+  if (subscription.cancel_at_period_end) return true;
+  return Number.isSafeInteger(subscription.cancel_at) && subscription.cancel_at > 0;
 }
 
 /**
@@ -153,6 +168,121 @@ async function createCheckoutSession(req, res) {
     logger.error('Failed to create checkout session', { error: err.message, userId: req.user.id });
     return res.status(502).json({ error: 'Could not start checkout. Please try again.' });
   }
+}
+
+// ── Card VIP pass: a one-off payment for a few days of VIP ─────────────────
+//
+// Mobile Money is not live yet, so a card is the only way to pay; a pass lets
+// someone try VIP for a weekend without a subscription. The price lives in
+// Stripe (STRIPE_PASS_PRICE_ID, a one-time Price) and is never taken from the
+// client. The pass itself is granted by the signed webhook below, never by the
+// redirect back from Checkout.
+
+const PASS_KIND = 'vip_pass';
+const PASS_OFFER_TTL_MS = 10 * 60 * 1000;
+const passOfferCache = { at: 0, value: null };
+
+/** GET /billing/pass/offer (public): price and length of the card pass, or { enabled: false }. */
+async function getPassOffer(req, res) {
+  const priceId = getPassPriceId();
+  if (!priceId) return res.status(200).json({ enabled: false });
+  try {
+    if (!passOfferCache.value || Date.now() - passOfferCache.at > PASS_OFFER_TTL_MS) {
+      const price = await getStripeClient().prices.retrieve(priceId);
+      if (!price.active || price.type !== 'one_time' || !Number.isInteger(price.unit_amount) || !price.currency) {
+        logger.error('Card VIP pass price is not an active one-time price', { priceId });
+        return res.status(200).json({ enabled: false });
+      }
+      passOfferCache.value = {
+        enabled: true, amount: price.unit_amount / 100, currency: price.currency.toUpperCase(), days: getPassDays(),
+      };
+      passOfferCache.at = Date.now();
+    }
+    return res.status(200).json(passOfferCache.value);
+  } catch (err) {
+    logger.error('Card VIP pass offer unavailable', { error: err.message });
+    return res.status(200).json({ enabled: false });
+  }
+}
+
+/** POST /billing/pass/checkout: Stripe Checkout for one card VIP pass. */
+async function createPassCheckoutSession(req, res) {
+  let stripe;
+  try {
+    stripe = getStripeClient();
+  } catch (err) {
+    logger.error('Pass checkout requested but billing is not configured', { error: err.message });
+    return res.status(503).json({ error: 'Billing is temporarily unavailable' });
+  }
+  const priceId = getPassPriceId();
+  if (!priceId) return res.status(503).json({ error: 'The VIP pass is not available right now' });
+
+  try {
+    const user = await userModel.findById(req.user.id);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    // A live subscription already includes everything a pass gives.
+    const subscription = await subscriptionModel.findLatestByUserId(user.id);
+    if (subscription && LIVE_SUBSCRIPTION_STATUSES.includes(subscription.status)) {
+      return res.status(409).json({ error: 'Your VIP subscription is already active.' });
+    }
+
+    let customerId = await subscriptionModel.getStripeCustomerId(user.id);
+    if (!customerId) {
+      const customer = await stripe.customers.create({ email: user.email, metadata: { userId: String(user.id), app: APP_TAG } });
+      customerId = await subscriptionModel.setStripeCustomerIdIfUnset(user.id, customer.id);
+      if (!customerId) return res.status(404).json({ error: 'User not found' });
+      if (customerId !== customer.id) {
+        try {
+          await stripe.customers.del(customer.id);
+        } catch (err) {
+          logger.warn('Could not delete orphan Stripe customer', { error: err.message, stripeCustomerId: customer.id });
+        }
+      }
+    }
+
+    const session = await stripe.checkout.sessions.create({
+      mode: 'payment',
+      customer: customerId,
+      line_items: [{ price: priceId, quantity: 1 }],
+      success_url: `${frontendOrigin()}/billing/success?pass=1&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${frontendOrigin()}/billing/cancel`,
+      client_reference_id: String(user.id),
+      metadata: { userId: String(user.id), kind: PASS_KIND, app: APP_TAG },
+      payment_intent_data: { metadata: { userId: String(user.id), kind: PASS_KIND, app: APP_TAG } },
+      ...(isTaxEnabled() && {
+        automatic_tax: { enabled: true },
+        customer_update: { address: 'auto', name: 'auto' },
+        billing_address_collection: 'required',
+        tax_id_collection: { enabled: true },
+      }),
+    });
+    return res.status(200).json({ url: session.url });
+  } catch (err) {
+    logger.error('Failed to create pass checkout session', { error: err.message, userId: req.user.id });
+    return res.status(502).json({ error: 'Could not start checkout. Please try again.' });
+  }
+}
+
+/** Signed checkout.session.completed for a card pass: grant it once per session. */
+async function onPassPaid(client, session) {
+  if (session.payment_status !== 'paid') {
+    logger.warn('Card VIP pass session completed without payment', { sessionId: session.id, status: session.payment_status });
+    return;
+  }
+  const userId = await resolveUserId(client, {
+    metadataUserId: session.metadata?.userId,
+    metadataApp: session.metadata?.app,
+    stripeCustomerId: session.customer,
+  });
+  if (userId === null) {
+    logger.error('Card VIP pass paid by an unrecognised customer', { sessionId: session.id });
+    return;
+  }
+  if (await vipPassModel.hasPassForStripeSession(client, session.id)) return;
+  const pass = await vipPassModel.grantPass(client, userId, getPassDays(), { stripeSessionId: session.id });
+  await grantRewardForFirstPayment(client, userId, 'stripe', session.id);
+  logger.info('Card VIP pass granted', { userId, sessionId: session.id, endsAt: pass?.ends_at });
 }
 
 // ── POST /billing/create-portal-session ──────────────────────────────────────
@@ -298,6 +428,7 @@ async function handleEvent(client, event) {
 
 async function onCheckoutSessionCompleted(client, event) {
   const session = event.data.object;
+  if (session.mode === 'payment' && session.metadata?.kind === PASS_KIND) return onPassPaid(client, session);
   if (session.mode !== 'subscription' || !session.subscription) return;
 
   const userId = await resolveUserId(client, {
@@ -324,7 +455,7 @@ async function onCheckoutSessionCompleted(client, event) {
     stripeSubscriptionId: subscription.id,
     status: subscription.status,
     currentPeriodEnd: extractCurrentPeriodEnd(subscription),
-    cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+    cancelAtPeriodEnd: isCancellationScheduled(subscription),
   });
 }
 
@@ -350,7 +481,7 @@ async function onSubscriptionUpdated(client, event) {
     stripeSubscriptionId: subscription.id,
     status: subscription.status,
     currentPeriodEnd: extractCurrentPeriodEnd(subscription),
-    cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+    cancelAtPeriodEnd: isCancellationScheduled(subscription),
   });
 
 }
@@ -377,7 +508,7 @@ async function onSubscriptionDeleted(client, event) {
     stripeSubscriptionId: subscription.id,
     status: 'canceled',
     currentPeriodEnd: extractCurrentPeriodEnd(subscription),
-    cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+    cancelAtPeriodEnd: isCancellationScheduled(subscription),
   });
 }
 
@@ -410,7 +541,8 @@ async function onInvoicePaymentFailed(client, event) {
 async function resolveUserId(client, { metadataUserId, metadataApp, stripeCustomerId }) {
   // Another activity on the shared account may use its own userId numbering:
   // metadata explicitly tagged for a different app must never map to our users.
-  if (metadataUserId && (!metadataApp || metadataApp === APP_TAG)) {
+  if (metadataApp && metadataApp !== APP_TAG) return null;
+  if (metadataUserId) {
     const parsed = Number.parseInt(metadataUserId, 10);
     if (Number.isInteger(parsed)) return parsed;
   }
@@ -421,7 +553,8 @@ async function resolveUserId(client, { metadataUserId, metadataApp, stripeCustom
   return null;
 }
 
-module.exports = { createCheckoutSession, createPortalSession, getStatus, webhook };// Signed paid-invoice evidence plus current subscription state ends retry grace.
+module.exports = { createCheckoutSession, createPortalSession, getStatus, webhook, getPassOffer, createPassCheckoutSession };
+// Signed paid-invoice evidence plus current subscription state ends retry grace.
 /**
  * Current Stripe invoices report payment as status === 'paid' (no boolean);
  * older API versions send paid === true. Either is accepted, but a payload
@@ -448,8 +581,8 @@ async function onInvoicePaid(client, event) {
     userId, stripeSubscriptionId, created: event.created, kind: 'paid',
     stripeCustomerId: invoice.customer, invoiceId: invoice.id, billingReason: invoice.billing_reason,
     status: subscription.status, currentPeriodEnd: extractCurrentPeriodEnd(subscription),
-    cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+    cancelAtPeriodEnd: isCancellationScheduled(subscription),
   });
 }
 
-module.exports = { createCheckoutSession, createPortalSession, getStatus, webhook };
+module.exports = { createCheckoutSession, createPortalSession, getStatus, webhook, getPassOffer, createPassCheckoutSession };

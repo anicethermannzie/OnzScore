@@ -1,0 +1,4 @@
+.name { white-space: nowrap; font-weight: 700; }
+.onz { color: var(--brand-onz, var(--ink, #10231c)); }
+.score { color: #03973d; }
+:global(body):has(:global([data-workspace])) .name { --brand-onz: #fff; }

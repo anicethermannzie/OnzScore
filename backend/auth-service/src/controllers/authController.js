@@ -8,8 +8,12 @@ const cookie = require('../utils/sessionCookie');
 const { claimsFor, planFor } = require('../utils/entitlements');
 const { getStripeClient } = require('../config/stripe');
 const logger = require('../utils/logger');
+const attempts = require('../models/authAttemptModel');
+const { DUMMY_HASH, hashPassword, needsRehash } = require('../utils/passwordHash');
 
-const SALT_ROUNDS = 10;
+// One message for every way a sign-in can fail (unknown address, wrong password,
+// locked address), so the response never tells an attacker which one it was.
+const INVALID_CREDENTIALS = 'Invalid email or password';
 
 /** Shape the user object returned to the client. Never leak password_hash. */
 function publicUser(user) {
@@ -40,7 +44,7 @@ async function register(req, res) {
       return res.status(409).json({ error: 'An account with this email already exists' });
     }
 
-    const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+    const passwordHash = await hashPassword(password);
     const user = await userModel.create({ username, email, passwordHash });
     // Best effort: a broken referral must never cost us the signup.
     if (req.body.referralCode) {
@@ -71,15 +75,33 @@ async function login(req, res) {
   try {
     const { email, password } = req.body;
 
+    // Failures are counted per address, known or not: a lock that only existed
+    // for real accounts would itself reveal which addresses are registered.
+    const key = `login:${email}`;
+    const locked = await attempts.isLocked(key);
     const user = await userModel.findByEmail(email);
-    if (!user) {
-      // Use a generic message to prevent email enumeration
-      return res.status(401).json({ error: 'Invalid email or password' });
+
+    // Exactly one bcrypt comparison on every path, against a fixed dummy hash
+    // when there is no usable account, so unknown, locked and wrong-password
+    // sign-ins take the same time.
+    const usable = !locked && user;
+    const passwordMatch = await bcrypt.compare(password, usable ? user.password_hash : DUMMY_HASH);
+    if (!usable || !passwordMatch) {
+      // While locked nothing is recorded: otherwise every attempt would extend
+      // and escalate the lock, handing an attacker a way to keep an owner out.
+      if (!locked) await attempts.registerFailure(key);
+      return res.status(401).json({ error: INVALID_CREDENTIALS });
     }
 
-    const passwordMatch = await bcrypt.compare(password, user.password_hash);
-    if (!passwordMatch) {
-      return res.status(401).json({ error: 'Invalid email or password' });
+    await attempts.clear(key);
+    // Progressive upgrade: this is the only moment the plaintext is available.
+    // A failure here must never block a sign-in that already succeeded.
+    if (needsRehash(user.password_hash)) {
+      try {
+        await userModel.updatePassword(user.id, await hashPassword(password));
+      } catch (err) {
+        logger.warn('Password rehash failed', { error: err.message, userId: user.id });
+      }
     }
 
     const session = await sessions.create(user.id);
@@ -210,4 +232,46 @@ async function deleteAccount(req, res) {
   }
 }
 
-module.exports = { register, login, refreshToken, getProfile, session, logout, deleteAccount };
+/**
+ * POST /api/auth/change-password
+ * Body: { currentPassword, newPassword }
+ * Requires: Authorization: Bearer <accessToken>
+ *
+ * Every other session is revoked (a session someone else may hold must not
+ * survive the change); the one making the request stays signed in. Wrong
+ * current passwords are counted like failed sign-ins, under their own key, so a
+ * stolen access token cannot be used to guess the password, and so abusing this
+ * route cannot lock the owner out of signing in.
+ */
+async function changePassword(req, res) {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    const key = `change:${req.user.id}`;
+
+    if (await attempts.isLocked(key)) {
+      return res.status(429).json({ error: 'Too many incorrect attempts. Please try again later.' });
+    }
+
+    const user = await userModel.findByEmail(req.user.email);
+    if (!user) {
+      return res.status(404).json({ error: 'Account not found' });
+    }
+
+    const passwordMatch = await bcrypt.compare(currentPassword, user.password_hash);
+    if (!passwordMatch) {
+      await attempts.registerFailure(key);
+      return res.status(401).json({ error: 'Incorrect password' });
+    }
+
+    await userModel.updatePassword(user.id, await hashPassword(newPassword));
+    await sessions.revokeOthers(user.id, req.user.sid);
+    await attempts.clear(key);
+
+    return res.status(200).json({ message: 'Your password has been changed.' });
+  } catch (err) {
+    logger.error('Password change failed', { error: err.message, userId: req.user?.id });
+    return res.status(500).json({ error: 'Could not change your password. Please try again.' });
+  }
+}
+
+module.exports = { register, login, refreshToken, getProfile, session, logout, deleteAccount, changePassword };

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useRef } from 'react';
 import { format, addDays, parseISO, type Locale as DateFnsLocale } from 'date-fns';
@@ -79,11 +79,11 @@ export function DatePicker({ selectedDate, onChange }: DatePickerProps) {
                 'border-border text-muted-foreground hover:text-foreground hover:border-border/70 bg-card/50'
             )}
           >
-            <span className="text-[10px] font-semibold uppercase tracking-wide leading-none">
+            <span className="text-[13px] font-semibold  leading-none">
               {dayName}
             </span>
             <span className="text-xl font-bold leading-none mt-0.5">{dayNum}</span>
-            <span className={cn('text-[10px] leading-none mt-0.5', isSelected ? 'opacity-80' : 'opacity-60')}>
+            <span className={cn('text-[13px] leading-none mt-0.5', isSelected ? 'opacity-80' : 'opacity-60')}>
               {month}
             </span>
           </button>

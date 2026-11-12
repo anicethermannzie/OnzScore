@@ -92,16 +92,18 @@ def limit_markets(result: FullPredictionResult, plan: str, free_pick: bool = Fal
     limited.markets = MarketsResult(**kept)
     if not free_pick:
         limited.factors = None  # analysis breakdown is a VIP row on the pricing page
+        limited.goals = None    # same figures as the VIP over_under / btts markets
     return limited
 
 
 def limit_prediction(result: PredictionResult, plan: str, free_pick: bool = False) -> PredictionResult:
-    """Strip the factor breakdown from a 1x2 prediction for free callers."""
+    """Strip the factor breakdown and the goal figures from a 1x2 prediction for free callers."""
     if plan == "vip" or free_pick:
         return result
 
     limited = result.model_copy(deep=True)
     limited.factors = None
+    limited.goals = None  # total goals and BTTS are VIP markets (see FREE_MARKET_FIELDS)
     return limited
 
 
@@ -203,3 +205,27 @@ def limit_deep_analysis(analysis: dict, plan: str) -> tuple[dict, bool]:
         "disclaimer": analysis.get("disclaimer"),
     }
     return shaped, True
+
+
+SETTLED_DAY = frozenset({"won", "lost", "void"})
+
+
+def limit_weekend(view: dict, plan: str) -> tuple[dict, bool]:
+    """
+    The weekend ticket is VIP. A free viewer sees that it exists and how it is
+    going (status of each day, matches won so far) but not which matches and
+    selections a day holds while that day is still to play: those never leave
+    the server. Once a day is settled its legs are shown to everyone, with
+    their results — the proof of what VIP had, wins and losses alike.
+    """
+    if plan == "vip":
+        return view, False
+    days = []
+    for day in view["days"]:
+        ticket = day.get("ticket")
+        if ticket and day.get("status") not in SETTLED_DAY:
+            legs = ticket.get("legs", [])
+            ticket = {"id": ticket.get("id"), "legs": [], "leg_count": len(legs),
+                      "legs_won": sum(1 for leg in legs if leg.get("result") == "won")}
+        days.append({**day, "ticket": ticket})
+    return {**view, "days": days}, True

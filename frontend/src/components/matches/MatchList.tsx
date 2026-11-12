@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
@@ -120,7 +120,7 @@ function LeagueGroupHeader({ league, count, hasLive, open, collapsible, onToggle
         {/* Name + country */}
         <div className="flex-1 min-w-0 flex items-baseline gap-1.5">
           <span className="text-sm font-semibold truncate">{league.name}</span>
-          <span className="text-[11px] text-muted-foreground truncate hidden sm:inline">
+          <span className="text-[13px] text-muted-foreground truncate hidden sm:inline">
             {league.country}
           </span>
         </div>
@@ -134,7 +134,7 @@ function LeagueGroupHeader({ league, count, hasLive, open, collapsible, onToggle
         )}
 
         {/* Count */}
-        <span className="text-[11px] text-muted-foreground shrink-0">{count}</span>
+        <span className="text-[13px] text-muted-foreground shrink-0">{count}</span>
 
         {/* Chevron */}
         {collapsible && (

@@ -32,7 +32,7 @@ NOTE: Specific and literal paths (/today, /tickets/today, /tickets/{tier},
 """
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
@@ -44,6 +44,7 @@ from src.models.deep_analysis import (
     TopVsBottomResponse,
 )
 from src.models.prediction import (
+    EntitlementMixin,
     ErrorResponse,
     FullPredictionResponse,
     MarketsResult,
@@ -63,6 +64,7 @@ from src.services.entitlements import (
     limit_smart_picks,
     limit_top_vs_bottom,
     limit_odds_anomaly,
+    limit_weekend,
 )
 from src.services.match_data_service import MatchServiceError
 from src.services.prediction_service import (
@@ -82,7 +84,7 @@ from src.models.user_coupons import CouponCreate, UserCoupon, UserCouponsRespons
 from src.services import user_coupons
 from src.services import match_chat
 from src.services import ticket_record
-from typing import Literal
+from typing import Literal, Optional
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
@@ -134,8 +136,38 @@ class TicketResultsResponse(BaseModel):
 async def get_ticket_results(days: int = Query(7, ge=1, le=30)):
     results = await ticket_record.recent_ticket_results(days)
     if results is None:
-        raise HTTPException(status_code=503, detail="Coupon results are unavailable right now.")
+        raise HTTPException(status_code=503, detail="Combo results are unavailable right now.")
     return TicketResultsResponse(days=days, results=results)
+
+
+# ── GET /predictions/tickets/weekend ────────────────────────────────────
+# Declared before /tickets/{tier} so "weekend" is never read as a tier.
+
+class WeekendTicketResponse(EntitlementMixin):
+    """Friday-to-Sunday ticket: 3 legs a day, each day frozen and graded on its own. Legs are VIP."""
+    weekend_start: str
+    weekend_end: str
+    status: str
+    legs_total: int
+    legs_won: int
+    combined_probability: Optional[float] = None
+    days: list[dict]
+
+
+@router.get("/tickets/weekend", response_model=WeekendTicketResponse, summary="This weekend's ticket (3 matches a day)")
+async def get_weekend_ticket(viewer: Viewer = Depends(get_viewer)):
+    today = datetime.now(timezone.utc).date()
+    if today.weekday() in ticket_record.WEEKEND_WEEKDAYS:
+        # Builds and stores today's part if nobody has asked for today's coupons yet.
+        try:
+            await generate_today_tickets()
+        except Exception:
+            logger.warning("Weekend ticket: today's coupons could not be built", exc_info=True)
+    view = await ticket_record.weekend_view(today)
+    if view is None:
+        raise HTTPException(status_code=503, detail="The weekend ticket is unavailable right now.")
+    shown, limited = limit_weekend(view, viewer.plan)
+    return WeekendTicketResponse(**shown, plan=viewer.plan, limited=limited)
 
 
 # ── GET /predictions/tickets/{tier} ──────────────────────────────────────────
@@ -240,12 +272,12 @@ async def delete_my_pick(fixture_id: int = Path(..., gt=0), viewer: Viewer = Dep
 
 # ── /predictions/my-coupons ("Mes coupons") ──────────────────────────────────
 
-_COUPONS_UNAVAILABLE = HTTPException(status_code=503, detail="My coupons are temporarily unavailable.")
+_COUPONS_UNAVAILABLE = HTTPException(status_code=503, detail="My combos are temporarily unavailable.")
 _COUPON_REJECTED = {
-    "unknown_fixture": HTTPException(status_code=404, detail="Open each match before kick-off to add it to a coupon."),
-    "started": HTTPException(status_code=409, detail="A match in this coupon has started: it is locked."),
-    "daily_limit": HTTPException(status_code=429, detail="You have saved the maximum number of coupons for today."),
-    "not_found": HTTPException(status_code=404, detail="Coupon not found."),
+    "unknown_fixture": HTTPException(status_code=404, detail="Open each match before kick-off to add it to a combo."),
+    "started": HTTPException(status_code=409, detail="A match in this combo has started: it is locked."),
+    "daily_limit": HTTPException(status_code=429, detail="You have saved the maximum number of combos for today."),
+    "not_found": HTTPException(status_code=404, detail="Combo not found."),
 }
 
 

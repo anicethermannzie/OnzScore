@@ -12,6 +12,7 @@ import { useSubscriptionStore } from '@/stores/subscriptionStore';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { logger } from '@/lib/logger';
 import { formatFullDate } from '@/lib/utils';
+import { VipText } from '@/components/common/VipText';
 
 const POLL_INTERVAL_MS = 4000;
 const MAX_ATTEMPTS = 30; // ~2 minutes: Mobile Money confirmations can take a while
@@ -71,8 +72,8 @@ function MobileMoneyReturn() {
     return (
       <Shell>
         <CheckCircle2 className="h-12 w-12 text-primary" aria-hidden="true" />
-        <h1 className="text-2xl font-semibold">{t('Payment received. You are VIP!')}</h1>
-        {payment.passEndsAt && <p className="text-muted-foreground">{t('Your VIP pass is valid until {date}.', { date: formatFullDate(payment.passEndsAt, dateLocale) })}</p>}
+        <h1 className="text-2xl font-semibold"><VipText>{t('Payment received. You are VIP!')}</VipText></h1>
+        {payment.passEndsAt && <p className="text-muted-foreground"><VipText>{t('Your VIP pass is valid until {date}.', { date: formatFullDate(payment.passEndsAt, dateLocale) })}</VipText></p>}
         <Button asChild><Link href="/matches">{t('See today’s matches')}</Link></Button>
       </Shell>
     );
@@ -82,7 +83,7 @@ function MobileMoneyReturn() {
       <Shell>
         <XCircle className="h-12 w-12 text-down" aria-hidden="true" />
         <h1 className="text-2xl font-semibold">{t('Payment not completed')}</h1>
-        <p className="text-muted-foreground">{t('No money was taken for VIP. You can try again from your profile.')}</p>
+        <p className="text-muted-foreground"><VipText>{t('No money was taken for VIP. You can try again from your profile.')}</VipText></p>
         <Button asChild variant="outline"><Link href="/profile">{t('Go to your profile')}</Link></Button>
         <Link href="/contact" className="text-sm text-primary hover:underline">{t('Money was taken? Contact support')}</Link>
       </Shell>

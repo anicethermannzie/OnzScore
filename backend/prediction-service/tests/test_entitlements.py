@@ -202,3 +202,18 @@ def test_locked_tiers_name_what_free_is_missing():
 def test_vip_tickets_are_untouched():
     tickets = [_ticket("ultra_safe", 3), _ticket("safe", 5)]
     assert limit_tickets(tickets, "vip") == tickets
+
+
+def test_free_caller_does_not_receive_the_goal_figures():
+    from src.models.prediction import GoalsGlance
+
+    full = _full_prediction()
+    full.goals = GoalsGlance(over_2_5=0.54, under_2_5=0.46, btts_yes=0.51)
+
+    assert limit_prediction(full, "free").goals is None
+    assert limit_markets(full, "free").goals is None
+    assert limit_prediction(full, "vip").goals is not None
+    # The free pick of the day shows total goals and BTTS, so the figures stay.
+    assert limit_prediction(full, "free", free_pick=True).goals is not None
+    assert limit_markets(full, "free", free_pick=True).goals is not None
+    assert full.goals is not None  # the cached object is not mutated

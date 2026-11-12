@@ -30,7 +30,7 @@ export function FavoritesSection({ hideWhenEmpty = false, className }: Favorites
       <div className="flex items-center gap-2">
         <Star className="h-4 w-4 fill-current text-amber-400" aria-hidden="true" />
         <h2 className="label">{t('Your favorites')}</h2>
-        {leagues.length > 0 && <span className="num text-[11px] text-muted-foreground">{leagues.length}</span>}
+        {leagues.length > 0 && <span className="num text-[13px] text-muted-foreground">{leagues.length}</span>}
       </div>
 
       {leagues.length === 0 ? (

@@ -48,7 +48,7 @@ export default function TrackRecordPage() {
             <h1 className="mt-2 font-display text-3xl font-bold tracking-tight md:text-4xl">{t('Track record')}</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{t('Every match-result prediction we show is locked at kick-off and graded against the final score. Wins, misses and voided matches all stay on the record.')}</p>
           </div>
-          <Link href="/predictions" className="inline-flex h-10 items-center gap-2 self-start rounded border border-border px-4 font-mono text-xs uppercase tracking-label hover:border-primary hover:text-primary lg:self-auto">{t("Today's predictions")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+          <Link href="/predictions" className="inline-flex h-10 items-center gap-2 self-start rounded border border-border px-4 tabular-nums text-xs  hover:border-primary hover:text-primary lg:self-auto">{t("Today's predictions")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
         </div>
 
         <div className="mt-8">

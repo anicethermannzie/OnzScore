@@ -1,69 +1,71 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies, headers } from 'next/headers';
-import localFont from 'next/font/local';
+import { Manrope } from 'next/font/google';
 import '@/styles/globals.css';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { NavigationTracker } from '@/lib/navigation';
 import { ServiceWorkerRegistrar } from '@/components/pwa/ServiceWorkerRegistrar';
+import { VersionWatcher } from '@/components/pwa/VersionWatcher';
 import { ReferralCapture } from '@/components/referral/ReferralCapture';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { LocaleProvider } from '@/i18n/LocaleProvider';
 import { LOCALE_COOKIE, resolveLocale } from '@/i18n/config';
 
-// Display + UI face — technical, geometric, not a default.
-const display = localFont({
-  src: '../assets/fonts/SpaceGrotesk-Variable.woff2',
-  variable: '--font-display',
-  display:  'swap',
-  weight: '100 900',
-  style: 'normal',
+// Manrope is shared by interface text and headings, matching the public landing.
+// Latin-ext covers club and player names (Beşiktaş, Łódź, Újpest).
+const body = Manrope({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-body',
+  display: 'swap',
 });
 
-// Every number, price, score, timestamp renders in this. The terminal voice.
-const mono = localFont({
-  src: '../assets/fonts/JetBrainsMono-Variable.woff2',
-  variable: '--font-mono',
-  display:  'swap',
-  weight: '100 800',
-  style: 'normal',
-});
+const COPY = {
+  fr: {
+    title: 'OnzScore - La probabilité de chaque match de football',
+    description: 'Les probabilités de chaque match de football, expliquées : forme, face-à-face, buts. Statistiques à titre informatif, aucun résultat n’est garanti. Réservé aux 18 ans et plus.',
+  },
+  en: {
+    title: 'OnzScore - The probability of every football match',
+    description: 'The probability of every football match, explained: form, head-to-head, goals. Statistics for information only, no result is guaranteed. 18 and over.',
+  },
+} as const;
 
-export const metadata: Metadata = {
-  title:       'OnzScore - AI-powered football predictions',
-  description: 'AI-powered football predictions: match probabilities, model-implied price, and statistical analysis. Built by ZahTech LLC.',
-  applicationName: 'OnzScore',
-  icons: {
-    icon: '/brand/favicon.png?v=3',
-    shortcut: '/brand/favicon.png?v=3',
-    apple: '/icons/apple-touch-icon.png?v=3',
-  },
-  appleWebApp: { capable: true, title: 'OnzScore', statusBarStyle: 'black-translucent' },
-  openGraph: {
-    title:       'OnzScore - AI-powered football predictions',
-    description: 'AI-powered football predictions: match probabilities, model-implied price, and statistical analysis.',
-    siteName:    'OnzScore',
-    type:        'website',
-  },
-  twitter: {
-    card:        'summary',
-    title:       'OnzScore - AI-powered football predictions',
-    description: 'AI-powered football predictions: match probabilities, model-implied price, and statistical analysis.',
-  },
-  keywords:    ['football', 'soccer', 'predictions', 'live scores', 'match analysis', 'OnzScore', 'ZahTech'],
-};
+// The title and descriptions follow the visitor's language, like the rest of the page.
+export async function generateMetadata(): Promise<Metadata> {
+  const jar = await cookies();
+  const locale = resolveLocale(jar.get(LOCALE_COOKIE)?.value, (await headers()).get('accept-language'));
+  const { title, description } = COPY[locale === 'fr' ? 'fr' : 'en'];
+  return {
+    title,
+    description,
+    applicationName: 'OnzScore',
+    icons: {
+      icon: '/brand/favicon.png?v=3',
+      shortcut: '/brand/favicon.png?v=3',
+      apple: '/icons/apple-touch-icon.png?v=3',
+    },
+    appleWebApp: { capable: true, title: 'OnzScore', statusBarStyle: 'default' },
+    openGraph: { title, description, siteName: 'OnzScore', type: 'website' },
+    twitter: { card: 'summary', title, description },
+    keywords: ['football', 'soccer', 'probabilities', 'live scores', 'match analysis', 'OnzScore', 'ZahTech'],
+  };
+}
 
 export const viewport: Viewport = {
-  themeColor: '#0A0C0F',
+  themeColor: '#0A4F3A',
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Language chosen on the server so the first paint is already in it:
   // the visitor's FR/EN choice (cookie), else their browser language.
-  const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value, (await headers()).get('accept-language'));
+  const jar = await cookies();
+  const locale = resolveLocale(jar.get(LOCALE_COOKIE)?.value, (await headers()).get('accept-language'));
+  const hasSession = jar.has('betaction-session');
   return (
     <html
       lang={locale}
-      className={`${display.variable} ${mono.variable}`}
+      className={body.variable}
       suppressHydrationWarning
     >
       <body>
@@ -71,8 +73,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <TooltipProvider delayDuration={300}>
             <NavigationTracker />
             <ServiceWorkerRegistrar />
+            <VersionWatcher />
             <ReferralCapture />
-            <MainLayout>
+            <MainLayout hasSession={hasSession}>
               {children}
             </MainLayout>
           </TooltipProvider>
