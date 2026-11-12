@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -17,7 +17,7 @@ import { logger } from '@/lib/logger';
 import { useT } from '@/i18n/LocaleProvider';
 
 function Crest({ src, name }: { src?: string; name: string }) {
-  return src ? <Image src={src} alt="" width={28} height={28} className="h-7 w-7 object-contain" /> : <span className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-muted text-[10px] font-semibold text-muted-foreground">{name.slice(0, 2).toUpperCase()}</span>;
+  return src ? <Image src={src} alt="" width={28} height={28} className="h-7 w-7 object-contain" /> : <span className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-muted text-[13px] font-semibold text-muted-foreground">{name.slice(0, 2).toUpperCase()}</span>;
 }
 
 function FixtureRow({ fixture, prediction }: { fixture: ApiFixture; prediction?: Prediction }) {
@@ -83,7 +83,7 @@ export default function LeaguePage() {
       <CompetitionPanel data={competition} loading={loading} failed={error === 'standings'} onRetry={reload} />
       <section className="overflow-hidden rounded-xl border border-border bg-card"><div className="flex items-center justify-between border-b border-border px-4 py-4"><div className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-primary" /><div><h2 className="font-display text-lg font-semibold">{t("Today's fixtures")}</h2><p className="label mt-0.5">{t('Match context and model availability')}</p></div></div><span className="num text-xs text-muted-foreground">{getTodayString()}</span></div>{loading ? <div className="space-y-3 p-4">{[1,2,3].map((item) => <LoadingSkeleton key={item} variant="match" />)}</div> : error === 'fixtures' ? <div className="p-5"><ErrorState title={t('Fixtures unavailable')} detail={t('The competition feed could not be reached. Try again when the provider is available.')} onRetry={reload} /></div> : fixtures.length === 0 ? <EmptyState title={t('No fixtures today')} description={t('There are no fixtures for this competition on the selected date.')} /> : <div>{fixtures.map((fixture) => <FixtureRow key={fixture.fixture.id} fixture={fixture} prediction={predictions.get(fixture.fixture.id)} />)}</div>}</section>
     </div>
-    <div className="mt-5 flex items-center gap-2 rounded-lg border border-border/70 bg-card px-4 py-3 text-xs text-muted-foreground"><Shield className="h-4 w-4 text-primary" /> {t('Match intelligence appears only when a fixture has a current model response.')} <button type="button" onClick={reload} className="ml-auto inline-flex items-center gap-1 font-mono uppercase tracking-label text-primary hover:underline"><RefreshCw className="h-3 w-3" /> {t('Refresh')}</button></div>
+    <div className="mt-5 flex items-center gap-2 rounded-lg border border-border/70 bg-card px-4 py-3 text-xs text-muted-foreground"><Shield className="h-4 w-4 text-primary" /> {t('Match intelligence appears only when a fixture has a current model response.')} <button type="button" onClick={reload} className="ml-auto inline-flex items-center gap-1 tabular-nums  text-primary hover:underline"><RefreshCw className="h-3 w-3" /> {t('Refresh')}</button></div>
   </div></main>;
 }
 

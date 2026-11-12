@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { cn, getConfidenceConfig } from '@/lib/utils';
 import { useT } from '@/i18n/LocaleProvider';
@@ -17,7 +17,7 @@ export function ConfidenceMeter({ confidence, className }: ConfidenceMeterProps)
     <div className={cn('flex flex-col gap-1.5', className)}>
       <div className="flex items-center justify-between">
         <span className="label">{t('Confidence')}</span>
-        <span className={cn('num text-[11px] font-semibold uppercase tracking-wider', cfg.color)}>
+        <span className={cn('num text-[13px] font-semibold  ', cfg.color)}>
           {t(cfg.label)}
         </span>
       </div>

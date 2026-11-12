@@ -22,8 +22,8 @@ export function CouponChance({ p, legs, className }: { p: number; legs: number; 
   return (
     <p className={cn('text-xs text-muted-foreground', className)}>
       {f.a === 1
-        ? t('{n} picks together: about 1 chance in {b} that the whole coupon wins.', { n: legs, b: f.b })
-        : t('{n} picks together: about {a} chances in {b} that the whole coupon wins.', { n: legs, a: f.a, b: f.b })}
+        ? t('{n} picks together: about 1 chance in {b} that the whole combo wins.', { n: legs, b: f.b })
+        : t('{n} picks together: about {a} chances in {b} that the whole combo wins.', { n: legs, a: f.a, b: f.b })}
     </p>
   );
 }

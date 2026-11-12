@@ -2,6 +2,7 @@ import axios, { type AxiosError, type AxiosInstance, type AxiosResponse, type In
 import type { Competition, MatchOutcome, User, UserCoupon, UserCouponLegInput, UserCouponsResponse, WellbeingSummary, BudgetCurrency } from '@/types';
 import { authTokens } from '@/lib/authTokens';
 import type { TeamSearchResponse } from '@/lib/search';
+import type { LeagueStats, TeamSummary } from '@/lib/leagueStats';
 import { cached, seedFixtures } from '@/lib/apiCache';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost/api';
@@ -87,12 +88,15 @@ export const matchApi = {
   standings:  (leagueId: number, season?: number) =>
     api.get(`/leagues/${leagueId}/standings`, { params: { season } }),
   teamStats:  (teamId: number, leagueId: number, season?: number) =>
-    api.get(`/teams/${teamId}/stats`, { params: { league: leagueId, season } }),
+    cached(`teamStats:${teamId}:${leagueId}:${season ?? 'current'}`, 5 * 60_000, () => api.get(`/teams/${teamId}/stats`, { params: { league: leagueId, season } })),
   getInternationalMatches: (date?: string) =>
     api.get('/matches/international' + (date ? `/${date}` : '')),
   getClubMatches: (date?: string) =>
     api.get('/matches/clubs' + (date ? `/${date}` : '')),
   getAllLeagues: () => api.get('/leagues'),
+  // Season statistics of one league / one team, computed in memory by match-service (no API-Football call).
+  leagueStats: (leagueId: number) => cached(`leagueStats:${leagueId}`, 5 * 60_000, () => api.get<LeagueStats>(`/leagues/${leagueId}/stats`)),
+  teamSummary: (teamId: number) => cached(`teamSummary:${teamId}`, 5 * 60_000, () => api.get<TeamSummary>(`/teams/${teamId}/summary`)),
   events:     (id: number)                 => api.get(`/matches/${id}/events`),
   lineups:    (id: number)                 => api.get(`/matches/${id}/lineups`),
   // `live` tells the gateway/cache whether to use the short TTL — the caller

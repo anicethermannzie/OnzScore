@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import { useHydrated } from '@/hooks/useHydrated';
@@ -75,8 +75,8 @@ export default function LoginPage() {
           />
         </Field>
 
-        <p className="text-right text-xs">
-          <Link href="/forgot-password" className="text-muted-foreground hover:text-primary transition-colors">
+        <p className="text-right text-[14px]">
+          <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-pitch underline underline-offset-2">
             {t('Forgot password?')}
           </Link>
         </p>
@@ -87,7 +87,7 @@ export default function LoginPage() {
         {/* Submit */}
         <Button
           type="submit"
-          className="w-full bg-primary hover:bg-primary text-foreground font-semibold h-10"
+          className="h-12 w-full rounded-btn bg-pitch text-[16px] font-bold text-white hover:bg-pitch-2"
           disabled={isLoading}
         >
           {isLoading ? (
@@ -104,7 +104,7 @@ export default function LoginPage() {
       <OrDivider />
 
       {/* Sign up link */}
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-[15px] text-ink-muted">
         {t("Don't have an account?")}{' '}
         <Link href="/register" className="text-primary hover:text-primary font-semibold hover:underline transition-colors">
           {t('Sign Up')}

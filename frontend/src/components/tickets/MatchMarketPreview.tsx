@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useMemo } from 'react';
 import { matchApi, predictionApi } from '@/lib/api';
@@ -54,7 +54,7 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
           const d = data as { data?: Prediction } | Prediction;
           setLoaded(('data' in d ? d.data : (d as Prediction)) ?? null);
         })
-        .catch((err) => logger.error('Failed to load markets for the coupon builder', err, { fixtureId: match.fixture.id }))
+        .catch((err) => logger.error('Failed to load markets for the combo builder', err, { fixtureId: match.fixture.id }))
         .finally(() => setLoadState('done'));
     }
   };
@@ -180,7 +180,7 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
                   className="object-contain opacity-70 shrink-0"
                 />
               )}
-              <span className="text-[10px] text-muted-foreground font-medium truncate uppercase tracking-wider max-w-[150px]">
+              <span className="text-[13px] text-muted-foreground font-medium truncate  max-w-[150px]">
                 {match.league.name}
               </span>
             </div>
@@ -216,7 +216,7 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
               const picks = modelPicks({ ...market, category: 'All', sgpBadge: false });
               return (
               <div key={market.id} className="space-y-1.5">
-                <span className="label tracking-widest text-muted-foreground pl-1">
+                <span className="label text-muted-foreground pl-1">
                   {ml(market.name)}
                 </span>
                 
@@ -246,7 +246,7 @@ export function MatchMarketPreview({ match, prediction }: MatchMarketPreviewProp
           <div className="pt-2 flex justify-end">
             <Link
               href={`/predictions/${match.fixture.id}`}
-              className="inline-flex items-center gap-1.5 text-xs text-primary font-bold uppercase tracking-wider hover:text-primary-hover ] transition-colors bg-primary/10 border border-primary/20 hover:bg-primary/15 rounded-lg px-3 py-2"
+              className="inline-flex items-center gap-1.5 text-xs text-primary font-bold  hover:text-primary-hover ] transition-colors bg-primary/10 border border-primary/20 hover:bg-primary/15 rounded-lg px-3 py-2"
             >
               {t('Open full match intelligence')}
               <ExternalLink className="h-3 w-3" />

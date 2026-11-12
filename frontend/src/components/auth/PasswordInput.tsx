@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
@@ -19,24 +19,23 @@ export function PasswordInput({ className, error, ...props }: PasswordInputProps
       <input
         type={show ? 'text' : 'password'}
         className={cn(
-          'w-full rounded-lg border px-3.5 py-2.5 text-sm',
-          'bg-muted text-foreground placeholder:text-muted-foreground/45',
-          'outline-none transition-colors duration-150',
-          'border-border focus:border-primary focus:ring-2 focus:ring-primary/15',
-          error && 'border-down/70 focus:border-down focus:ring-down/15',
-          'pr-10',
+          'h-12 w-full rounded-btn border px-3.5 text-[16px]',
+          'bg-surface text-ink placeholder:text-ink-muted',
+          'outline-none transition-colors duration-150 motion-reduce:transition-none',
+          'border-[#B9C7C0] focus:border-pitch focus:ring-2 focus:ring-pitch/20',
+          error && 'border-down focus:border-down focus:ring-down/20',
+          'pr-12',
           className
         )}
         {...props}
       />
       <button
         type="button"
-        tabIndex={-1}
         onClick={() => setShow((v) => !v)}
         aria-label={show ? t('Hide password') : t('Show password')}
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+        className="absolute right-0.5 top-0.5 flex h-11 w-11 items-center justify-center rounded-btn text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-pitch"
       >
-        {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        {show ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
       </button>
     </div>
   );

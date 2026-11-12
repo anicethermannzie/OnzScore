@@ -35,7 +35,7 @@ export function ReliabilityChart({ buckets, compact = false }: { buckets: Calibr
               {enough && <span className="absolute inset-y-0 left-0 bg-primary" style={{ width: `${b.hit_rate! * 100}%` }} />}
               <span className="absolute inset-y-[-2px] w-0.5 bg-foreground" style={{ left: `calc(${said * 100}% - 1px)` }} />
             </div>
-            {!compact && <p className="mt-1 text-[11px] text-muted-foreground">{t('{correct} correct out of {graded} matches', { correct: b.correct, graded: b.graded })}</p>}
+            {!compact && <p className="mt-1 text-[13px] text-muted-foreground">{t('{correct} correct out of {graded} matches', { correct: b.correct, graded: b.graded })}</p>}
           </div>
         );
       })}

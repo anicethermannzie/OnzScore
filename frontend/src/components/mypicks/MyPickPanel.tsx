@@ -64,19 +64,19 @@ export function MyPickPanel({
   const name = (o: MatchOutcome) => t(outcomeLabel(o, homeTeam, awayTeam));
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-[#0b1714] p-5 lg:p-7">
+    <section className="rounded-2xl border border-chalk bg-surface p-5 lg:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d084]">{t('My pick')}</p>
+          <p className="text-[13px] font-semibold  text-pitch">{t('My pick')}</p>
           <h2 className="mt-2 text-xl font-semibold">{t('Your call on this match')}</h2>
-          <p className="mt-1 text-sm text-white/45">{t('Locked at kick-off and graded after the final whistle, like the model.')} {t('10 points if you are right, no money involved.')}</p>
+          <p className="mt-1 text-sm text-ink-muted">{t('Locked at kick-off and graded after the final whistle, like the model.')} {t('10 points if you are right, no money involved.')}</p>
         </div>
-        <Link href="/my-picks" className="inline-flex items-center gap-1.5 text-sm text-[#00d084] hover:text-white"><Target className="h-3.5 w-3.5" aria-hidden="true" /> {t('My picks')}</Link>
+        <Link href="/my-picks" className="inline-flex items-center gap-1.5 text-sm text-pitch hover:text-ink"><Target className="h-3.5 w-3.5" aria-hidden="true" /> {t('My picks')}</Link>
       </div>
 
       {!isAuthenticated ? (
-        <p className="mt-5 text-sm text-white/60">
-          <Link href="/login" className="text-[#00d084] hover:underline">{t('Sign in')}</Link> {t('to make your own pick and track your hit rate.')}
+        <p className="mt-5 text-sm text-ink-muted">
+          <Link href="/login" className="text-pitch hover:underline">{t('Sign in')}</Link> {t('to make your own pick and track your hit rate.')}
         </p>
       ) : (
         <>
@@ -92,23 +92,23 @@ export function MyPickPanel({
                   aria-pressed={selected}
                   className={cn(
                     'flex items-center justify-between rounded-lg border px-3 py-3 text-left text-sm transition disabled:cursor-not-allowed',
-                    selected ? 'border-[#00d084] bg-[#00d084]/10' : 'border-white/10 bg-white/[0.03] hover:border-[#00d084]/50 disabled:opacity-60',
+                    selected ? 'border-pitch bg-tint' : 'border-chalk bg-field hover:border-pitch disabled:opacity-60',
                   )}
                 >
                   <span className="min-w-0 truncate">{name(o)}</span>
                   <span className="ml-2 flex shrink-0 items-center gap-1.5">
-                    {modelPick === o && <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-white/60">{t('Model')}</span>}
-                    {saving === o ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : selected ? <Check className="h-3.5 w-3.5 text-[#00d084]" aria-hidden="true" /> : null}
+                    {modelPick === o && <span className="rounded bg-field px-1.5 py-0.5 text-[13px]  text-ink-muted">{t('Model')}</span>}
+                    {saving === o ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : selected ? <Check className="h-3.5 w-3.5 text-pitch" aria-hidden="true" /> : null}
                   </span>
                 </button>
               );
             })}
           </div>
-          <div className="mt-3 text-xs text-white/50">
+          <div className="mt-3 text-xs text-ink-muted">
             {locked ? (
               <span className="inline-flex items-center gap-1.5"><Lock className="h-3 w-3" aria-hidden="true" />
                 {pick ? t('Picks are locked. Yours: {pick}.', { pick: name(pick.pick) }) : t('Picks are locked: this match has started.')}
-                {pick && pick.status !== 'pending' && <span className={cn('ml-1 font-semibold', pick.status === 'correct' ? 'text-[#00d084]' : pick.status === 'missed' ? 'text-down' : '')}>{t(pick.status === 'correct' ? 'Correct' : pick.status === 'missed' ? 'Missed' : 'Void')}</span>}
+                {pick && pick.status !== 'pending' && <span className={cn('ml-1 font-semibold', pick.status === 'correct' ? 'text-pitch' : pick.status === 'missed' ? 'text-down' : '')}>{t(pick.status === 'correct' ? 'Correct' : pick.status === 'missed' ? 'Missed' : 'Void')}</span>}
               </span>
             ) : pick ? t('Tap your pick again to remove it. You can change it until kick-off.') : t('Choose an outcome. You can change it until kick-off.')}
           </div>

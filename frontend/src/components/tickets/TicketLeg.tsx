@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { cn } from '@/lib/utils';
 import type { TicketLeg as TicketLegType } from '@/types';
@@ -39,7 +39,7 @@ export function TicketLeg({ leg, index, tierColor, tierBg }: TicketLegProps) {
     <div className="flex items-start gap-3 py-3">
       {/* Leg number */}
       <div className={cn(
-        'shrink-0 w-6 h-6 rounded-sm flex items-center justify-center font-mono text-[11px] font-bold',
+        'shrink-0 w-6 h-6 rounded-sm flex items-center justify-center tabular-nums text-[13px] font-bold',
         tierBg, tierColor
       )}>
         {index + 1}
@@ -56,7 +56,7 @@ export function TicketLeg({ leg, index, tierColor, tierBg }: TicketLegProps) {
             <span className="label shrink-0">{leg.league}</span>
           )}
           {kickoffLabel && (
-            <span className="num text-[10px] text-muted-foreground shrink-0">{kickoffLabel}</span>
+            <span className="num text-[13px] text-muted-foreground shrink-0">{kickoffLabel}</span>
           )}
         </div>
 
@@ -65,7 +65,6 @@ export function TicketLeg({ leg, index, tierColor, tierBg }: TicketLegProps) {
           <span className={cn('text-[13px] font-semibold', tierColor)}>
             {sel(leg.selection)}
           </span>
-          <span className="num text-[11px] text-muted-foreground">{t('Model-implied price')} {leg.odds}</span>
         </div>
 
         {/* Probability bar */}
@@ -76,7 +75,7 @@ export function TicketLeg({ leg, index, tierColor, tierBg }: TicketLegProps) {
               style={{ width: `${Math.round(leg.probability * 100)}%` }}
             />
           </div>
-          <span className={cn('num text-[11px] font-medium', probTextColor(leg.probability))}>
+          <span className={cn('num text-[13px] font-medium', probTextColor(leg.probability))}>
             {Math.round(leg.probability * 100)}%
           </span>
         </div>

@@ -95,10 +95,10 @@ export function TicketCard({ ticket, isSaved = false, onSave, defaultExpanded = 
 
   async function handleCopy() {
     const lines = [
-      `${ticket.emoji} ${t('{label} signal set — {odds}x model-implied price', { label, odds: ticket.combined_odds })}`,
+      `${t('{label} combination: {pct} % all together', { label, pct: Math.round(ticket.combined_probability * 100) })}`,
       '',
       ...ticket.legs.map(
-        (l, i) => `${i + 1}. ${l.match} → ${sel(l.selection)} @ ${l.odds} (${Math.round(l.probability * 100)}%)`
+        (l, i) => `${i + 1}. ${l.match} : ${sel(l.selection)} (${Math.round(l.probability * 100)} %)`
       ),
       '',
       t('Combined probability: {pct}%', { pct: combinedPct }),
@@ -232,7 +232,7 @@ export function TicketCard({ ticket, isSaved = false, onSave, defaultExpanded = 
         {/* Return + actions row */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <p className="text-xs text-muted-foreground/70">
-            {t('Model-implied price: {odds}x. Indicative only.', { odds: ticket.combined_odds })}
+            {t('Probabilities are model estimates, not a guarantee.')}
           </p>
 
           <div className="flex items-center gap-1.5">
