@@ -20,6 +20,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: ShellCheck ops scripts
+        # shellcheck is preinstalled on ubuntu-latest. -x follows the `source` lines.
+        run: shellcheck -x ops/*/*.sh
+
       - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:

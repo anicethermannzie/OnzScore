@@ -31,6 +31,7 @@ Le serveur **n'ouvre aucun port web** : seul SSH (clé uniquement + fail2ban) es
 | `ops/deploy/deploy.sh` | Déploiement + rollback sur le serveur |
 | `ops/deploy/ci-ssh-gate.sh` | Commande forcée de la clé du CD : elle ne peut **que** déployer |
 | `ops/backup/`, `ops/disk/`, `ops/cron/` | Sauvegardes R2 + test de restauration, alerte disque |
+| `ops/scripts/daily-signups-report.sh` | Rapport quotidien des inscriptions sur Discord (voir [daily-signups-report.md](daily-signups-report.md)) |
 | `backend/*/src/health.{js,py}` | `/health` (liveness) et `/ready` (dépendances) de chaque service |
 
 ---
