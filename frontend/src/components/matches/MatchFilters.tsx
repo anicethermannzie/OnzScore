@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { cn } from '@/lib/utils';
 import { POPULAR_LEAGUES } from '@/types';
@@ -101,7 +101,7 @@ export function MatchFilters({
               {t(label)}
               {/* Live count badge */}
               {hasLive && (
-                <span className="rounded-full bg-down/20 text-down px-1.5 py-px text-[10px] font-bold leading-none">
+                <span className="rounded-full bg-down/20 text-down px-1.5 py-px text-[13px] font-bold leading-none">
                   {liveCount}
                 </span>
               )}

@@ -279,7 +279,9 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: ${{ matrix.context }}
-          build-args: APK_REFRESH=${{ steps.week.outputs.iso }}
+          build-args: |
+            APK_REFRESH=${{ steps.week.outputs.iso }}
+            APT_REFRESH=${{ steps.week.outputs.iso }}
           push: false
           tags: |
             betaction-${{ matrix.service }}:${{ github.sha }}

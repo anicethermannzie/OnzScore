@@ -136,7 +136,7 @@ class TicketResultsResponse(BaseModel):
 async def get_ticket_results(days: int = Query(7, ge=1, le=30)):
     results = await ticket_record.recent_ticket_results(days)
     if results is None:
-        raise HTTPException(status_code=503, detail="Coupon results are unavailable right now.")
+        raise HTTPException(status_code=503, detail="Combo results are unavailable right now.")
     return TicketResultsResponse(days=days, results=results)
 
 
@@ -272,12 +272,12 @@ async def delete_my_pick(fixture_id: int = Path(..., gt=0), viewer: Viewer = Dep
 
 # ── /predictions/my-coupons ("Mes coupons") ──────────────────────────────────
 
-_COUPONS_UNAVAILABLE = HTTPException(status_code=503, detail="My coupons are temporarily unavailable.")
+_COUPONS_UNAVAILABLE = HTTPException(status_code=503, detail="My combos are temporarily unavailable.")
 _COUPON_REJECTED = {
-    "unknown_fixture": HTTPException(status_code=404, detail="Open each match before kick-off to add it to a coupon."),
-    "started": HTTPException(status_code=409, detail="A match in this coupon has started: it is locked."),
-    "daily_limit": HTTPException(status_code=429, detail="You have saved the maximum number of coupons for today."),
-    "not_found": HTTPException(status_code=404, detail="Coupon not found."),
+    "unknown_fixture": HTTPException(status_code=404, detail="Open each match before kick-off to add it to a combo."),
+    "started": HTTPException(status_code=409, detail="A match in this combo has started: it is locked."),
+    "daily_limit": HTTPException(status_code=429, detail="You have saved the maximum number of combos for today."),
+    "not_found": HTTPException(status_code=404, detail="Combo not found."),
 }
 
 

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -62,13 +62,13 @@ export function BetSlip() {
       {!isExpanded && (
         <div
           onClick={toggleExpanded}
-          className="fixed bottom-16 md:bottom-4 left-1/2 -translate-x-1/2 w-[92%] max-w-lg z-50 bg-card border border-primary/40 hover:border-primary/60 rounded-lg cursor-pointer p-4 flex items-center justify-between text-sm transition-colors select-none"
+          className="fixed bottom-[calc(96px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[92%] max-w-lg z-50 bg-card border border-primary/40 hover:border-primary/60 rounded-lg cursor-pointer p-4 flex items-center justify-between text-sm transition-colors select-none"
         >
           <div className="flex items-center gap-3">
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
               {count}
             </span>
-            <span className="font-bold text-foreground uppercase tracking-wider text-xs">{t('My coupon')}</span>
+            <span className="font-bold text-foreground  text-xs">{t('My selections')}</span>
           </div>
 
           <div className="text-foreground text-xs font-semibold">
@@ -77,12 +77,6 @@ export function BetSlip() {
           </div>
 
           <div className="flex items-center gap-2">
-            <span
-              className="px-2 py-0.5 rounded border border-primary/40 bg-primary/15 text-xs font-bold text-primary"
-              title={t('Combined model profile')}
-            >
-              {combinedOdds.toFixed(2)}
-            </span>
             <ChevronUp className="h-4 w-4 text-primary" />
           </div>
         </div>
@@ -98,7 +92,7 @@ export function BetSlip() {
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-foreground tracking-wide">{t('My coupon')}</h2>
+                <h2 className="text-base font-bold text-foreground ">{t('My selections')}</h2>
                 <span className="text-xs bg-muted text-foreground/80 font-bold px-2 py-0.5 rounded-sm">
                   {t(count > 1 ? '{n} picks' : '{n} pick', { n: count })}
                 </span>
@@ -113,7 +107,7 @@ export function BetSlip() {
                 <button
                   onClick={toggleExpanded}
                   className="p-1 rounded-full hover:bg-muted text-muted-foreground transition-colors"
-                  aria-label={t('Close my coupon')}
+                  aria-label={t('Close my combo')}
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -129,16 +123,16 @@ export function BetSlip() {
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="text-xs font-bold text-foreground truncate">{s.matchName}</p>
-                    <p className="text-[11px] font-medium text-muted-foreground">
+                    <p className="text-[13px] font-medium text-muted-foreground">
                       {ml(s.market)} · <span className="text-primary font-semibold">{ml(s.selection)}</span>
                     </p>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <span
                       className="text-xs font-bold text-primary border border-primary/20 bg-primary/5 px-2 py-0.5 rounded"
-                      title={t('Market odds')}
+                      title={t('Model probability')}
                     >
-                      {s.odds.toFixed(2)}
+                      {Math.round((s.probability ?? (s.odds > 0 ? 1 / s.odds : 0)) * 100)}{'\u00A0'}%
                     </span>
                     <button
                       onClick={() => removeSelection(s.id)}
@@ -157,10 +151,6 @@ export function BetSlip() {
             {/* Summary */}
             <div className="border-t border-border bg-background p-6 space-y-4 shrink-0">
               <div className="space-y-2 text-xs font-bold text-muted-foreground px-1">
-                <div className="flex justify-between">
-                  <span>{t('Combined odds')}</span>
-                  <span className="text-foreground font-bold text-sm">{combinedOdds.toFixed(2)}</span>
-                </div>
                 <div className="flex justify-between items-baseline">
                   <span>{t('Combined probability')}</span>
                   <span className="text-primary font-bold text-base">{(combinedProbability * 100).toFixed(0)}%</span>
@@ -180,9 +170,9 @@ export function BetSlip() {
                   onClick={handleSave}
                   type="button"
                   disabled={isSaving}
-                  className="col-span-4 py-3 rounded-lg bg-primary hover:bg-primary/90 disabled:opacity-60 text-primary-foreground font-bold tracking-wide text-sm uppercase transition-colors"
+                  className="col-span-4 py-3 rounded-lg bg-primary hover:bg-primary/90 disabled:opacity-60 text-primary-foreground font-bold text-sm  transition-colors"
                 >
-                  {isSaving ? t('Saving…') : t('Save my coupon')}
+                  {isSaving ? t('Saving…') : t('Save my combo')}
                 </button>
               </div>
             </div>

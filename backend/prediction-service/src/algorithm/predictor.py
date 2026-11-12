@@ -32,6 +32,7 @@ from src.algorithm.btts_total_goals_combo_analyzer import analyze_btts_total_goa
 from src.algorithm.lead_at_anytime_analyzer import analyze_lead_at_anytime
 from src.config.settings import settings
 from src.models.prediction import (
+    GoalsGlance,
     PredictionFactors,
     PredictionResult,
     FullPredictionResult,
@@ -208,6 +209,11 @@ def predict(
 
     max_prob = max(home_win, draw, away_win)
 
+    # Same analyzers and inputs as the full markets view, so a list and a match
+    # page never disagree on these figures.
+    over_under = analyze_over_under(home_xg, away_xg, h2h_fixtures)
+    btts = analyze_btts(home_xg, away_xg, h2h_fixtures)
+
     return PredictionResult(
         fixture_id=fixture_id,
         home_team=home_team_name,
@@ -233,6 +239,11 @@ def predict(
             away_expected_goals=round(away_xg, 2),
             home_home_win_rate=round(home_home_wr, 4),
             away_away_win_rate=round(away_away_wr, 4),
+        ),
+        goals=GoalsGlance(
+            over_2_5=over_under.over_2_5,
+            under_2_5=over_under.under_2_5,
+            btts_yes=btts.btts_yes,
         ),
     )
 

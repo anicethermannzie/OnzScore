@@ -1,11 +1,11 @@
 /**
  * Swipe navigation between the bottom-bar pages, like a native app.
  *
- * Finger to the left: the next page of the bar (Today → Matches → Coupons →
- * Competitions → Profile). Finger to the right: the previous one. On any other
+ * Finger to the left: the next page of the bar (Matches → Live → VIP →
+ * Favorites → Analyses). Finger to the right: the previous one. On any other
  * page (a match, a competition), finger to the right goes back.
  */
-export const SWIPE_TABS = ['/', '/matches', '/picks', '/leagues', '/profile'] as const;
+export const SWIPE_TABS = ['/', '/live', '/vip', '/favorites', '/analyses'] as const;
 
 export const MIN_DISTANCE = 70;      // px of horizontal travel
 export const MAX_DURATION = 700;     // ms: slower is a drag or a scroll, not a swipe

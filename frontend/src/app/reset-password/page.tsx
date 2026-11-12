@@ -89,7 +89,7 @@ export default function ResetPasswordPage() {
 
           <Button
             type="submit"
-            className="w-full bg-primary hover:bg-primary text-foreground font-semibold h-10"
+            className="h-12 w-full rounded-btn bg-pitch text-[16px] font-bold text-white hover:bg-pitch-2"
             disabled={isLoading}
           >
             {isLoading ? (

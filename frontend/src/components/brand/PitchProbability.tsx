@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { cn } from '@/lib/utils';
+import { useLocale } from '@/i18n/LocaleProvider';
 
 const W = 88;
 const H = 30;
@@ -23,6 +24,8 @@ const clamp = (n: number) => (Number.isFinite(n) ? Math.min(100, Math.max(0, n))
  */
 export function PitchProbability({ home, draw, away, label, className }: PitchProbabilityProps) {
   const clipId = useId();
+  const { locale } = useLocale();
+  const gap = locale === 'fr' ? '\u00A0' : '';
   const h = clamp(home);
   const d = clamp(draw);
   const a = clamp(away);
@@ -30,11 +33,11 @@ export function PitchProbability({ home, draw, away, label, className }: PitchPr
   const homeW = round2((h / 100) * W);
   const awayW = round2((a / 100) * W);
   const top = Math.max(h, d, a);
-  const description = label ?? `Victoire domicile ${Math.round(h)} %, nul ${Math.round(d)} %, victoire extérieur ${Math.round(a)} %`;
+  const description = label ?? `Victoire domicile ${Math.round(h)}\u00A0%, nul ${Math.round(d)}\u00A0%, victoire extérieur ${Math.round(a)}\u00A0%`;
 
   const figure = (value: number, align: string) => (
     <span className={cn('flex-1 tabular-nums', align, value === top ? 'font-bold text-ink' : 'font-medium text-ink-muted')}>
-      {Math.round(value)}%
+      {Math.round(value)}{gap}%
     </span>
   );
 

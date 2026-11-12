@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { cn, getPredictionColors } from '@/lib/utils';
 import { useT } from '@/i18n/LocaleProvider';

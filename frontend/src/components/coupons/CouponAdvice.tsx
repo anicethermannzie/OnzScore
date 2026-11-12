@@ -1,4 +1,6 @@
 'use client';
+import { BrandText } from '@/components/common/BrandText';
+
 
 import { AlertTriangle, ArrowRightLeft, Sparkles, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -46,10 +48,10 @@ export function CouponAdvice({ className }: { className?: string }) {
 
   return (
     <section className={cn('rounded-lg border border-primary/30 bg-primary/[0.04] p-4', className)} aria-label={t('OnzScore advice')}>
-      <h4 className="flex items-center gap-2 text-sm font-bold"><Sparkles className="h-4 w-4 text-primary" aria-hidden="true" /> {t('OnzScore advice')}</h4>
+      <h4 className="flex items-center gap-2 text-sm font-bold"><Sparkles className="h-4 w-4 text-primary" aria-hidden="true" /> <BrandText>{t('OnzScore advice')}</BrandText></h4>
 
       <p className="mt-2 text-sm">
-        {t('According to the model, this coupon wins about {a} time(s) in {b}.', { a: f.a, b: f.b })}{' '}
+        {t('According to the model, this combo wins about {a} time(s) in {b}.', { a: f.a, b: f.b })}{' '}
         <span className="num text-muted-foreground">({Math.round(total * 100)}%)</span>
       </p>
 

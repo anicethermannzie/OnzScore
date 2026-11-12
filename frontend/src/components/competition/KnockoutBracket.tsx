@@ -28,7 +28,7 @@ function TieCard({ tie }: { tie: KnockoutTie }) {
         <TeamLine team={tie.teamA} goals={tie.aggregate?.a ?? null} won={tie.winnerId === tie.teamA.id} decided={decided} />
         <TeamLine team={tie.teamB} goals={tie.aggregate?.b ?? null} won={tie.winnerId === tie.teamB.id} decided={decided} />
       </div>
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-border/60 pt-2 text-[13px] text-muted-foreground">
         {tie.legs.map((leg, i) => (
           <Link key={leg.id} href={`/predictions/${leg.id}`} className="hover:text-primary">
             {tie.legs.length > 1 ? `${t('Leg {n}', { n: i + 1 })}: ` : ''}

@@ -1,4 +1,6 @@
 'use client';
+import { BrandText } from '@/components/common/BrandText';
+
 
 import Link from 'next/link';
 import { AlertTriangle, ExternalLink, HeartHandshake, Phone, ShieldCheck } from 'lucide-react';
@@ -54,7 +56,7 @@ export default function ResponsibleGamingPage() {
         <div className="flex items-center gap-2 label text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> {t('18+ only')}</div>
         <h1 className="mt-2 font-display text-3xl font-bold tracking-tight md:text-4xl">{t('Responsible use')}</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-          {t('OnzScore is a statistical analysis tool. We do not take bets or hold money, and no prediction is guaranteed: even our most confident picks lose regularly, as our public track record shows.')}{' '}
+          <BrandText>{t('OnzScore is a statistical analysis tool. We do not take bets or hold money, and no prediction is guaranteed: even our most confident picks lose regularly, as our public track record shows.')}</BrandText>{' '}
           <Link href="/track-record" className="text-primary hover:underline">{t('See the track record')}</Link>
         </p>
 
