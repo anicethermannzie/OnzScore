@@ -69,7 +69,7 @@ export function isCalm(data: WellbeingSummary | null, now: number = Date.now()):
 
 /** "15 000 FCFA" / "$150": whole units, in the budget's own currency. */
 export function formatBudget(amount: number, currency: BudgetCurrency, intlLocale: string): string {
-  return new Intl.NumberFormat(intlLocale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
+  return new Intl.NumberFormat(intlLocale, { style: 'currency', currency, currencyDisplay: currency === 'USD' ? 'narrowSymbol' : 'symbol', maximumFractionDigits: 0 }).format(amount);
 }
 
 /** Short label shown in inputs and on the currency switch. */
