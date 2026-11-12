@@ -1506,4 +1506,6 @@ export const fr: Record<string, string> = {
   "Demonstration using example matches, not live predictions.": "Démonstration avec des matchs d’exemple, sans pronostics en direct.",
   "Football, in probabilities.": "Le football, en probabilités.",
   "See team streaks": "Voir les séries d’équipes",
+  "Skip to content": "Aller au contenu",
+  "Football": "Football",
 };
