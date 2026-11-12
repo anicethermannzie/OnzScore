@@ -16,6 +16,8 @@ describe('isCalm', () => {
 describe('formatBudget', () => {
   it('shows whole units in the budget currency', () => {
     expect(formatBudget(150, 'USD', 'en-US')).toBe('$150');
+    expect(formatBudget(150, 'USD', 'fr-FR')).toMatch(/150\s\$/);
+    expect(formatBudget(150, 'USD', 'fr-FR')).not.toContain('$US');
     expect(formatBudget(15000, 'XOF', 'fr-FR')).toMatch(/15\s?000\sF\s?CFA/);
   });
 });

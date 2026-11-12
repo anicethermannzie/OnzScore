@@ -11,6 +11,9 @@ import { CURRENCY_LABEL, formatBudget } from '@/stores/wellbeingStore';
 import type { BudgetCurrency } from '@/types';
 
 const PAUSES = [1, 3, 7, 30] as const;
+function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
+  return <div className="flex w-full flex-col gap-1.5 sm:w-48"><label htmlFor={id} className="text-[13px] font-medium text-ink-muted">{label}</label>{children}</div>;
+}
 
 /**
  * Profile card: the monthly budget the user sets for themselves, what they
@@ -71,18 +74,19 @@ export function WellbeingCard() {
           <p className="text-sm text-ink">{t('No budget set yet.')}</p>
         )}
 
-        <form className="mt-4 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); const n = toInt(budgetInput, currency); if (n && n >= (currency === 'XOF' ? 100 : 1)) void run(() => setBudget(n, currency), () => { setBudgetInput(''); setCurrencyChoice(null); }); }}>
+        <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); const n = toInt(budgetInput, currency); if (n && n >= (currency === 'XOF' ? 100 : 1)) void run(() => setBudget(n, currency), () => { setBudgetInput(''); setCurrencyChoice(null); }); }}>
           <div role="radiogroup" aria-label={t('Currency')} className="inline-flex rounded-lg border border-chalk p-0.5 text-sm">
             {(['XOF', 'USD'] as const).map((c) => (
               <button key={c} type="button" role="radio" aria-checked={currency === c} onClick={() => setCurrencyChoice(c)}
-                className={cn('rounded-md px-3 py-1.5', currency === c ? 'bg-pitch font-semibold text-white' : 'text-ink-muted hover:text-ink')}>
+                className={cn('min-h-11 min-w-14 rounded-md px-3 py-1.5', currency === c ? 'bg-pitch font-semibold text-white' : 'text-ink-muted hover:text-ink')}>
                 {CURRENCY_LABEL[c]}
               </button>
             ))}
           </div>
-          <label className="sr-only" htmlFor="budget">{t('Monthly budget ({cur})', { cur: CURRENCY_LABEL[currency] })}</label>
+          <Field id="budget" label={t('Monthly budget ({cur})', { cur: CURRENCY_LABEL[currency] })}>
           <input id="budget" inputMode="numeric" value={budgetInput} onChange={(e) => setBudgetInput(e.target.value)} placeholder={t('Monthly budget ({cur})', { cur: CURRENCY_LABEL[currency] })}
-            className="w-48 h-11 rounded-btn border border-chalk bg-surface px-3 text-[15px] text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
+            className="w-full h-11 rounded-btn border border-chalk bg-surface px-3 text-[16px] text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
+          </Field>
           <button type="submit" disabled={busy} className="rounded-lg border border-pitch min-h-11 px-4 py-2 text-sm font-semibold text-pitch hover:bg-tint disabled:opacity-60">{budget ? t('Change') : t('Set my budget')}</button>
           {budget && <button type="button" disabled={busy} onClick={() => void run(() => setBudget(null))} className="min-h-11 px-2 text-[13px] text-ink-muted underline underline-offset-4 hover:text-ink">{t('Remove the budget')}</button>}
         </form>
@@ -91,11 +95,15 @@ export function WellbeingCard() {
         )}
 
         {budget && (
-          <form className="mt-3 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); const n = toInt(spendInput, stored); if (n) void run(() => addSpend(n, note.trim() || undefined), () => { setSpendInput(''); setNote(''); }); }}>
-            <input inputMode="numeric" value={spendInput} onChange={(e) => setSpendInput(e.target.value)} placeholder={t('Amount spent ({cur})', { cur: CURRENCY_LABEL[stored] })} aria-label={t('Amount spent ({cur})', { cur: CURRENCY_LABEL[stored] })}
-              className="w-40 h-11 rounded-btn border border-chalk bg-surface px-3 text-[15px] text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
-            <input value={note} maxLength={60} onChange={(e) => setNote(e.target.value)} placeholder={t('Note (optional)')} aria-label={t('Note (optional)')}
-              className="w-40 h-11 rounded-btn border border-chalk bg-surface px-3 text-[15px] text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
+          <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); const n = toInt(spendInput, stored); if (n) void run(() => addSpend(n, note.trim() || undefined), () => { setSpendInput(''); setNote(''); }); }}>
+            <Field id="wellbeing-spend" label={t('Amount spent ({cur})', { cur: CURRENCY_LABEL[stored] })}>
+            <input id="wellbeing-spend" inputMode="numeric" value={spendInput} onChange={(e) => setSpendInput(e.target.value)}
+              className="w-full h-11 rounded-btn border border-chalk bg-surface px-3 text-[16px] text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
+            </Field>
+            <Field id="wellbeing-note" label={t('Note (optional)')}>
+            <input id="wellbeing-note" value={note} maxLength={60} onChange={(e) => setNote(e.target.value)}
+              className="w-full h-11 rounded-btn border border-chalk bg-surface px-3 text-[16px] text-ink placeholder:text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pitch" />
+            </Field>
             <button type="submit" disabled={busy} className="rounded-lg border border-chalk min-h-11 px-4 py-2 text-sm hover:border-pitch disabled:opacity-60">{t('Note it')}</button>
           </form>
         )}
