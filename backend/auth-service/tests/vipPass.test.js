@@ -8,6 +8,7 @@ const Stripe = require('stripe');
 
 const mockStripeClient = new Stripe('sk_test_fake_key_local_hmac_only');
 mockStripeClient.customers.create = jest.fn();
+mockStripeClient.customers.del = jest.fn();
 mockStripeClient.checkout.sessions.create = jest.fn();
 mockStripeClient.prices.retrieve = jest.fn();
 
@@ -20,6 +21,8 @@ jest.mock('../src/config/stripe', () => ({
   getWebhookSecret: () => 'whsec_test_secret',
   getPassPriceId: () => mockPassPrice,
   getPassDays: () => 3,
+  APP_TAG: 'onzscore',
+  isTaxEnabled: () => false,
 }));
 jest.mock('../src/config/database', () => ({ pool: { connect: jest.fn() } }));
 jest.mock('../src/models/subscriptionModel');
@@ -97,7 +100,8 @@ describe('createPassCheckoutSession', () => {
     const args = mockStripeClient.checkout.sessions.create.mock.calls[0][0];
     expect(args.mode).toBe('payment');
     expect(args.line_items).toEqual([{ price: 'price_test_pass_299', quantity: 1 }]);
-    expect(args.metadata).toEqual({ userId: '7', kind: 'vip_pass' });
+    expect(args.metadata).toEqual({ userId: '7', kind: 'vip_pass', app: 'onzscore' });
+    expect(args.payment_intent_data.metadata.app).toBe('onzscore');
     expect(args.client_reference_id).toBe('7');
   });
 
@@ -116,9 +120,39 @@ describe('createPassCheckoutSession', () => {
     await billingController.createPassCheckoutSession({ user: { id: 7 } }, res);
     expect(res.statusCode).toBe(503);
   });
+  test('reuses the winning Stripe customer and removes an orphan after a race', async () => {
+    userModel.findById.mockResolvedValue({ id: 7, email: 'u@example.test', plan: 'free' });
+    subscriptionModel.findLatestByUserId.mockResolvedValue(null);
+    subscriptionModel.getStripeCustomerId.mockResolvedValue(null);
+    mockStripeClient.customers.create.mockResolvedValue({ id: 'cus_orphan' });
+    subscriptionModel.setStripeCustomerIdIfUnset.mockResolvedValue('cus_winner');
+    mockStripeClient.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.stripe.com/test' });
+    const res = makeRes();
+    await billingController.createPassCheckoutSession({ user: { id: 7 } }, res);
+    expect(res.statusCode).toBe(200);
+    expect(mockStripeClient.customers.del).toHaveBeenCalledWith('cus_orphan');
+    expect(mockStripeClient.checkout.sessions.create).toHaveBeenCalledWith(expect.objectContaining({ customer: 'cus_winner' }));
+  });
+  test('does not sell a pass to a past-due subscriber with a stale free plan', async () => {
+    userModel.findById.mockResolvedValue({ id: 7, plan: 'free' });
+    subscriptionModel.findLatestByUserId.mockResolvedValue({ status: 'past_due' });
+    const res = makeRes();
+    await billingController.createPassCheckoutSession({ user: { id: 7 } }, res);
+    expect(res.statusCode).toBe(409);
+    expect(mockStripeClient.checkout.sessions.create).not.toHaveBeenCalled();
+  });
 });
 
 describe('webhook: card pass', () => {
+  test('ignores an explicitly foreign app even when its customer matches a user', async () => {
+    const client = await pool.connect();
+    client.query.mockResolvedValue({ rows: [{ id: 7 }] });
+    const res = makeRes();
+    await billingController.webhook(signedRequest(passEvent({ metadata: { userId: '7', kind: 'vip_pass', app: 'another-app' } })), res);
+    expect(res.statusCode).toBe(200);
+    expect(vipPassModel.grantPass).not.toHaveBeenCalled();
+    expect(referralModel.grantRewardForFirstPayment).not.toHaveBeenCalled();
+  });
   test('a paid pass session grants 3 days of VIP once, and counts as a first payment for referral', async () => {
     const res = makeRes();
     await billingController.webhook(signedRequest(passEvent()), res);

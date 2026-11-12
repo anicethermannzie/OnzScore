@@ -1,0 +1,21 @@
+.profile { padding: 24px 0 40px; color: #f3f3f3; }
+.content { max-width: 1180px; margin-inline: auto; }
+.profile header { padding-bottom: 24px; }
+.profile header h2 { font-size: clamp(24px, 2.5vw, 32px); line-height: 1.2; }
+.profile section, .profile nav > a { box-shadow: none; }
+.profile button, .profile a { overflow-wrap: anywhere; }
+.profile button { min-height: 44px; }
+.profile input { background-color: #111; color: #f3f3f3; }
+.profile input::placeholder { color: #a4afa9; }
+.profile :global(.bg-canvas) { background: #050505; }
+.profile :global(.bg-primary) { background: #0a4f3a; }
+.profile :global(.text-vip) { color: #e0c984; }
+.accountGrid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 20px; }
+.settingsGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .8fr); gap: 20px; }
+.plan { border: 1px solid #3b3b3b; border-radius: 16px; background: #1b1b1b; padding: 28px; }
+.vipPlan { border-color: #877547; }
+.profile .plan button, .profile .plan a { max-width: 100%; height: auto; min-height: 44px; white-space: normal; text-align: center; padding-block: 12px; }
+.profile .plan :global(.text-gold-text) { color: #e0c984; }
+.deleteActions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media(max-width:1000px) { .accountGrid, .settingsGrid { grid-template-columns: minmax(0,1fr); } }
+@media(max-width:767px) { .profile { padding: 16px 14px 24px; } .plan { padding: 20px; } }

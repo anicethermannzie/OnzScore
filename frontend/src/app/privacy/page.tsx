@@ -34,7 +34,7 @@ const fr: LegalDoc = {
       'Ces prestataires peuvent être situés hors de votre pays, notamment aux États-Unis et en Asie.',
     ] },
     { title: 'Cookies et stockage local', body: [
-      'Nous utilisons uniquement des cookies et un stockage local nécessaires au fonctionnement : votre session, votre langue, le code de parrainage d’un lien d’invitation (30 jours), votre choix sur la bannière d’installation et les coupons que vous enregistrez sur votre appareil. Aucun cookie publicitaire.',
+      'Nous utilisons uniquement des cookies et un stockage local nécessaires au fonctionnement : votre session, votre langue, le code de parrainage d’un lien d’invitation (30 jours), votre choix sur la bannière d’installation et les combinés que vous enregistrez sur votre appareil. Aucun cookie publicitaire.',
     ] },
     { title: 'Durée de conservation', body: [
       'Vos données de compte sont conservées tant que votre compte existe. Lorsque vous supprimez votre compte, vos données de compte et vos pronostics sont effacés ; les traces de paiement peuvent être conservées le temps exigé par les obligations comptables et légales.',
@@ -78,7 +78,7 @@ const en: LegalDoc = {
       'These providers may be located outside your country, notably in the United States and Asia.',
     ] },
     { title: 'Cookies and local storage', body: [
-      'We only use cookies and local storage needed for the service to work: your session, your language, the referral code from an invite link (30 days), your choice on the install banner and coupons you save on your device. No advertising cookies.',
+      'We only use cookies and local storage needed for the service to work: your session, your language, the referral code from an invite link (30 days), your choice on the install banner and combos you save on your device. No advertising cookies.',
     ] },
     { title: 'How long we keep it', body: [
       'Account data is kept while your account exists. When you delete your account, your account data and picks are erased; payment records may be kept as long as accounting and legal obligations require.',

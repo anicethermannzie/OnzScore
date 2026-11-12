@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -31,7 +31,7 @@ export function FavoriteLeagues({ leagues, className }: FavoriteLeaguesProps) {
             <span className="text-xl leading-none" role="img" aria-label={league.country}>
               {league.flag}
             </span>
-            <span className="num text-[10px] text-muted-foreground/60">
+            <span className="num text-[13px] text-muted-foreground/60">
               {league.predictionCount}
             </span>
           </div>

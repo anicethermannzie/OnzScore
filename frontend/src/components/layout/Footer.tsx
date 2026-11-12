@@ -1,4 +1,6 @@
 'use client';
+import { BrandText } from '@/components/common/BrandText';
+
 
 import React from 'react';
 import Link from 'next/link';
@@ -15,7 +17,7 @@ const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] =
     links: [
       { label: tk('Today'), href: '/' },
       { label: tk('Matches'), href: '/matches' },
-      { label: tk('Coupons'), href: '/picks' },
+      { label: tk('Combos'), href: '/picks' },
       { label: tk('Competitions'), href: '/leagues' },
       { label: tk('Track record'), href: '/track-record' },
       { label: tk('Pricing'), href: '/vip' },
@@ -54,7 +56,7 @@ export function Footer() {
               <WordmarkText className="font-mono text-sm" />
             </Link>
             <p className="text-xs leading-relaxed max-w-xs">
-              {t('AI-powered football predictions. Model probabilities and market odds side by side — generated in real time.')}
+              {t('The probability of every football match, explained. Statistics for information only; nothing is guaranteed.')}
             </p>
             <a
               href="https://zahtech.org"
@@ -107,7 +109,7 @@ export function Footer() {
 
           <div className="rounded-lg border border-border bg-card p-4 text-[11px] leading-relaxed text-muted-foreground/70">
             <span className="label block mb-1">{t('Disclaimer')} · 18+</span>
-            {t('OnzScore is a statistical analysis tool built by ZahTech LLC. It does not accept bets or process wagers. No prediction is guaranteed.')}{' '}
+            <BrandText>{t('OnzScore is a statistical analysis tool built by ZahTech LLC. It does not accept bets or process wagers. No prediction is guaranteed. Analyses are indicative and are not betting advice.')}</BrandText>{' '}
             <a href="/responsible-gaming" className="underline hover:text-foreground">{t('Play responsibly')}</a>
           </div>
         </div>

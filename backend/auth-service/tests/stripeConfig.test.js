@@ -48,6 +48,20 @@ describe('config/stripe', () => {
     expect(stripe.getWebhookSecret()).toBe('whsec_123');
   });
 
+  test('isTaxEnabled is on only for the exact value "true"; the app tag is stable', () => {
+    delete process.env.STRIPE_TAX_ENABLED;
+    const stripe = require('../src/config/stripe');
+    expect(stripe.isTaxEnabled()).toBe(false);
+    for (const value of ['', '1', 'yes', 'TRUE', 'false']) {
+      process.env.STRIPE_TAX_ENABLED = value;
+      expect(stripe.isTaxEnabled()).toBe(false);
+    }
+    process.env.STRIPE_TAX_ENABLED = 'true';
+    expect(stripe.isTaxEnabled()).toBe(true);
+    // Stored in Stripe metadata of live objects: changing it would orphan them.
+    expect(stripe.APP_TAG).toBe('onzscore');
+  });
+
   test('warnIfUnconfigured logs which variables are missing, and only those', () => {
     const logger = require('../src/utils/logger');
     const warnSpy = jest.spyOn(logger, 'warn').mockImplementation(() => {});

@@ -43,9 +43,9 @@ interface BetSlipState {
   calculateRiskLevel: (combinedProbability: number) => TicketTierKey;
   formatTicketAsText: () => string;
   isSaving: boolean;
-  /** Bumped after each saved coupon, so lists of "Mes coupons" can refresh. */
+  /** Bumped after each saved coupon, so lists of "Mes combos" can refresh. */
   savedCount: number;
-  /** Saves the coupon on the user's account ("Mes coupons"). */
+  /** Saves the coupon on the user's account ("Mes combos"). */
   saveTicketToHistory: () => Promise<void>;
   loadTicketForEditing: (ticket: Ticket) => void;
 }
@@ -208,7 +208,7 @@ Built with OnzScore 🎯`;
     // and found again on any device. Signed-out visitors are sent to log in;
     // their selections stay in place.
     if (!useAuthStore.getState().isAuthenticated) {
-      toast(tk('Sign in to save your coupon and see if it wins.'), '/login', tk('Sign in'));
+      toast(tk('Sign in to save your combo and see if it wins.'), '/login', tk('Sign in'));
       return;
     }
 
@@ -226,10 +226,10 @@ Built with OnzScore 🎯`;
       set((st) => ({ savedCount: st.savedCount + 1 }));
       // A global toast, not local state: the panel this was called from
       // empties and closes the instant clearAll() runs.
-      toast(tk('Coupon saved. We will check it after the matches.'), '/my-coupons', tk('See my coupons'));
+      toast(tk('Combo saved. We will check it after the matches.'), '/my-coupons', tk('See my combos'));
     } catch (err) {
-      logger.error('Failed to save coupon', err);
-      toast(userMessage(err, tk('Could not save the coupon. Please try again.')));
+      logger.error('Failed to save combo', err);
+      toast(userMessage(err, tk('Could not save the combo. Please try again.')));
     } finally {
       set({ isSaving: false });
     }

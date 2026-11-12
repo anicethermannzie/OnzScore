@@ -92,10 +92,22 @@ app.post('/api/auth/billing/mobile-money/notify', notifyLimiter, mobileMoneyCont
 
 app.use('/api/auth/login', credentialLimiter);
 app.use('/api/auth/register', credentialLimiter);
-// forgot-password sends an email per request — the same tight budget as
-// login/register keeps it from being used to spam a victim's inbox.
-app.use('/api/auth/forgot-password', credentialLimiter);
+// forgot-password always answers 200 (so it cannot reveal which addresses have
+// an account). credentialLimiter skips successful responses, which would mean it
+// never counted a single forgot-password request: this one counts every request.
+// The per-address limit (3 e-mails per hour) lives in passwordResetController.
+const forgotPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many attempts. Please wait 15 minutes and try again.' },
+});
+app.use('/api/auth/forgot-password', forgotPasswordLimiter);
 app.use('/api/auth/reset-password', credentialLimiter);
+// Only wrong current passwords count (successes are skipped); the per-account
+// lock is in authController.changePassword.
+app.use('/api/auth/change-password', credentialLimiter);
 // Bearer-token-authenticated routers (billing, wellbeing) are mounted BEFORE
 // authRoutes on purpose. authRoutes starts with router.use(sessionCookie.protect),
 // a CSRF guard for the cookie-based session flow (login/refresh/logout). Express

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { Info, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -121,7 +121,7 @@ export function AlgorithmBreakdown({ prediction, className }: AlgorithmBreakdown
             {/* Header row */}
             <div className="flex items-center gap-2">
               <span className="text-[12px] font-medium flex-1">{f.label}</span>
-              <span className="num text-[10px] text-muted-foreground bg-muted rounded-sm px-1.5 py-0.5 shrink-0">
+              <span className="num text-[13px] text-muted-foreground bg-muted rounded-sm px-1.5 py-0.5 shrink-0">
                 {f.weight}%
               </span>
               <Tooltip>
@@ -138,10 +138,10 @@ export function AlgorithmBreakdown({ prediction, className }: AlgorithmBreakdown
 
             {/* Score values */}
             <div className="flex items-center justify-between">
-              <span className={cn('num text-[11px] font-semibold', homeleads ? 'text-primary' : 'text-muted-foreground')}>
+              <span className={cn('num text-[13px] font-semibold', homeleads ? 'text-primary' : 'text-muted-foreground')}>
                 {(f.home * 100).toFixed(0)}%
               </span>
-              <span className={cn('num text-[11px] font-semibold', !homeleads ? 'text-down' : 'text-muted-foreground')}>
+              <span className={cn('num text-[13px] font-semibold', !homeleads ? 'text-down' : 'text-muted-foreground')}>
                 {(f.away * 100).toFixed(0)}%
               </span>
             </div>

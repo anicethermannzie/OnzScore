@@ -22,6 +22,7 @@ describe('VIP upsell card', () => {
   it('is hidden when the server applied the VIP plan', () => {
     expect(page).toContain("setViewerIsVip((predRes.value.data as { plan?: string })?.plan === 'vip');");
     expect(page).toContain('viewerIsVip={viewerIsVip}');
-    expect(workspace).toContain('{!viewerIsVip && <section');
+    expect(workspace).toContain('{!viewerIsVip && (');
+    expect(workspace).toContain('<GoldButton href="/vip"');
   });
 });

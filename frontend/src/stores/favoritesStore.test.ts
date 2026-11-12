@@ -65,13 +65,27 @@ describe('favoritesStore', () => {
     expect(useFavoritesStore.getState().leagues).toEqual([]);
   });
 
-  it('persists only the leagues, under the legacy storage key', async () => {
+  it('persists only the leagues and the matches, under the legacy storage key', async () => {
     const { useFavoritesStore, FAVORITES_STORAGE_KEY } = await freshStore();
     expect(FAVORITES_STORAGE_KEY).toBe('betaction_favorites');
     useFavoritesStore.getState().toggleLeague(PL);
     const saved = JSON.parse(storage.data.get('betaction_favorites') ?? 'null');
-    expect(saved.state).toEqual({ leagues: [PL] }); // no functions, nothing else
+    expect(saved.state).toEqual({ leagues: [PL], matches: [] }); // no functions, nothing else
     expect(saved.version).toBe(1);
+  });
+
+  it('stars a match, removes it when toggled again, and keeps the list empty for an earlier save without matches', async () => {
+    const MATCH = { id: 2001, date: '2026-11-10T20:45:00', home: { name: 'Portsmouth' }, away: { name: 'Swansea' }, league: { id: 40, name: 'Championship' } };
+    storage.setItem('betaction_favorites', JSON.stringify({ state: { leagues: [LIGUE_1] }, version: 1 }));
+    const { useFavoritesStore } = await freshStore();
+    expect(useFavoritesStore.getState().matches).toEqual([]);
+    useFavoritesStore.getState().toggleMatch(MATCH);
+    expect(useFavoritesStore.getState().matches).toEqual([MATCH]);
+    useFavoritesStore.getState().toggleMatch(MATCH);
+    expect(useFavoritesStore.getState().matches).toEqual([]);
+    useFavoritesStore.getState().toggleMatch(MATCH);
+    useFavoritesStore.getState().reset();
+    expect(useFavoritesStore.getState().matches).toEqual([]);
   });
 
   it('restores the favourites saved by an earlier visit', async () => {

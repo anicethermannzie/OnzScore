@@ -1,4 +1,6 @@
 'use client';
+import { BrandText } from '@/components/common/BrandText';
+
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -99,7 +101,7 @@ export function VersionWatcher() {
   return (
     <div role="status" className="fixed inset-x-4 bottom-24 z-[70] mx-auto flex max-w-sm items-center gap-3 rounded-lg border border-primary/40 bg-card px-4 py-3 text-sm shadow-xl md:bottom-6">
       <RefreshCw className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-      <span className="min-w-0 flex-1">{t('A new version of OnzScore is available.')}</span>
+      <span className="min-w-0 flex-1"><BrandText>{t('A new version of OnzScore is available.')}</BrandText></span>
       <button type="button" onClick={() => window.location.reload()}
         className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90">
         {t('Refresh')}

@@ -13,7 +13,7 @@ export const VIP_TIERS: TicketTierKey[] = ['safe', 'moderate', 'risky'];
 
 /**
  * Shown to a free viewer instead of a VIP coupon. `availableToday` comes from
- * the server's `locked_tiers`, so "a coupon is ready" is never a guess and the
+ * the server's `locked_tiers`, so "a combo is ready" is never a guess and the
  * coupon's legs are never sent.
  */
 export function LockedTierPanel({ tier, availableToday, compact = false }: { tier: TicketTierKey; availableToday: boolean; compact?: boolean }) {
@@ -24,16 +24,16 @@ export function LockedTierPanel({ tier, availableToday, compact = false }: { tie
     <div className={cn('rounded-lg border border-vip/30 bg-vip/[0.04] text-center', compact ? 'p-4' : 'px-6 py-12')}>
       <div className="flex items-center justify-center gap-2">
         <Lock className="h-4 w-4 text-vip" />
-        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-vip">VIP</span>
+        <span className="tabular-nums text-[13px] font-semibold  text-vip">VIP</span>
       </div>
       <p className="mt-3 text-sm font-semibold text-foreground">
-        {availableToday ? t('The {name} coupon for today is ready.', { name }) : t('The {name} coupon is reserved for VIP.', { name })}
+        {availableToday ? t('The {name} combo for today is ready.', { name }) : t('The {name} combo is reserved for VIP.', { name })}
       </p>
       <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
-        <VipText>{t('Your free account includes the Steady coupon. Switch to VIP to see the Balanced, Bold and Long Shot coupons.')}</VipText>
+        <VipText>{t('Your free account includes the Steady combo. Switch to VIP to see the Balanced, Bold and Long Shot combos.')}</VipText>
       </p>
       <Link href="/vip" className="mt-4 inline-flex items-center gap-2 rounded-lg bg-vip px-4 py-2.5 text-sm font-semibold text-vip-foreground transition hover:brightness-110">
-        <Crown className="h-4 w-4" /> {t('Go VIP to see this coupon')}
+        <Crown className="h-4 w-4" /> {t('Go VIP to see this combo')}
       </Link>
     </div>
   );

@@ -1,14 +1,18 @@
 'use strict';
 
-const bcrypt = require('bcryptjs');
 const userModel = require('../models/userModel');
 const passwordResetModel = require('../models/passwordResetModel');
 const sessions = require('../models/sessionModel');
+const attempts = require('../models/authAttemptModel');
 const { sendPasswordResetEmail } = require('../config/email');
 const { frontendOrigin } = require('../utils/frontendOrigin');
+const { hashPassword } = require('../utils/passwordHash');
 const logger = require('../utils/logger');
 
-const SALT_ROUNDS = 10;
+// At most this many reset e-mails per address per hour. The count includes
+// addresses with no account, so the limit behaves the same for every address.
+const FORGOT_MAX_PER_HOUR = 3;
+const FORGOT_WINDOW_SECONDS = 60 * 60;
 
 /**
  * POST /api/auth/forgot-password
@@ -25,22 +29,30 @@ const SALT_ROUNDS = 10;
 async function forgotPassword(req, res) {
   const { email } = req.body;
 
-  try {
-    const user = await userModel.findByEmail(email);
-    if (user) {
-      try {
-        const token = await passwordResetModel.createToken(user.id);
-        const resetUrl = `${frontendOrigin()}/reset-password?token=${token}`;
-        await sendPasswordResetEmail(user.email, resetUrl);
-      } catch (err) {
-        logger.error('Failed to send password reset email', { error: err.message, userId: user.id });
-      }
-    }
-  } catch (err) {
-    logger.error('forgot-password lookup failed', { error: err.message });
-  }
+  // The answer goes out BEFORE any lookup, token write or e-mail send, so its
+  // timing cannot depend on whether the address has an account. The work runs
+  // after it; the returned promise is only there so tests can wait for it
+  // (Express ignores a handler's return value).
+  res.status(200).json({ message: 'If that email is registered, a password reset link has been sent.' });
+  return sendResetEmailIfDue(email);
+}
 
-  return res.status(200).json({ message: 'If that email is registered, a password reset link has been sent.' });
+async function sendResetEmailIfDue(email) {
+  try {
+    const requests = await attempts.hit(`forgot:${email}`, FORGOT_WINDOW_SECONDS);
+    if (requests > FORGOT_MAX_PER_HOUR) {
+      logger.warn('forgot-password limit reached for an address; no e-mail sent');
+      return;
+    }
+
+    const user = await userModel.findByEmail(email);
+    if (!user) return;
+    const token = await passwordResetModel.createToken(user.id);
+    const resetUrl = `${frontendOrigin()}/reset-password?token=${token}`;
+    await sendPasswordResetEmail(user.email, resetUrl);
+  } catch (err) {
+    logger.error('Failed to process forgot-password request', { error: err.message });
+  }
 }
 
 /**
@@ -61,7 +73,7 @@ async function resetPassword(req, res) {
       return res.status(400).json({ error: 'This reset link is invalid or has expired.' });
     }
 
-    const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+    const passwordHash = await hashPassword(password);
     await userModel.updatePassword(userId, passwordHash);
     await sessions.revokeAllForUser(userId);
 

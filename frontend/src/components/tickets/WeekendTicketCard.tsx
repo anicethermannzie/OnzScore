@@ -61,10 +61,10 @@ export function WeekendTicketCard() {
     <section className="space-y-3" id="weekend-ticket">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="section-title flex items-center gap-2"><CalendarDays className="h-4 w-4 text-vip" aria-hidden="true" />{t('Weekend ticket')}<span className="rounded bg-vip/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-vip">VIP</span></h2>
+          <h2 className="section-title flex items-center gap-2"><CalendarDays className="h-4 w-4 text-vip" aria-hidden="true" />{t('Weekend ticket')}<span className="rounded bg-vip/15 px-1.5 py-0.5 tabular-nums text-[13px] font-semibold text-vip">VIP</span></h2>
           <p className="mt-1 text-xs text-muted-foreground">{t('3 matches a day, Friday to Sunday. Come back each day to follow it.')}</p>
         </div>
-        <span className={cn('shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide', overall.cls)}>{t(overall.label)}</span>
+        <span className={cn('shrink-0 rounded-full border px-2.5 py-1 text-[13px] font-semibold  ', overall.cls)}>{t(overall.label)}</span>
       </div>
 
       <div className="rounded-xl border border-border bg-card">
@@ -81,7 +81,7 @@ export function WeekendTicketCard() {
             return (
               <li key={day.date} className="px-4 py-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold first-letter:uppercase">{format(parseISO(day.date), t('EEEE d MMMM'), { locale: dateLocale })}</span>
+                  <span className="text-sm font-semibold first-letter:">{format(parseISO(day.date), t('EEEE d MMMM'), { locale: dateLocale })}</span>
                   <span className={cn('text-xs font-medium', ds.cls)}>{t(ds.label)}</span>
                 </div>
                 {day.ticket && data.limited && day.ticket.legs.length === 0 && (
@@ -109,7 +109,7 @@ export function WeekendTicketCard() {
           </div>
         )}
       </div>
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
+      <p className="text-[13px] leading-relaxed text-muted-foreground">
         {t('Model estimates, not a sure thing: the more matches in a ticket, the lower the chance that all of them come in.')}
       </p>
     </section>

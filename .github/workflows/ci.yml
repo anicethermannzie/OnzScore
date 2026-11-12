@@ -20,6 +20,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: ShellCheck ops scripts
+        # shellcheck is preinstalled on ubuntu-latest. -x follows the `source` lines.
+        run: shellcheck -x ops/*/*.sh
+
       - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
@@ -279,7 +283,9 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: ${{ matrix.context }}
-          build-args: APK_REFRESH=${{ steps.week.outputs.iso }}
+          build-args: |
+            APK_REFRESH=${{ steps.week.outputs.iso }}
+            APT_REFRESH=${{ steps.week.outputs.iso }}
           push: false
           tags: |
             betaction-${{ matrix.service }}:${{ github.sha }}

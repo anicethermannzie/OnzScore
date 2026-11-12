@@ -47,7 +47,7 @@ export function CouponResults({ days = 7, compact = false }: { days?: number; co
   return (
     <section>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="section-title">{t('Results of our last coupons')}</h2>
+        <h2 className="section-title">{t('Results of our last combos')}</h2>
         {settled.length > 0 && <p className="text-xs text-muted-foreground">{t('{won} won out of {total}', { won, total: settled.length })}</p>}
       </div>
       <ul className="mt-3 space-y-2">
@@ -62,7 +62,6 @@ export function CouponResults({ days = 7, compact = false }: { days?: number; co
                 <S.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="font-semibold">{statusLabel(r.status)}</span>
                 <span className="text-foreground">{t(TIER_LABELS[r.ticket.tier as TicketTierKey] ?? r.ticket.name)}</span>
-                <span className="num text-xs text-muted-foreground">{t('odds {odds}', { odds: r.ticket.combined_odds.toFixed(2) })}</span>
                 <span className="ml-auto text-xs text-muted-foreground">{day}</span>
                 <ChevronDown className={cn('h-4 w-4 text-muted-foreground transition-transform', open === key && 'rotate-180')} aria-hidden="true" />
               </button>

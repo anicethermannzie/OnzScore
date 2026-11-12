@@ -1,4 +1,6 @@
 'use client';
+import { BrandText } from '@/components/common/BrandText';
+
 
 import Link from 'next/link';
 
@@ -21,7 +23,7 @@ import { matchApi, predictionApi } from '@/lib/api';
 import { logger } from '@/lib/logger';
 import { EmptyState, ErrorState } from '@/components/common/StateMessage';
 import type { TicketTierKey, ApiFixture, Prediction } from '@/types';
-import { useT } from '@/i18n/LocaleProvider';
+import { useLocale, useT } from '@/i18n/LocaleProvider';
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
@@ -105,7 +107,8 @@ export default function PicksPage() {
   const vipLockedTiers: TicketTierKey[] = isFree ? VIP_TIERS : [];
   const selectedIsLocked = selectedTier !== 'all' && vipLockedTiers.includes(selectedTier);
 
-  const today = format(new Date(), 'EEEE, MMMM d, yyyy');
+  const { dateLocale, locale } = useLocale();
+  const today = format(new Date(), locale === 'fr' ? 'EEEE d MMMM yyyy' : 'EEEE, MMMM d, yyyy', { locale: dateLocale });
 
   // Group visible tickets by tier for section headers
   const tierOrder: TicketTierKey[] = ['ultra_safe', 'safe', 'moderate', 'risky'];
@@ -131,21 +134,21 @@ export default function PicksPage() {
               {/* Label chip */}
               <div className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1 rounded-full bg-primary/15 text-primary border border-primary/30 mb-4">
                 <TicketIcon className="h-3.5 w-3.5" />
-                {t('Coupons')}
+                {t('Combos')}
               </div>
 
               <h1 className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
-                {t("Today's coupons")}
+                {t("Today's combos")}
               </h1>
               <p className="mt-2 text-base text-muted-foreground max-w-xl">
                 {t('Ready-made combinations from today’s matches, from cautious to bold. Locked at the first kick-off.')}
               </p>
               <p className="mt-1 text-sm text-muted-foreground/60">{today}</p>
               {/* Two views of coupons: today's (ours) and the user's own. */}
-              <nav aria-label={t('Coupons')} className="mt-5 inline-flex rounded-lg border border-border p-1 text-sm">
-                <span aria-current="page" className="rounded-md bg-primary px-3 py-1.5 font-semibold text-primary-foreground">{t("Today's coupons")}</span>
+              <nav aria-label={t('Combos')} className="mt-5 inline-flex rounded-lg border border-border p-1 text-sm">
+                <span aria-current="page" className="rounded-md bg-primary px-3 py-1.5 font-semibold text-primary-foreground">{t("Today's combos")}</span>
                 <Link href="/my-coupons" className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-muted-foreground hover:text-foreground">
-                  <FolderCheck className="h-3.5 w-3.5" aria-hidden="true" /> {t('My coupons')}
+                  <FolderCheck className="h-3.5 w-3.5" aria-hidden="true" /> {t('My combos')}
                 </Link>
               </nav>
             </div>
@@ -167,8 +170,8 @@ export default function PicksPage() {
           </div>
 
           {/* Disclaimer */}
-          <p className="mt-5 text-[11px] text-muted-foreground/50 italic max-w-2xl">
-            {t('OnzScore is a statistical analysis tool. No prediction is guaranteed and past performance does not guarantee future results. All probabilities are model estimates; model-implied prices are indicative only.')}
+          <p className="mt-5 text-[13px] text-muted-foreground/50 italic max-w-2xl">
+            <BrandText>{t('OnzScore is a statistical analysis tool. No prediction is guaranteed and past performance does not guarantee future results. All probabilities are model estimates.')}</BrandText>
           </p>
         </div>
       </section>
@@ -184,7 +187,7 @@ export default function PicksPage() {
               <Brain className="h-4 w-4 text-primary" aria-hidden="true" /> {t('Pick a level')}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {t('Each coupon shows its picks, the combined odds and the probability. Tap a match to see its analysis.')}
+              {t('Each combo shows its picks, the combined odds and the probability. Tap a match to see its analysis.')}
             </p>
           </div>
 
@@ -299,7 +302,7 @@ export default function PicksPage() {
         <section id="signal-set-builder" className="space-y-6 pt-8 border-t border-border scroll-mt-20">
           <div className="space-y-1 border-b border-border pb-4">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
-              <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" /> {t('Build my coupon')}
+              <SlidersHorizontal className="h-4 w-4 text-primary" aria-hidden="true" /> {t('Build my combo')}
             </h2>
             <p className="text-sm text-muted-foreground">
               {t('Choose your matches and picks, and see the combined probability.')}
@@ -309,7 +312,7 @@ export default function PicksPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             {/* Matches list */}
             <div className="lg:col-span-2 space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground pl-2 border-l-2 border-primary mb-3">
+              <h3 className="text-xs font-bold  text-muted-foreground pl-2 border-l-2 border-primary mb-3">
                 {t("Today's Matches")}
               </h3>
               {isLoadingMatches ? (
@@ -322,7 +325,7 @@ export default function PicksPage() {
                 <div className="border border-border rounded-lg bg-card">
                   <ErrorState
                     title={t('Match list unavailable')}
-                    detail={t("We couldn't reach the match feed, so there is nothing to build a coupon from yet.")}
+                    detail={t("We couldn't reach the match feed, so there is nothing to build a combo from yet.")}
                     onRetry={retryMatches}
                   />
                 </div>
@@ -373,7 +376,7 @@ function NoTicketsState() {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
       <TicketIcon className="h-10 w-10 text-muted-foreground/40 mb-4" />
-      <p className="text-sm font-medium text-muted-foreground">{t('No coupon at this level today: not enough matches are reliable enough.')}</p>
+      <p className="text-sm font-medium text-muted-foreground">{t('No combo at this level today: not enough matches are reliable enough.')}</p>
       <p className="text-xs text-muted-foreground/60 mt-1">
         {t("A level only appears when enough of today's matches clear its confidence threshold.")}
       </p>

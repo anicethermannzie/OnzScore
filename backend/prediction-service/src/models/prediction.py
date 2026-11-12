@@ -20,6 +20,13 @@ class PredictionFactors(BaseModel):
     away_away_win_rate: float = Field(..., ge=0, le=1)
 
 
+class GoalsGlance(BaseModel):
+    """The three goal figures a match list shows next to 1X2 (all 0-1)."""
+    over_2_5: float = Field(..., ge=0, le=1)
+    under_2_5: float = Field(..., ge=0, le=1)
+    btts_yes: float = Field(..., ge=0, le=1)
+
+
 class PredictionResult(BaseModel):
     """Full prediction output for a single fixture."""
     fixture_id: int
@@ -49,6 +56,11 @@ class PredictionResult(BaseModel):
     # the factor breakdown is a VIP row on the pricing page — so the field is
     # optional on the wire while remaining present internally.
     factors: Optional[PredictionFactors] = None
+
+    # Total goals and both-teams-to-score, for match lists. Computed from the
+    # same data as 1X2 (no extra upstream call). Omitted for free callers: these
+    # markets are VIP. None on predictions cached or frozen before the field existed.
+    goals: Optional[GoalsGlance] = None
 
     cached: bool = False
     # True: this is the prediction published before kick-off, unchanged since.

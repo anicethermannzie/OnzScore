@@ -44,14 +44,14 @@ export function TicketSummary({ ticket }: TicketSummaryProps) {
       'hover:border-border hover:bg-card/80 transition-colors duration-200',
       s.border,
     )}>
-      {/* Level + model-implied price */}
+      {/* Level + the chance that every pick comes in */}
       <div className="flex items-center justify-between mb-3">
         <span className={cn('text-xs font-semibold px-2 py-0.5 rounded-sm', s.badgeBg)}>
           {ticket.emoji} {t(ticketLabel(ticket))}
         </span>
         <span className={cn('text-xl font-bold tabular-nums text-right', s.text)}>
-          {ticket.combined_odds}x
-          <span className="block text-[9px] font-medium uppercase tracking-wider text-muted-foreground">{t('model-implied price')}</span>
+          {Math.round(ticket.combined_probability * 100)}{'\u00A0'}%
+          <span className="block text-[12.5px] font-medium text-muted-foreground">{t('all picks together')}</span>
         </span>
       </div>
 
@@ -92,7 +92,7 @@ export function TicketSummarySection() {
     return (
       <section>
         <div className="flex items-center justify-between mb-4">
-          <div><h2 className="section-title">🎯 {t("Today's coupons")}</h2><p className="mt-1 text-xs text-muted-foreground">{t('Ready-made combinations, from cautious to bold.')}</p></div>
+          <div><h2 className="section-title">🎯 {t("Today's combos")}</h2><p className="mt-1 text-xs text-muted-foreground">{t('Ready-made combinations, from cautious to bold.')}</p></div>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {[1, 2, 3, 4].map((i) => (
@@ -108,7 +108,7 @@ export function TicketSummarySection() {
   return (
     <section>
       <div className="flex items-center justify-between mb-4">
-        <div><h2 className="section-title">🎯 {t("Today's coupons")}</h2><p className="mt-1 text-xs text-muted-foreground">{t('Ready-made combinations, from cautious to bold.')}</p></div>
+        <div><h2 className="section-title">🎯 {t("Today's combos")}</h2><p className="mt-1 text-xs text-muted-foreground">{t('Ready-made combinations, from cautious to bold.')}</p></div>
         <Link
           href="/picks"
           className="flex items-center gap-1 text-xs text-primary hover:underline shrink-0"

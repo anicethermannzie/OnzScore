@@ -3,6 +3,7 @@
 # Déclenchement :
 #  - automatiquement quand la CI est VERTE sur develop  -> staging
 #  - automatiquement quand la CI est VERTE sur main     -> production
+#    (seule la CI déclenchée par un `push` compte, pas celle d'une pull_request)
 #  - à la main (Actions > cd > Run workflow) pour redéployer / revenir à un SHA précis
 #
 # ⚠️ GitHub n'exécute un workflow `workflow_run` que depuis la version présente sur la
@@ -42,7 +43,11 @@ permissions:
 
 jobs:
   plan:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # Un seul déploiement par push : la CI tourne aussi en `pull_request` sur develop (PR de release
+    # develop -> main), ce qui déclenchait un 2e CD pour le même SHA. On ne suit que la CI du `push`.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     outputs:
       env: ${{ steps.p.outputs.env }}

@@ -1,4 +1,6 @@
 'use client';
+import { BrandText } from '@/components/common/BrandText';
+
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
@@ -75,7 +77,7 @@ export function InstallAppBanner({ className }: { className?: string }) {
       <div className={cn('flex items-center gap-3 rounded-xl border border-primary/30 bg-card p-3 md:p-4', className)}>
         <Image src="/icons/icon-192.png" alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-lg" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">{t('Install the OnzScore app')}</p>
+          <p className="text-sm font-semibold"><BrandText>{t('Install the OnzScore app')}</BrandText></p>
           <p className="text-xs text-muted-foreground">
             {inapp
               ? (android ? t('Open this page in Chrome to install it on your phone.') : t('Open this page in Safari to install it on your iPhone.'))
@@ -95,7 +97,7 @@ export function InstallAppBanner({ className }: { className?: string }) {
 
       <Sheet open={iosOpen} onOpenChange={setIosOpen}>
         <SheetContent side="bottom" className="rounded-t-2xl pb-10">
-          <SheetTitle>{t('Install OnzScore on your iPhone')}</SheetTitle>
+          <SheetTitle><BrandText>{t('Install OnzScore on your iPhone')}</BrandText></SheetTitle>
           <SheetDescription>{t('Three taps, in Safari. The app then opens full screen from your home screen.')}</SheetDescription>
           <ol className="mt-2 space-y-4 text-sm">
             <li className="flex items-start gap-3">
@@ -117,7 +119,7 @@ export function InstallAppBanner({ className }: { className?: string }) {
 
       <Sheet open={inappOpen} onOpenChange={setInappOpen}>
         <SheetContent side="bottom" className="rounded-t-2xl pb-10">
-          <SheetTitle>{t('Open OnzScore in Safari')}</SheetTitle>
+          <SheetTitle><BrandText>{t('Open OnzScore in Safari')}</BrandText></SheetTitle>
           <SheetDescription>{t('You are in the browser of another app (WhatsApp, TikTok, Facebook…). It cannot install apps, Safari can.')}</SheetDescription>
           <ol className="mt-2 space-y-4 text-sm">
             <li className="flex items-start gap-3">

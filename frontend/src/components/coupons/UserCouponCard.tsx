@@ -41,7 +41,6 @@ export function UserCouponCard({ coupon, onDelete }: { coupon: UserCoupon; onDel
           <span className="label">{t('{n} picks', { n: coupon.legs.length })} · {t('saved {date}', { date: fmt(coupon.created_at) })}</span>
         </div>
         <div className="flex items-center gap-4 text-sm">
-          <span>{t('Odds')} <span className="num font-semibold">{coupon.combined_odds.toFixed(2)}</span></span>
           <span className="text-muted-foreground">{t('Probability')} <span className="num font-semibold text-foreground">{Math.round(coupon.combined_probability * 100)}%</span></span>
         </div>
       </header>
@@ -77,7 +76,7 @@ export function UserCouponCard({ coupon, onDelete }: { coupon: UserCoupon; onDel
         {!coupon.locked && (
           confirming ? (
             <span className="flex items-center gap-2">
-              <span>{t('Delete this coupon?')}</span>
+              <span>{t('Delete this combo?')}</span>
               <button type="button" onClick={() => void remove()} disabled={deleting} className="rounded border border-down/50 px-2 py-1 font-semibold text-down hover:bg-down/10 disabled:opacity-60">{t('Delete')}</button>
               <button type="button" onClick={() => setConfirming(false)} className="rounded border border-border px-2 py-1 hover:bg-muted">{t('Cancel')}</button>
             </span>

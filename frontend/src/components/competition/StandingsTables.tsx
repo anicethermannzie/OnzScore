@@ -17,7 +17,7 @@ const ZONE_BAR: Record<Exclude<Zone, null>, string> = {
 function Crest({ src, name }: { src?: string; name: string }) {
   return src
     ? <Image src={src} alt="" width={24} height={24} className="h-6 w-6 object-contain" />
-    : <span className="flex h-6 w-6 items-center justify-center rounded-full border border-border bg-muted text-[9px] font-semibold text-muted-foreground">{name.slice(0, 2).toUpperCase()}</span>;
+    : <span className="flex h-6 w-6 items-center justify-center rounded-full border border-border bg-muted text-[13px] font-semibold text-muted-foreground">{name.slice(0, 2).toUpperCase()}</span>;
 }
 
 function Form({ form }: { form?: string }) {
@@ -27,7 +27,7 @@ function Form({ form }: { form?: string }) {
   return (
     <span className="flex gap-0.5" aria-label={t('Last {count} results', { count: form.length })}>
       {form.slice(-5).split('').map((r, i) => (
-        <span key={i} className={cn('flex h-4 w-4 items-center justify-center rounded-sm text-[9px] font-bold text-background',
+        <span key={i} className={cn('flex h-4 w-4 items-center justify-center rounded-sm text-[13px] font-bold text-background',
           r === 'W' ? 'bg-primary' : r === 'D' ? 'bg-muted-foreground' : 'bg-down')}>{label[r] ?? r}</span>
       ))}
     </span>
