@@ -52,14 +52,14 @@ export function CompetitionSelect({ value, onChange }: { value: number; onChange
   const { t } = useLocale();
   return (
     <div className="px-3.5 pt-3">
-      <label className="relative flex h-12 items-center rounded-full border border-chalk bg-surface pl-4 pr-10 focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-pitch">
+      <label className="relative flex h-11 items-center rounded-full border border-chalk bg-surface pl-4 pr-10 focus-within:outline focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-pitch">
         <span className="sr-only">{t('Competition')}</span>
         <select
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
-          className="h-full w-full appearance-none bg-transparent text-[16px] font-semibold text-ink outline-none"
+          className="h-full w-full appearance-none bg-transparent text-[15px] font-semibold text-ink outline-none [color-scheme:dark]"
         >
-          {STATS_COMPETITIONS.map((c) => <option key={c.id} value={c.id}>{t(c.name)} · {t(c.country)}</option>)}
+          {STATS_COMPETITIONS.map((c) => <option key={c.id} value={c.id} style={{ backgroundColor: '#212121', color: '#F3F3F3' }}>{t(c.name)} · {t(c.country)}</option>)}
         </select>
         <ChevronDown className="pointer-events-none absolute right-4 h-5 w-5 text-ink-muted" aria-hidden="true" />
       </label>

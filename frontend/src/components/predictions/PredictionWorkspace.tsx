@@ -135,14 +135,14 @@ function useRecentForm(teamId: number, leagueId: number, season: number): FormRe
 }
 
 function FormRow({ team, form }: { team: ApiFixture['teams']['home']; form: FormResult[] }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const words: Record<FormResult, string> = { V: t('Win'), N: t('Draw'), D: t('Loss') };
   return (
     <div className="flex items-center gap-3 border-b border-chalk py-3.5 last:border-b-0">
       <TeamCrest src={team.logo} name="" size={22} />
       <span className="min-w-0 flex-1 truncate text-[15.5px] font-semibold text-ink">{team.name}</span>
       <span className="flex shrink-0 gap-2">
-        {form.map((result, i) => <FormBall key={i} result={result} size={26} label={words[result]} />)}
+        {form.map((result, i) => <FormBall key={i} result={result} size={26} label={words[result]} letter={locale === 'en' ? ({ V: 'W', N: 'D', D: 'L' } as const)[result] : undefined} />)}
       </span>
     </div>
   );

@@ -34,12 +34,13 @@ describe('BallIcon', () => {
 
 describe('FormBall', () => {
   it.each([
-    ['V', '#12C892', 'Victoire'],
-    ['N', '#D9E1DD', 'Nul'],
-    ['D', '#E4A29C', 'Défaite'],
-  ] as const)('%s uses patch %s and is announced as %s', (result, patch, label) => {
+    ['V', '#087D45', 'Victoire'],
+    ['N', '#4B5563', 'Nul'],
+    ['D', '#B83B3B', 'Défaite'],
+  ] as const)('%s uses background %s and is announced as %s', (result, background, label) => {
     const out = html(<FormBall result={result} />);
-    expect(out).toContain(`fill="${patch}"`);
+    expect(out).toContain(`background-color:${background}`);
+    expect(out).toContain('color:#FFFFFF');
     expect(out).toContain(`aria-label="${label}"`);
     expect(out).toContain(`>${result}</span>`);
   });
