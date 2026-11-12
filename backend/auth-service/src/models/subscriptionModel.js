@@ -18,6 +18,22 @@ async function setStripeCustomerId(userId, stripeCustomerId) {
   );
 }
 
+/**
+ * Store the Stripe customer id only if the user has none yet, and return the id
+ * that is stored afterwards. Two concurrent checkouts both create a customer;
+ * the second write must not overwrite the first, or one customer is orphaned
+ * and the user's history splits across two.
+ * @returns {Promise<string|null>} null when the user does not exist
+ */
+async function setStripeCustomerIdIfUnset(userId, stripeCustomerId) {
+  const { rows } = await pool.query(
+    `UPDATE users SET stripe_customer_id = COALESCE(stripe_customer_id, $2), updated_at = NOW()
+      WHERE id = $1 RETURNING stripe_customer_id`,
+    [userId, stripeCustomerId]
+  );
+  return rows[0]?.stripe_customer_id ?? null;
+}
+
 /** @returns {Promise<string|null>} */
 async function getStripeCustomerId(userId) {
   const { rows } = await pool.query(
@@ -270,6 +286,7 @@ async function claimWebhookEvent(client, eventId, eventType) {
 
 module.exports = {
   setStripeCustomerId,
+  setStripeCustomerIdIfUnset,
   getStripeCustomerId,
   findUserIdByStripeCustomerId,
   setPlan,

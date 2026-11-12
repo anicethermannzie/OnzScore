@@ -21,6 +21,7 @@ mockStripeClient.customers.create = jest.fn();
 mockStripeClient.checkout.sessions.create = jest.fn();
 mockStripeClient.billingPortal.sessions.create = jest.fn();
 mockStripeClient.subscriptions.retrieve = jest.fn();
+mockStripeClient.customers.del = jest.fn();
 
 const WEBHOOK_SECRET = 'whsec_test_secret';
 const PRICE_ID = 'price_test_vip_monthly';
@@ -35,6 +36,8 @@ jest.mock('../src/config/stripe', () => ({
   getStripeClient: jest.fn(() => mockStripeClient),
   getPriceId: () => 'price_test_vip_monthly',
   getWebhookSecret: () => 'whsec_test_secret',
+  APP_TAG: 'onzscore',
+  isTaxEnabled: jest.fn(() => false),
   getPassPriceId: () => null,
   getPassDays: () => 3,
 }));
@@ -49,6 +52,7 @@ jest.mock('../src/models/userModel');
 const { pool } = require('../src/config/database');
 const subscriptionModel = require('../src/models/subscriptionModel');
 const userModel = require('../src/models/userModel');
+const logger = require('../src/utils/logger');
 const billingController = require('../src/controllers/billingController');
 
 function makeRes() {
@@ -83,10 +87,18 @@ beforeEach(() => {
 // ── createCheckoutSession ─────────────────────────────────────────────────────
 
 describe('createCheckoutSession', () => {
+  // Automocked functions keep their implementation across tests: reset the
+  // ones these tests depend on so no test inherits another's state.
+  beforeEach(() => {
+    subscriptionModel.findLatestByUserId.mockResolvedValue(null);
+    require('../src/config/stripe').isTaxEnabled.mockReturnValue(false);
+  });
+
   test('creates a Stripe customer on first checkout and persists the id', async () => {
     userModel.findById.mockResolvedValue({ id: 7, email: 'a@example.com' });
     subscriptionModel.getStripeCustomerId.mockResolvedValue(null);
     mockStripeClient.customers.create.mockResolvedValue({ id: 'cus_new' });
+    subscriptionModel.setStripeCustomerIdIfUnset.mockResolvedValueOnce('cus_new');
     mockStripeClient.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.stripe.com/session/abc' });
 
     const req = { user: { id: 7 } };
@@ -94,9 +106,9 @@ describe('createCheckoutSession', () => {
     await billingController.createCheckoutSession(req, res);
 
     expect(mockStripeClient.customers.create).toHaveBeenCalledWith(
-      expect.objectContaining({ email: 'a@example.com', metadata: { userId: '7' } })
+      expect.objectContaining({ email: 'a@example.com', metadata: { userId: '7', app: 'onzscore' } })
     );
-    expect(subscriptionModel.setStripeCustomerId).toHaveBeenCalledWith(7, 'cus_new');
+    expect(subscriptionModel.setStripeCustomerIdIfUnset).toHaveBeenCalledWith(7, 'cus_new');
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ url: 'https://checkout.stripe.com/session/abc' });
   });
@@ -139,6 +151,110 @@ describe('createCheckoutSession', () => {
     await billingController.createCheckoutSession({ user: { id: 7 } }, res);
 
     expect(res.statusCode).toBe(503);
+  });
+
+  test('tags every Stripe object it creates, so webhooks on the shared account can tell them apart', async () => {
+    userModel.findById.mockResolvedValue({ id: 7, email: 'a@example.com' });
+    subscriptionModel.getStripeCustomerId.mockResolvedValue(null);
+    mockStripeClient.customers.create.mockResolvedValue({ id: 'cus_new' });
+    subscriptionModel.setStripeCustomerIdIfUnset.mockResolvedValueOnce('cus_new');
+    mockStripeClient.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.stripe.com/t' });
+
+    await billingController.createCheckoutSession({ user: { id: 7 } }, makeRes());
+
+    const tag = { userId: '7', app: 'onzscore' };
+    expect(mockStripeClient.customers.create).toHaveBeenCalledWith(expect.objectContaining({ metadata: tag }));
+    expect(mockStripeClient.checkout.sessions.create).toHaveBeenCalledWith(
+      expect.objectContaining({ metadata: tag, subscription_data: { metadata: tag } })
+    );
+  });
+
+  test.each(['active', 'trialing', 'past_due'])('refuses a second checkout while a %s subscription exists', async (status) => {
+    userModel.findById.mockResolvedValue({ id: 7, email: 'a@example.com' });
+    subscriptionModel.findLatestByUserId.mockResolvedValue({ status });
+
+    const res = makeRes();
+    await billingController.createCheckoutSession({ user: { id: 7 } }, res);
+
+    expect(res.statusCode).toBe(409);
+    expect(res.body.code).toBe('ALREADY_SUBSCRIBED');
+    expect(mockStripeClient.customers.create).not.toHaveBeenCalled();
+    expect(mockStripeClient.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  test('allows a new checkout once the previous subscription was canceled', async () => {
+    userModel.findById.mockResolvedValue({ id: 7, email: 'a@example.com' });
+    subscriptionModel.findLatestByUserId.mockResolvedValue({ status: 'canceled' });
+    subscriptionModel.getStripeCustomerId.mockResolvedValue('cus_existing');
+    mockStripeClient.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.stripe.com/again' });
+
+    const res = makeRes();
+    await billingController.createCheckoutSession({ user: { id: 7 } }, res);
+
+    expect(res.statusCode).toBe(200);
+  });
+
+  test('when a concurrent checkout stored its customer first, uses that one and deletes the orphan', async () => {
+    userModel.findById.mockResolvedValue({ id: 7, email: 'a@example.com' });
+    subscriptionModel.getStripeCustomerId.mockResolvedValue(null);
+    mockStripeClient.customers.create.mockResolvedValue({ id: 'cus_mine' });
+    subscriptionModel.setStripeCustomerIdIfUnset.mockResolvedValueOnce('cus_theirs');
+    mockStripeClient.customers.del.mockResolvedValueOnce({});
+    mockStripeClient.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.stripe.com/race' });
+
+    const res = makeRes();
+    await billingController.createCheckoutSession({ user: { id: 7 } }, res);
+
+    expect(res.statusCode).toBe(200);
+    expect(mockStripeClient.checkout.sessions.create).toHaveBeenCalledWith(
+      expect.objectContaining({ customer: 'cus_theirs' })
+    );
+    expect(mockStripeClient.customers.del).toHaveBeenCalledWith('cus_mine');
+  });
+
+  test('an orphan customer that cannot be deleted does not fail the checkout', async () => {
+    userModel.findById.mockResolvedValue({ id: 7, email: 'a@example.com' });
+    subscriptionModel.getStripeCustomerId.mockResolvedValue(null);
+    mockStripeClient.customers.create.mockResolvedValue({ id: 'cus_mine' });
+    subscriptionModel.setStripeCustomerIdIfUnset.mockResolvedValueOnce('cus_theirs');
+    mockStripeClient.customers.del.mockRejectedValueOnce(new Error('stripe unreachable'));
+    mockStripeClient.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.stripe.com/race2' });
+
+    const res = makeRes();
+    await billingController.createCheckoutSession({ user: { id: 7 } }, res);
+
+    expect(res.statusCode).toBe(200);
+  });
+
+  test('404s when the user disappears before the customer id can be stored', async () => {
+    userModel.findById.mockResolvedValue({ id: 7, email: 'a@example.com' });
+    subscriptionModel.getStripeCustomerId.mockResolvedValue(null);
+    mockStripeClient.customers.create.mockResolvedValue({ id: 'cus_mine' });
+    subscriptionModel.setStripeCustomerIdIfUnset.mockResolvedValueOnce(null);
+
+    const res = makeRes();
+    await billingController.createCheckoutSession({ user: { id: 7 } }, res);
+
+    expect(res.statusCode).toBe(404);
+    expect(mockStripeClient.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  test('sends Stripe Tax parameters only when STRIPE_TAX_ENABLED is on', async () => {
+    userModel.findById.mockResolvedValue({ id: 7, email: 'a@example.com' });
+    subscriptionModel.getStripeCustomerId.mockResolvedValue('cus_existing');
+    mockStripeClient.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.stripe.com/tax' });
+
+    await billingController.createCheckoutSession({ user: { id: 7 } }, makeRes());
+    expect(mockStripeClient.checkout.sessions.create.mock.calls[0][0]).not.toHaveProperty('automatic_tax');
+
+    require('../src/config/stripe').isTaxEnabled.mockReturnValueOnce(true);
+    await billingController.createCheckoutSession({ user: { id: 7 } }, makeRes());
+    expect(mockStripeClient.checkout.sessions.create.mock.calls[1][0]).toMatchObject({
+      automatic_tax: { enabled: true },
+      customer_update: { address: 'auto', name: 'auto' },
+      billing_address_collection: 'required',
+      tax_id_collection: { enabled: true },
+    });
   });
 });
 
@@ -415,6 +531,91 @@ describe('webhook', () => {
     expect(res.statusCode).toBe(200);
     expect(subscriptionModel.applyBillingEvent).not.toHaveBeenCalled();
     expect(client.calls).toContain('COMMIT');
+  });
+
+  describe('events from other activities on the shared Stripe account', () => {
+    let errorSpy;
+    let infoSpy;
+    beforeEach(() => {
+      errorSpy = jest.spyOn(logger, 'error').mockImplementation(() => {});
+      infoSpy = jest.spyOn(logger, 'info').mockImplementation(() => {});
+    });
+    afterEach(() => {
+      errorSpy.mockRestore();
+      infoSpy.mockRestore();
+    });
+
+    async function deliver(payload) {
+      const client = makeTxClient();
+      pool.connect.mockResolvedValue(client);
+      subscriptionModel.claimWebhookEvent.mockResolvedValue(true);
+      const res = makeRes();
+      await billingController.webhook(signedRequest(payload), res);
+      return res;
+    }
+
+    test('a checkout tagged for another app never maps to our user, even if its userId matches one', async () => {
+      const res = await deliver({
+        id: 'evt_f1', type: 'checkout.session.completed',
+        data: { object: {
+          mode: 'subscription', customer: 'cus_foreign', subscription: 'sub_foreign',
+          metadata: { userId: '7', app: 'other-app' },
+        } },
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(subscriptionModel.applyBillingEvent).not.toHaveBeenCalled();
+      expect(mockStripeClient.subscriptions.retrieve).not.toHaveBeenCalled();
+      expect(errorSpy).not.toHaveBeenCalled();
+      expect(infoSpy).toHaveBeenCalled();
+    });
+
+    test('an untagged object from an unknown customer is acknowledged at info level, not error', async () => {
+      const res = await deliver({
+        id: 'evt_f2', type: 'checkout.session.completed',
+        data: { object: { mode: 'subscription', customer: 'cus_zahtech_client', subscription: 'sub_z', metadata: {} } },
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(subscriptionModel.applyBillingEvent).not.toHaveBeenCalled();
+      expect(errorSpy).not.toHaveBeenCalled();
+    });
+
+    test('our own tagged object that cannot be mapped to a user is still an error', async () => {
+      const res = await deliver({
+        id: 'evt_f3', type: 'checkout.session.completed',
+        data: { object: { mode: 'subscription', customer: 'cus_lost', subscription: 'sub_l', metadata: { app: 'onzscore' } } },
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('unrecognised customer'), expect.anything()
+      );
+    });
+
+    test('a failed payment of another app\'s subscription is info, ours missing from the database is an error', async () => {
+      subscriptionModel.findUserIdByStripeSubscriptionId.mockResolvedValueOnce(null);
+      await deliver({
+        id: 'evt_f4', type: 'invoice.payment_failed',
+        data: { object: {
+          id: 'in_f', customer: 'cus_f', billing_reason: 'subscription_cycle', attempt_count: 1,
+          parent: { subscription_details: { subscription: 'sub_f', metadata: { app: 'other-app' } } },
+        } },
+      });
+      expect(errorSpy).not.toHaveBeenCalled();
+
+      subscriptionModel.findUserIdByStripeSubscriptionId.mockResolvedValueOnce(null);
+      await deliver({
+        id: 'evt_f5', type: 'invoice.payment_failed',
+        data: { object: {
+          id: 'in_o', customer: 'cus_o', billing_reason: 'subscription_cycle', attempt_count: 1,
+          parent: { subscription_details: { subscription: 'sub_o', metadata: { app: 'onzscore', userId: '7' } } },
+        } },
+      });
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('invoice.payment_failed'), expect.anything()
+      );
+    });
   });
 
   test('a processing failure rolls back so Stripe\'s retry is reprocessed, not skipped', async () => {

@@ -20,6 +20,23 @@ const logger = require('../utils/logger');
 
 let client = null;
 
+/**
+ * Tag put in the metadata of every Stripe object this service creates. The
+ * Stripe account belongs to ZahTech and is shared with its other activities, so
+ * a webhook endpoint also receives events that have nothing to do with
+ * OnzScore. The tag is how we tell ours from theirs.
+ */
+const APP_TAG = 'onzscore';
+
+/**
+ * Stripe Tax is opt-in: Checkout rejects `automatic_tax` until the account has
+ * a head-office address and Tax is activated in the dashboard, so turning it
+ * on by default would break every checkout on an account not yet set up.
+ */
+function isTaxEnabled() {
+  return process.env.STRIPE_TAX_ENABLED === 'true';
+}
+
 function getStripeClient() {
   if (client) return client;
 
@@ -83,4 +100,4 @@ function getPassDays() {
   return Number.isInteger(days) && days >= 1 && days <= 31 ? days : 3;
 }
 
-module.exports = { getStripeClient, getPriceId, getWebhookSecret, getPassPriceId, getPassDays, warnIfUnconfigured };
+module.exports = { getStripeClient, getPriceId, getWebhookSecret, getPassPriceId, getPassDays, warnIfUnconfigured, APP_TAG, isTaxEnabled };
