@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 import { authApi } from '@/lib/api';
 import { authTokens } from '@/lib/authTokens';
+import { idleSession } from '@/lib/idleSession';
+import { disconnectSocket } from '@/lib/socket';
+import { resetUserState } from '@/stores/resetStores';
 import type { User } from '@/types';
 import { tk } from '@/i18n/translate';
 function message(err: unknown, fallback: string) {
@@ -18,6 +21,7 @@ interface AuthState {
   login: (email: string, password: string) => Promise<void>;
   register: (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null) => Promise<void>;
   logout: () => Promise<void>;
+  expireSession: () => Promise<void>;
   deleteAccount: (password: string) => Promise<void>;
   forgotPassword: (email: string) => Promise<void>;
   resetPassword: (token: string, password: string) => Promise<void>;
@@ -26,13 +30,14 @@ interface AuthState {
   clearError: () => void;
 }
 let initialization: Promise<void> | null = null;
+let idleRevocation: Promise<void> | null = null;
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null, isAuthenticated: false, isLoading: false, initialized: false, error: null,
-  setAuth: (user, access) => { authTokens.setAccess(access); set({ user, isAuthenticated: true, initialized: true, error: null }); },
+  setAuth: (user, access) => { idleSession.ensureStarted(); authTokens.setAccess(access); set({ user, isAuthenticated: true, initialized: true, error: null }); },
   setAccessToken: authTokens.setAccess,
   login: async (email, password) => {
     set({ isLoading: true, error: null });
-    try { if (initialization) await initialization; const { data } = await authApi.login(email, password); get().setAuth(data.user, data.accessToken); }
+    try { if (initialization) await initialization; if (idleRevocation) await idleRevocation; const { data } = await authApi.login(email, password); idleSession.start(); get().setAuth(data.user, data.accessToken); }
     catch (err) { const error = message(err, 'Login failed. Please try again.'); set({ error }); throw new Error(error); }
     finally { set({ isLoading: false }); }
   },
@@ -46,6 +51,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try { await authApi.logout(); }
     catch (err) { set({ error: tk('Logout failed. Please retry.') }); throw err; }
     authTokens.clear(); set({ user: null, isAuthenticated: false, error: null });
+  },
+  expireSession: async () => {
+    // Clear private UI immediately, even offline. The persisted marker prevents
+    // the HttpOnly cookie from silently restoring this session on reload.
+    idleSession.expire();
+    disconnectSocket();
+    authTokens.clear();
+    set({ user: null, isAuthenticated: false, error: null });
+    resetUserState();
+    if (!idleRevocation) idleRevocation = authApi.logout().then(() => undefined, () => undefined).finally(() => { idleRevocation = null; });
+    await idleRevocation;
   },
   deleteAccount: async (password) => {
     set({ isLoading: true, error: null });
@@ -70,6 +86,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     finally { set({ isLoading: false }); }
   },
   refreshAccessToken: async () => {
+    if (idleSession.remaining() <= 0) throw new Error('Session expired after inactivity');
     const { data } = await authApi.refreshToken();
     // A logout may clear credentials between refresh publication and this
     // continuation. Do not republish a response from the previous identity.
@@ -78,7 +95,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initialize: () => {
     if (!initialization) initialization = (async () => {
       try { localStorage.removeItem('betaction-auth'); } catch { /* Storage may be disabled. */ }
-      try { await get().refreshAccessToken(); }
+      try {
+        if (idleSession.remaining() <= 0) await get().expireSession();
+        else await get().refreshAccessToken();
+      }
       catch { authTokens.clear(); set({ user: null, isAuthenticated: false }); }
       finally { set({ initialized: true }); }
     })();

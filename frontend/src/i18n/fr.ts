@@ -1508,4 +1508,9 @@ export const fr: Record<string, string> = {
   "See team streaks": "Voir les séries d’équipes",
   "Skip to content": "Aller au contenu",
   "Football": "Football",
+  'Session expiring soon': 'Votre session va expirer',
+  'Still here?': 'Vous êtes toujours là ?',
+  'You will be signed out in one minute due to inactivity.': 'Vous serez déconnecté dans une minute en raison de votre inactivité.',
+  'Stay signed in': 'Rester connecté',
+  'You were signed out after 30 minutes of inactivity. Please sign in again.': 'Vous avez été déconnecté après 30 minutes d’inactivité. Veuillez vous reconnecter.',
 };

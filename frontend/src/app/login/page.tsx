@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useHydrated } from '@/hooks/useHydrated';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 
@@ -17,10 +17,10 @@ export default function LoginPage() {
 
   const [email,        setEmail]        = useState('');
   const [password,     setPassword]     = useState('');
-  const hydrated = useHydrated();
-  const params = hydrated ? new URLSearchParams(window.location.search) : null;
+  const params = useSearchParams();
   const registered = params?.get('registered') === '1';
   const resetDone = params?.get('reset') === '1';
+  const expired = params?.get('expired') === '1';
   const [submitError,  setSubmitError]  = useState('');
 
 
@@ -42,6 +42,7 @@ export default function LoginPage() {
       subtitle={t('Sign in to continue to OnzScore intelligence.')}
     >
       {/* Registration success banner */}
+      {expired && <SuccessAlert message={t('You were signed out after 30 minutes of inactivity. Please sign in again.')} />}
       {registered && (
         <SuccessAlert message={t('Account created! Sign in to get started.')} />
       )}
