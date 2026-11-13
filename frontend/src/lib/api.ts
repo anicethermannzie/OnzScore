@@ -1,6 +1,7 @@
 import axios, { type AxiosError, type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import type { Competition, MatchOutcome, User, UserCoupon, UserCouponLegInput, UserCouponsResponse, WellbeingSummary, BudgetCurrency } from '@/types';
 import { authTokens } from '@/lib/authTokens';
+import { idleSession } from '@/lib/idleSession';
 import type { TeamSearchResponse } from '@/lib/search';
 import type { LeagueStats, TeamSummary } from '@/lib/leagueStats';
 import { cached, seedFixtures } from '@/lib/apiCache';
@@ -11,12 +12,14 @@ const authClient = axios.create({ baseURL: '/api', withCredentials: true, timeou
   headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'BetAction' } });
 let refreshing: Promise<AxiosResponse<{ user: User; accessToken: string }>> | null = null;
 function refreshSession() {
+  if (idleSession.remaining() <= 0) return Promise.reject(new Error('Session expired after inactivity'));
   if (!refreshing) {
     const version = authTokens.getVersion();
     const refresh = async () => {
+      if (idleSession.remaining() <= 0) throw new Error('Session expired after inactivity');
       const response = await authClient.post<{ user: User; accessToken: string }>('/auth/refresh-token');
       // Logout/identity changes invalidate outstanding refresh responses.
-      if (authTokens.getVersion() !== version) throw new Error('Authentication changed during refresh');
+      if (authTokens.getVersion() !== version || idleSession.remaining() <= 0) throw new Error('Authentication changed during refresh');
       authTokens.setAccess(response.data.accessToken, 'refresh');
       return response;
     };
@@ -31,7 +34,7 @@ function refreshSession() {
   return refreshing!;
 }
 function attachAccessToken(config: InternalAxiosRequestConfig) {
-  const token = authTokens.getAccess();
+  const token = idleSession.remaining() > 0 ? authTokens.getAccess() : null;
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 }
