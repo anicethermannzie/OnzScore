@@ -4,6 +4,9 @@
  * the code has no French entry here.
  */
 export const fr: Record<string, string> = {
+  'Loading predictions…': 'Chargement des pronostics…',
+  'Predictions could not be loaded. The match schedule is still available.': 'Impossible de charger les pronostics. Le calendrier des matchs reste disponible.',
+  'Retry predictions': 'Réessayer les pronostics',
   '$5.99/month, cancel anytime. Saved sets remain on this device.': '5,99 $/mois, résiliable à tout moment. Les sélections enregistrées restent sur cet appareil.',
   '+{n} more': '+{n} de plus',
   ', top right. Done!': ', en haut à droite. C’est fait !',

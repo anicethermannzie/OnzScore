@@ -13,7 +13,7 @@ const cacheKeys = {
   liveMatches: () => 'cache:/matches/live',
 
   /** All fixtures for a given date (YYYY-MM-DD) */
-  matchesByDate: (date) => `cache:/matches/date/${date}`,
+  matchesByDate: (date, tz = null) => `cache:/matches/date/${date}${tz ? `?tz=${encodeURIComponent(tz)}` : ""}`,
 
   /** Single fixture details */
   matchById: (id) => `cache:/matches/${id}`,
