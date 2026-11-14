@@ -9,6 +9,8 @@ const {
   validateChangePassword,
   validateForgotPassword,
   validateResetPassword,
+  validateVerifyCode,
+  validateResendCode,
 } = require('../validators/authValidator');
 
 const router = Router();
@@ -22,6 +24,12 @@ router.post('/register', validateRegister, authController.register);
 // POST /api/auth/login
 router.post('/login', validateLogin, authController.login);
 
+// POST /api/auth/verify-code  (finishes a registration or a sign-in from a new device)
+router.post('/verify-code', validateVerifyCode, authController.verifyCode);
+
+// POST /api/auth/resend-code  ("Renvoyer le code")
+router.post('/resend-code', validateResendCode, authController.resendCode);
+
 // POST /api/auth/refresh-token
 router.post('/refresh-token', authController.refreshToken);
 
@@ -33,6 +41,11 @@ router.delete('/account', authenticate, validateDeleteAccount, authController.de
 
 // POST /api/auth/change-password  (protected)
 router.post('/change-password', authenticate, validateChangePassword, authController.changePassword);
+
+// Devices signed in to the account (profile): list, sign one out, sign all the others out  (protected)
+router.get('/sessions', authenticate, authController.listSessions);
+router.post('/sessions/revoke-others', authenticate, authController.revokeOtherSessions);
+router.delete('/sessions/:id', authenticate, authController.revokeSession);
 
 // POST /api/auth/forgot-password
 router.post('/forgot-password', validateForgotPassword, passwordResetController.forgotPassword);

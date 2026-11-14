@@ -10,6 +10,10 @@ jest.mock('../src/models/subscriptionModel');
 jest.mock('../src/models/referralModel');
 jest.mock('../src/models/sessionModel');
 jest.mock('../src/models/authAttemptModel');
+jest.mock('../src/models/trustedDeviceModel');
+jest.mock('../src/services/challengeService', () => ({
+  issue: jest.fn(), CodeLimitError: class CodeLimitError extends Error {},
+}));
 jest.mock('../src/config/stripe', () => ({ getStripeClient: jest.fn() }));
 jest.mock('../src/utils/sessionCookie', () => ({ set: jest.fn(), clear: jest.fn() }));
 jest.mock('../src/utils/jwt', () => ({ generateAccessToken: jest.fn(() => 'access-token') }));
@@ -19,6 +23,7 @@ const bcrypt = require('bcryptjs');
 const userModel = require('../src/models/userModel');
 const sessions = require('../src/models/sessionModel');
 const attempts = require('../src/models/authAttemptModel');
+const trustedDevices = require('../src/models/trustedDeviceModel');
 const { DUMMY_HASH } = require('../src/utils/passwordHash');
 const authController = require('../src/controllers/authController');
 
@@ -28,17 +33,21 @@ function makeRes() {
     body: undefined,
     status(code) { this.statusCode = code; return this; },
     json(body) { this.body = body; return this; },
+    cookie: jest.fn(),
+    clearCookie: jest.fn(),
   };
 }
 
 const loginReq = (email = 'user@example.com', password = 'Correct-horse-1') => ({ body: { email, password } });
-const user = { id: 7, email: 'user@example.com', role: 'user', password_hash: 'stored-hash' };
+// A verified account on a remembered device: the two extra steps do not apply.
+const user = { id: 7, email: 'user@example.com', role: 'user', password_hash: 'stored-hash', email_verified_at: new Date('2026-01-01') };
 
 beforeEach(() => {
   jest.clearAllMocks();
   attempts.isLocked.mockResolvedValue(false);
   attempts.registerFailure.mockResolvedValue({ failures: 1, lockedMinutes: 0 });
   userModel.findByEmail.mockResolvedValue(user);
+  trustedDevices.isTrusted.mockResolvedValue(true);
   // clearAllMocks keeps implementations: reset the one a test overrides.
   userModel.updatePassword.mockReset().mockResolvedValue(undefined);
   bcrypt.compare.mockResolvedValue(true);

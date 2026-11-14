@@ -92,6 +92,18 @@ app.post('/api/auth/billing/mobile-money/notify', notifyLimiter, mobileMoneyCont
 
 app.use('/api/auth/login', credentialLimiter);
 app.use('/api/auth/register', credentialLimiter);
+// Entering a code is a guess at a secret, so it gets the same tight budget as a password. Asking for
+// a new code counts every request (like forgot-password below): it sends an e-mail. The per-request
+// and per-account limits (1 a minute, 6 per request, 10 an hour) are in challengeModel / challengeService.
+app.use('/api/auth/verify-code', credentialLimiter);
+const resendCodeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many attempts. Please wait 15 minutes and try again.', code: 'too_many_attempts' },
+});
+app.use('/api/auth/resend-code', resendCodeLimiter);
 // forgot-password always answers 200 (so it cannot reveal which addresses have
 // an account). credentialLimiter skips successful responses, which would mean it
 // never counted a single forgot-password request: this one counts every request.

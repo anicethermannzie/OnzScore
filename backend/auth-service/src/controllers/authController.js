@@ -10,10 +10,19 @@ const { getStripeClient } = require('../config/stripe');
 const logger = require('../utils/logger');
 const attempts = require('../models/authAttemptModel');
 const { DUMMY_HASH, hashPassword, needsRehash } = require('../utils/passwordHash');
+const challenges = require('../models/challengeModel');
+const trustedDevices = require('../models/trustedDeviceModel');
+const challengeService = require('../services/challengeService');
+const deviceCookie = require('../utils/deviceCookie');
+const { deviceLabel } = require('../utils/deviceLabel');
+const otp = require('../utils/otp');
 
 // One message for every way a sign-in can fail (unknown address, wrong password,
 // locked address), so the response never tells an attacker which one it was.
 const INVALID_CREDENTIALS = 'Invalid email or password';
+// Shown to the person whose session a third sign-in pushed out. The client translates it.
+const SESSION_REPLACED = 'Your account was opened on another device.';
+const TOO_MANY_CODES = 'Too many codes were requested. Please try again later.';
 
 /** Shape the user object returned to the client. Never leak password_hash. */
 function publicUser(user) {
@@ -26,7 +35,30 @@ function publicUser(user) {
     vipPassUntil: user.vip_pass_until ?? null,
     trialEndsAt: user.trial_ends_at ?? null,
     createdAt: user.created_at,
+    emailVerified: Boolean(user.email_verified_at),
+    locale: user.locale === 'en' ? 'en' : 'fr',
   };
+}
+
+/** The person's browser, as a short label ("iPhone · Safari"), from the User-Agent. */
+const deviceOf = (req) => deviceLabel(req.headers && req.headers['user-agent']);
+
+/**
+ * Open a session for a user whose identity is fully proven (password and, when needed, e-mail code):
+ * cookie, access token, and the "remember this device" cookie if they asked for it.
+ */
+async function openSession(req, res, user, { rememberDevice = false } = {}) {
+  const label = deviceOf(req);
+  const session = await sessions.create(user.id, { deviceLabel: label });
+  const accessToken = generateAccessToken({
+    id: user.id, email: user.email, role: user.role, sid: session.id, ...claimsFor(user),
+  });
+  cookie.set(res, session);
+  if (rememberDevice) {
+    const device = await trustedDevices.issue(user.id, label);
+    deviceCookie.set(res, device);
+  }
+  return accessToken;
 }
 
 /**
@@ -37,7 +69,7 @@ function publicUser(user) {
  */
 async function register(req, res) {
   try {
-    const { username, email, password } = req.body;
+    const { username, email, password, locale } = req.body;
 
     const existing = await userModel.findByEmail(email);
     if (existing) {
@@ -45,16 +77,27 @@ async function register(req, res) {
     }
 
     const passwordHash = await hashPassword(password);
-    const user = await userModel.create({ username, email, passwordHash });
+    const user = await userModel.create({ username, email, passwordHash, locale });
     // Best effort: a broken referral must never cost us the signup.
     if (req.body.referralCode) {
       try { await referralModel.attachReferrer(user.id, req.body.referralCode); }
       catch (err) { logger.warn('Referral not recorded', { error: err.message, userId: user.id }); }
     }
 
+    // The account cannot reach the signed-in pages until the address is verified: the client
+    // sends the person to the code screen with this request.
+    let challenge;
+    try {
+      challenge = await challengeService.issue(user, 'verify_email');
+    } catch (err) {
+      if (err instanceof challengeService.CodeLimitError) return res.status(429).json({ error: TOO_MANY_CODES, code: 'too_many_codes' });
+      throw err;
+    }
+
     return res.status(201).json({
       message: 'Account created successfully',
       user: publicUser(user),
+      ...challenge,
     });
   } catch (err) {
     // The unique index is the real guard against duplicate accounts; the check
@@ -104,12 +147,23 @@ async function login(req, res) {
       }
     }
 
-    const session = await sessions.create(user.id);
-    const accessToken = generateAccessToken({
-      id: user.id, email: user.email, role: user.role, sid: session.id, ...claimsFor(user),
-    });
-    cookie.set(res, session);
+    // A correct password is not enough: the address must be verified (existing accounts are asked
+    // now, at their next sign-in), and an unknown device must be approved with an e-mailed code.
+    // A remembered device (cookie, 30 days) skips the second step only.
+    let purpose = null;
+    if (!user.email_verified_at) purpose = 'verify_email';
+    else if (!await trustedDevices.isTrusted(user.id, deviceCookie.read(req))) purpose = 'new_device';
+    if (purpose) {
+      try {
+        const challenge = await challengeService.issue(user, purpose, { device: deviceOf(req) });
+        return res.status(202).json({ message: 'Verification required', ...challenge });
+      } catch (err) {
+        if (err instanceof challengeService.CodeLimitError) return res.status(429).json({ error: TOO_MANY_CODES, code: 'too_many_codes' });
+        throw err;
+      }
+    }
 
+    const accessToken = await openSession(req, res, user);
     return res.status(200).json({
       message: 'Login successful',
       user: publicUser(user),
@@ -127,8 +181,13 @@ async function login(req, res) {
  */
 async function refreshToken(req, res) {
   try {
-    const session = await sessions.resolve(cookie.read(req), true);
-    if (!session) { cookie.clear(res); return res.status(401).json({ error: 'Invalid session' }); }
+    const token = cookie.read(req);
+    const session = await sessions.resolve(token, true);
+    if (!session) {
+      const replaced = await sessions.endReason(token) === 'replaced';
+      cookie.clear(res);
+      return res.status(401).json(replaced ? { error: SESSION_REPLACED, code: 'session_replaced' } : { error: 'Invalid session' });
+    }
     const user = await userModel.findById(session.user_id);
     if (!user) { cookie.clear(res); return res.status(401).json({ error: 'Invalid session' }); }
     cookie.set(res, session);
@@ -153,7 +212,7 @@ async function session(req, res) {
 
 async function logout(req, res) {
   try {
-    await sessions.revoke(cookie.read(req));
+    await sessions.revoke(cookie.read(req), 'logout');
     cookie.clear(res);
     return res.sendStatus(204);
   } catch (err) {
@@ -265,6 +324,9 @@ async function changePassword(req, res) {
 
     await userModel.updatePassword(user.id, await hashPassword(newPassword));
     await sessions.revokeOthers(user.id, req.user.sid);
+    // Remembered devices were approved with the old password: every one is forgotten, this browser too.
+    await trustedDevices.revokeAllForUser(user.id);
+    deviceCookie.clear(res);
     await attempts.clear(key);
 
     return res.status(200).json({ message: 'Your password has been changed.' });
@@ -274,4 +336,142 @@ async function changePassword(req, res) {
   }
 }
 
-module.exports = { register, login, refreshToken, getProfile, session, logout, deleteAccount, changePassword };
+const CODE_ERRORS = {
+  not_found: { status: 400, code: 'invalid_challenge', error: 'This request is no longer valid. Please sign in again.' },
+  used: { status: 400, code: 'invalid_challenge', error: 'This request is no longer valid. Please sign in again.' },
+  expired: { status: 410, code: 'expired_code', error: 'This code has expired. Ask for a new one.' },
+  too_many_attempts: { status: 429, code: 'too_many_attempts', error: 'Too many incorrect attempts. Ask for a new code.' },
+  invalid: { status: 400, code: 'invalid_code', error: 'Incorrect code.' },
+};
+const NOT_FOUND_BODY = { error: CODE_ERRORS.not_found.error, code: CODE_ERRORS.not_found.code };
+
+/**
+ * POST /api/auth/verify-code
+ * Body: { challengeId, code, rememberDevice? }
+ * Finishes a registration or a sign-in from a new device: a correct code opens the session (and,
+ * if asked, remembers this device for 30 days). A code works once, for 15 minutes, 5 attempts.
+ */
+async function verifyCode(req, res) {
+  try {
+    const { challengeId, code, rememberDevice } = req.body;
+
+    const ownerId = await challenges.ownerOf(challengeId);
+    if (ownerId === null) return res.status(400).json(NOT_FOUND_BODY);
+
+    // Wrong codes are also counted per account across requests, like wrong passwords: asking for a
+    // fresh code does not hand an attacker a fresh set of guesses.
+    const key = `verify:${ownerId}`;
+    if (await attempts.isLocked(key)) {
+      return res.status(429).json({ error: CODE_ERRORS.too_many_attempts.error, code: 'too_many_attempts' });
+    }
+
+    const result = await challenges.verify(challengeId, code);
+    if (!result.ok) {
+      if (result.reason === 'invalid') await attempts.registerFailure(key);
+      const failure = CODE_ERRORS[result.reason] || CODE_ERRORS.invalid;
+      return res.status(failure.status).json({
+        error: failure.error, code: failure.code,
+        ...(result.attemptsLeft !== undefined ? { attemptsLeft: result.attemptsLeft } : {}),
+      });
+    }
+
+    await attempts.clear(key);
+    if (result.purpose === 'verify_email') await userModel.markEmailVerified(result.userId);
+    const user = await userModel.findById(result.userId);
+    if (!user) return res.status(400).json(NOT_FOUND_BODY);
+
+    const accessToken = await openSession(req, res, user, { rememberDevice: Boolean(rememberDevice) });
+    return res.status(200).json({ message: 'Verified', user: publicUser(user), accessToken });
+  } catch (err) {
+    logger.error('Code verification failed', { error: err.message });
+    return res.status(500).json({ error: 'Could not verify the code. Please try again.' });
+  }
+}
+
+/**
+ * POST /api/auth/resend-code
+ * Body: { challengeId }
+ * "Renvoyer le code": at most once a minute, six times per request, ten e-mails per account per hour.
+ */
+async function resendCode(req, res) {
+  try {
+    const { challengeId } = req.body;
+    const ownerId = await challenges.ownerOf(challengeId);
+    if (ownerId === null) return res.status(400).json(NOT_FOUND_BODY);
+
+    const result = await challenges.resend(challengeId);
+    if (!result.ok) {
+      if (result.reason === 'too_soon') {
+        return res.set('Retry-After', String(result.retryAfter)).status(429)
+          .json({ error: 'Please wait before asking for another code.', code: 'resend_too_soon', retryAfter: result.retryAfter });
+      }
+      if (result.reason === 'too_many_sends') {
+        return res.status(429).json({ error: 'No more codes can be sent for this request. Please sign in again.', code: 'too_many_sends' });
+      }
+      return res.status(400).json(NOT_FOUND_BODY);
+    }
+
+    try {
+      await challengeService.takeCodeBudget(result.userId);
+      await challengeService.sendCode({ email: result.email, locale: result.locale }, result.purpose, result.code, deviceOf(req));
+    } catch (err) {
+      await challenges.markSendFailed(challengeId);
+      if (err instanceof challengeService.CodeLimitError) return res.status(429).json({ error: TOO_MANY_CODES, code: 'too_many_codes' });
+      return res.status(503).json({ error: 'We could not send the code. Please try again in a few minutes.', code: 'email_unavailable' });
+    }
+    return res.status(200).json({ status: 'sent', resendAfterSeconds: otp.RESEND_SECONDS, expiresInSeconds: otp.CODE_TTL_MINUTES * 60 });
+  } catch (err) {
+    logger.error('Resend code failed', { error: err.message });
+    return res.status(500).json({ error: 'Could not send a new code. Please try again.' });
+  }
+}
+
+/** GET /api/auth/sessions: the devices currently signed in, for the profile. Requires a Bearer token. */
+async function listSessions(req, res) {
+  try {
+    const rows = await sessions.list(req.user.id);
+    return res.status(200).json({
+      maxSessions: sessions.MAX_ACTIVE_SESSIONS,
+      sessions: rows.map((row) => ({
+        id: row.id,
+        deviceLabel: row.device_label,
+        createdAt: row.created_at,
+        lastSeenAt: row.last_seen_at,
+        current: row.id === req.user.sid,
+      })),
+    });
+  } catch (err) {
+    logger.error('Session list failed', { error: err.message, userId: req.user?.id });
+    return res.status(500).json({ error: 'Could not load your devices.' });
+  }
+}
+
+/** DELETE /api/auth/sessions/:id: sign one device out. The current one signs out with /logout. */
+async function revokeSession(req, res) {
+  try {
+    if (req.params.id === req.user.sid) {
+      return res.status(400).json({ error: 'Use sign out to end the current session.', code: 'current_session' });
+    }
+    const ended = await sessions.revokeOne(req.user.id, req.params.id, 'user');
+    return ended ? res.sendStatus(204) : res.status(404).json({ error: 'Device not found.' });
+  } catch (err) {
+    logger.error('Session revoke failed', { error: err.message, userId: req.user?.id });
+    return res.status(500).json({ error: 'Could not sign that device out.' });
+  }
+}
+
+/** POST /api/auth/sessions/revoke-others: sign every other device out. */
+async function revokeOtherSessions(req, res) {
+  try {
+    const revoked = await sessions.revokeOthers(req.user.id, req.user.sid, 'user');
+    return res.status(200).json({ revoked });
+  } catch (err) {
+    logger.error('Session revoke-others failed', { error: err.message, userId: req.user?.id });
+    return res.status(500).json({ error: 'Could not sign the other devices out.' });
+  }
+}
+
+module.exports = {
+  register, login, refreshToken, getProfile, session, logout, deleteAccount, changePassword,
+  verifyCode, resendCode, listSessions, revokeSession, revokeOtherSessions,
+};
