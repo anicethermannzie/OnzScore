@@ -5,6 +5,7 @@ import '@/styles/globals.css';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { NavigationTracker } from '@/lib/navigation';
 import { ServiceWorkerRegistrar } from '@/components/pwa/ServiceWorkerRegistrar';
+import { SessionGuard } from '@/components/auth/SessionGuard';
 import { VersionWatcher } from '@/components/pwa/VersionWatcher';
 import { ReferralCapture } from '@/components/referral/ReferralCapture';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -73,6 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <TooltipProvider delayDuration={300}>
             <NavigationTracker />
             <ServiceWorkerRegistrar />
+            <SessionGuard />
             <VersionWatcher />
             <ReferralCapture />
             <MainLayout hasSession={hasSession}>

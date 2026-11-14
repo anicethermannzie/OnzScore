@@ -3,7 +3,14 @@
 export const dynamic = 'force-dynamic';
 async function proxy(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const path = (await params).path.join('/');
-  if (!['login', 'register', 'refresh-token', 'logout', 'session', 'profile', 'account', 'forgot-password', 'reset-password'].includes(path)) {
+  // verify-code finishes a registration or a sign-in from a new device and sets the session and
+  // device cookies; resend-code asks for a new code. 'sessions' (the devices list in the profile)
+  // is a Bearer route that the gateway sends straight to auth-service in production; it is listed
+  // here so the same calls also work against `next dev`, which has no gateway in front.
+  const allowed = ['login', 'register', 'refresh-token', 'logout', 'session', 'profile', 'account', 'forgot-password',
+    'reset-password', 'verify-code', 'resend-code', 'sessions', 'sessions/revoke-others'].includes(path)
+    || /^sessions\/[0-9a-f-]{36}$/.test(path);
+  if (!allowed) {
     return new NextResponse(null, { status: 404 });
   }
   try {
@@ -11,7 +18,8 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
     // x-forwarded-for carries the visitor's address (set by the gateway). Without it
     // auth-service sees this container as the client of every request, and its
     // per-IP rate limiters become one global bucket shared by all users.
-    for (const name of ['content-type', 'cookie', 'origin', 'x-requested-with', 'authorization', 'x-forwarded-for']) {
+    // user-agent lets auth-service name the device ("iPhone · Safari") in the e-mail and the profile.
+    for (const name of ['content-type', 'cookie', 'origin', 'x-requested-with', 'authorization', 'x-forwarded-for', 'user-agent']) {
       const value = request.headers.get(name);
       if (value) headers.set(name, value);
     }
@@ -21,10 +29,11 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
       cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(10000),
     });
     const response = new NextResponse(upstream.body, { status: upstream.status });
-    for (const name of ['content-type', 'set-cookie']) {
-      const value = upstream.headers.get(name);
-      if (value) response.headers.set(name, value);
-    }
+    const contentType = upstream.headers.get('content-type');
+    if (contentType) response.headers.set('content-type', contentType);
+    // A response can set several cookies at once (the session and the remembered device). Headers.get()
+    // would glue them into one string, which breaks both: each one is appended on its own.
+    for (const cookie of upstream.headers.getSetCookie()) response.headers.append('set-cookie', cookie);
     response.headers.set('Cache-Control', 'no-store');
     return response;
   } catch {

@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useHydrated } from '@/hooks/useHydrated';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 
 import { useAuth } from '@/hooks/useAuth';
 import { AuthForm, AuthInput, Field, OrDivider, ErrorAlert, SuccessAlert } from '@/components/auth/AuthForm';
+import { sessionNotice } from '@/lib/sessionNotice';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/LocaleProvider';
@@ -22,6 +23,9 @@ export default function LoginPage() {
   const registered = params?.get('registered') === '1';
   const resetDone = params?.get('reset') === '1';
   const [submitError,  setSubmitError]  = useState('');
+  // Read on arrival, shown once the page has hydrated, and forgotten right after: it must not come back.
+  const [replaced] = useState(() => sessionNotice.peek() === 'replaced');
+  useEffect(() => { sessionNotice.take(); }, []);
 
 
 
@@ -41,6 +45,8 @@ export default function LoginPage() {
       title={t('Welcome Back')}
       subtitle={t('Sign in to continue to OnzScore intelligence.')}
     >
+      {/* A third sign-in on another device ended this session */}
+      {hydrated && replaced && <ErrorAlert message="Your account was opened on another device." />}
       {/* Registration success banner */}
       {registered && (
         <SuccessAlert message={t('Account created! Sign in to get started.')} />

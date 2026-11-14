@@ -19,8 +19,9 @@ export function useAuth() {
 
   const login = useCallback(
     async (email: string, password: string) => {
-      await store.login(email, password);
-      router.replace('/');
+      // 'verify': the password was right but a code was e-mailed (new device, or address not verified yet).
+      const result = await store.login(email, password);
+      router.replace(result === 'verify' ? '/verify' : '/');
     },
     [store, router]
   );
@@ -28,20 +29,22 @@ export function useAuth() {
   // ── Register → sign in → welcome ─────────────────────────────────────────────
 
   const register = useCallback(
-    async (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null) => {
-      await store.register(username, email, password, ageConfirmed, referralCode);
-      // Sign straight in: making a new user retype what they just typed loses
-      // people. If that fails for any reason, the login page still works.
-      try {
-        await store.login(email, password);
-        // New account: two quick questions, then the page the user wants.
-        router.replace('/welcome');
-      } catch {
-        router.replace('/login?registered=1');
-      }
+    async (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null, locale?: 'fr' | 'en') => {
+      await store.register(username, email, password, ageConfirmed, referralCode, locale);
+      // The account cannot open a session until the address is verified: a code was e-mailed,
+      // and after it is entered the verification screen sends the new user to /welcome.
+      router.replace('/verify');
     },
     [store, router]
   );
+
+  // ── E-mailed code (new account, or sign-in from a new device) ───────────────
+
+  const verifyCode = useCallback(async (code: string, rememberDevice: boolean) => {
+    const next = useAuthStore.getState().challenge?.next ?? '/';
+    await store.verifyCode(code, rememberDevice);
+    router.replace(next);
+  }, [store, router]);
 
   // ── Logout → disconnect socket, clear store, send to /login ──────────────
 
@@ -87,6 +90,10 @@ export function useAuth() {
 
   return {
     user:            store.user,
+    challenge:       store.challenge,
+    verifyCode,
+    resendCode:      store.resendCode,
+    abandonVerification: store.abandonVerification,
     isAuthenticated: store.isAuthenticated,
     isLoading:       store.isLoading,
     initialized:     store.initialized,

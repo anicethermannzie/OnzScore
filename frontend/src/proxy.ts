@@ -7,7 +7,12 @@ export async function proxy(request: NextRequest) {
       const response = await fetch(new URL('/api/auth/session', process.env.AUTH_SERVICE_URL || 'http://localhost:3001'), {
         headers: { Cookie: `betaction-session=${token}` }, cache: 'no-store', signal: AbortSignal.timeout(5000),
       });
-      if (response.status === 204) return NextResponse.next();
+      if (response.status === 204) {
+        // Never cached: after signing out, Back must not bring a signed-in page back from the cache.
+        const next = NextResponse.next();
+        next.headers.set('Cache-Control', 'no-store');
+        return next;
+      }
     } catch { /* Fail closed when the session service is unavailable. */ }
   }
   return NextResponse.redirect(new URL('/login', request.url));

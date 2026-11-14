@@ -4,6 +4,7 @@ import { authTokens } from '@/lib/authTokens';
 import type { TeamSearchResponse } from '@/lib/search';
 import type { LeagueStats, TeamSummary } from '@/lib/leagueStats';
 import { cached, seedFixtures } from '@/lib/apiCache';
+import { sessionNotice } from '@/lib/sessionNotice';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost/api';
 export const api = axios.create({ baseURL: BASE_URL, timeout: 12000, headers: { 'Content-Type': 'application/json' } });
@@ -14,7 +15,14 @@ function refreshSession() {
   if (!refreshing) {
     const version = authTokens.getVersion();
     const refresh = async () => {
-      const response = await authClient.post<{ user: User; accessToken: string }>('/auth/refresh-token');
+      let response;
+      try {
+        response = await authClient.post<{ user: User; accessToken: string }>('/auth/refresh-token');
+      } catch (err) {
+        // A third sign-in on another device ended this session: say so on the sign-in screen.
+        if ((err as AxiosError<{ code?: string }>).response?.data?.code === 'session_replaced') sessionNotice.set('replaced');
+        throw err;
+      }
       // Logout/identity changes invalidate outstanding refresh responses.
       if (authTokens.getVersion() !== version) throw new Error('Authentication changed during refresh');
       authTokens.setAccess(response.data.accessToken, 'refresh');
@@ -63,12 +71,13 @@ api.interceptors.response.use(res => res, err => retryAfterRefresh(err, api));
 // route here that actually needs it — it is guarded by the authenticate
 // middleware's Bearer token AND the cookie CSRF check — so both interceptors
 // are scoped to it alone, not applied client-wide.
-const AUTH_CLIENT_TOKEN_ROUTES = new Set(['/auth/account']);
+// The devices list and its sign-out buttons (/auth/sessions...) carry the token too.
+const needsAccessToken = (url = '') => url === '/auth/account' || url === '/auth/sessions' || url.startsWith('/auth/sessions/');
 authClient.interceptors.request.use((config) =>
-  AUTH_CLIENT_TOKEN_ROUTES.has(config.url ?? '') ? attachAccessToken(config) : config
+  needsAccessToken(config.url) ? attachAccessToken(config) : config
 );
 authClient.interceptors.response.use(res => res, (err: AxiosError) =>
-  AUTH_CLIENT_TOKEN_ROUTES.has(err.config?.url ?? '') ? retryAfterRefresh(err, authClient) : Promise.reject(err)
+  needsAccessToken(err.config?.url) ? retryAfterRefresh(err, authClient) : Promise.reject(err)
 );
 
 export const matchApi = {
@@ -201,11 +210,42 @@ export const ticketApi = {
   byTier: (tier: string)  => api.get(`/predictions/tickets/${tier}`),
 };
 
+/** The server wants an e-mailed code before it opens the session: after registering, or from a new device. */
+export interface VerificationChallenge {
+  status: 'verification_required';
+  purpose: 'verify_email' | 'new_device';
+  challengeId: string;
+  /** "j***@gmail.com": enough to recognise the mailbox. */
+  emailHint: string;
+  /** False when the e-mail could not be sent: the screen offers "Resend the code" straight away. */
+  emailSent: boolean;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+}
+export type LoginResponse = { user: User; accessToken: string } | VerificationChallenge;
+
+/** A device signed in to the account, as the profile lists it. */
+export interface DeviceSession {
+  id: string;
+  /** "iPhone · Safari", or null when the browser was not recognised. */
+  deviceLabel: string | null;
+  createdAt: string;
+  lastSeenAt: string;
+  current: boolean;
+}
+
 export const authApi = {
   login:        (email: string, password: string) =>
-    authClient.post('/auth/login', { email, password }),
-  register:     (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null) =>
-    authClient.post('/auth/register', { username, email, password, ageConfirmed, ...(referralCode ? { referralCode } : {}) }),
+    authClient.post<LoginResponse>('/auth/login', { email, password }),
+  register:     (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null, locale?: 'fr' | 'en') =>
+    authClient.post<{ user: User } & VerificationChallenge>('/auth/register', { username, email, password, ageConfirmed, ...(referralCode ? { referralCode } : {}), ...(locale ? { locale } : {}) }),
+  verifyCode:   (challengeId: string, code: string, rememberDevice: boolean) =>
+    authClient.post<{ user: User; accessToken: string }>('/auth/verify-code', { challengeId, code, rememberDevice }),
+  resendCode:   (challengeId: string) =>
+    authClient.post<{ status: 'sent'; resendAfterSeconds: number; expiresInSeconds: number }>('/auth/resend-code', { challengeId }),
+  sessions:     () => authClient.get<{ maxSessions: number; sessions: DeviceSession[] }>('/auth/sessions'),
+  revokeSession: (id: string) => authClient.delete(`/auth/sessions/${encodeURIComponent(id)}`),
+  revokeOtherSessions: () => authClient.post<{ revoked: number }>('/auth/sessions/revoke-others'),
   refreshToken: refreshSession,
   logout: () => authClient.post('/auth/logout'),
   profile:      () => api.get('/auth/profile'),
