@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/authStore';
 import { idleSession, IDLE_STORAGE_KEY, IDLE_WARNING_MS } from '@/lib/idleSession';
 import { useT } from '@/i18n/LocaleProvider';
@@ -9,9 +9,20 @@ import { useT } from '@/i18n/LocaleProvider';
 /** One clock across routes and tabs, based only on actual user interaction. */
 export function IdleSessionGuard() {
   const authenticated = useAuthStore(s => s.isAuthenticated);
+  const initialized = useAuthStore(s => s.initialized);
+  const pathname = usePathname();
   const router = useRouter();
   const t = useT();
   const [warning, setWarning] = useState(false);
+
+  // On reload after sleep/closing the tab, initialization clears the expired
+  // session before the authenticated clock below can mount. Resume at sign-in
+  // rather than letting the home screen fall back to the public landing page.
+  useEffect(() => {
+    if (!initialized || authenticated || idleSession.remaining() > 0) return;
+    if (['/login', '/forgot-password', '/reset-password', '/register'].includes(pathname)) return;
+    router.replace('/login?expired=1');
+  }, [initialized, authenticated, pathname, router]);
 
   useEffect(() => {
     if (!authenticated) return;
