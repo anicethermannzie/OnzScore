@@ -105,13 +105,16 @@ router.get(
 // — but computing "is this fixture still live" server-side would cost a
 // second upstream call just to pick a cache duration, which defeats the point
 // of caching in the first place.
+// Source events may already be 15s old; cap the combined live cache at 30s.
 const liveAwareTtl = (req) =>
-  req.query.live === 'true' ? cache.TTL.LIVE : cache.TTL.ONE_HOUR;
+  req.query.live === 'true' ? 15 : cache.TTL.ONE_HOUR;
+// An hour-long pre-match response must never become a live response at kick-off.
+const liveVariant = (req, key) => req.query.live === 'true' ? `${key}:live` : key;
 
 // GET /matches/:id/events  — cache 30s live / 1h otherwise
 router.get(
   '/matches/:id/events',
-  cache(liveAwareTtl, (req) => cacheKeys.matchEvents(req.params.id)),
+  cache(liveAwareTtl, (req) => liveVariant(req, cacheKeys.matchEvents(req.params.id))),
   matchController.getMatchEvents
 );
 
@@ -127,7 +130,7 @@ router.get(
 // GET /matches/:id/momentum  — cache 30s live / 1h otherwise
 router.get(
   '/matches/:id/momentum',
-  cache(liveAwareTtl, (req) => cacheKeys.matchMomentum(req.params.id)),
+  cache(liveAwareTtl, (req) => liveVariant(req, cacheKeys.matchMomentum(req.params.id))),
   matchController.getMatchMomentum
 );
 
@@ -136,7 +139,7 @@ router.get(
   '/matches/:id/odds/live',
   cache(
     (req) => (req.query.live === 'true' ? 15 : cache.TTL.FIVE_MINUTES),
-    (req) => cacheKeys.matchLiveOdds(req.params.id)
+    (req) => liveVariant(req, cacheKeys.matchLiveOdds(req.params.id))
   ),
   matchController.getLiveOdds
 );

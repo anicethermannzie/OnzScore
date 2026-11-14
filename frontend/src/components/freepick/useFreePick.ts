@@ -16,12 +16,13 @@ function load(): Promise<FreePickResponse | null> {
   return cached;
 }
 
-export function useFreePick(): FreePickResponse | null {
+export function useFreePick(enabled = true): FreePickResponse | null {
   const [value, setValue] = useState<FreePickResponse | null>(null);
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
     void load().then((v) => { if (alive) setValue(v); });
     return () => { alive = false; };
-  }, []);
-  return value;
+  }, [enabled]);
+  return enabled ? value : null;
 }

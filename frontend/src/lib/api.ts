@@ -101,7 +101,7 @@ export const matchApi = {
   // Season statistics of one league / one team, computed in memory by match-service (no API-Football call).
   leagueStats: (leagueId: number) => cached(`leagueStats:${leagueId}`, 5 * 60_000, () => api.get<LeagueStats>(`/leagues/${leagueId}/stats`)),
   teamSummary: (teamId: number) => cached(`teamSummary:${teamId}`, 5 * 60_000, () => api.get<TeamSummary>(`/teams/${teamId}/summary`)),
-  events:     (id: number)                 => api.get(`/matches/${id}/events`),
+  events:     (id: number, isLive = false) => api.get(`/matches/${id}/events`, { params: { live: isLive } }),
   lineups:    (id: number)                 => api.get(`/matches/${id}/lineups`),
   // `live` tells the gateway/cache whether to use the short TTL — the caller
   // already knows the fixture's status (it fetched the fixture itself first),

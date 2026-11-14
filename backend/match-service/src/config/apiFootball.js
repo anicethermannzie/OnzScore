@@ -23,10 +23,9 @@ const apiFootball = axios.create({
 // since each call tends to resolve or fail fast and immediately frees its slot.
 //
 // This spaces every outbound API-Football call at least MIN_INTERVAL_MS apart,
-// globally, regardless of how many callers are waiting — so the account never
-// exceeds its real per-minute budget no matter how much concurrent demand
-// prediction-service or anything else throws at it. Callers queue; none are
-// rejected.
+// within this process, regardless of how many callers are waiting. Callers
+// queue; none are rejected. Replicas/environments need separate coordination
+// for an account-wide or daily budget.
 const RATE_LIMIT_PER_MINUTE = Number(process.env.API_FOOTBALL_RATE_LIMIT_PER_MINUTE) || 30;
 const SAFETY_FACTOR = 0.9; // margin below the stated plan limit
 const MIN_INTERVAL_MS = Math.ceil(60000 / (RATE_LIMIT_PER_MINUTE * SAFETY_FACTOR));

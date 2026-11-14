@@ -1,4 +1,4 @@
-const apiFootball = require('../config/apiFootball');
+const apiFootball = require('./providerCache');
 const { CLUB_LEAGUES, INTERNATIONAL_COMPETITIONS, ALL_LEAGUES } = require('../config/leagues');
 
 const CLUB_LEAGUE_IDS = new Set(CLUB_LEAGUES.map(l => l.id));

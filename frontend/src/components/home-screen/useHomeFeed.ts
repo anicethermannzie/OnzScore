@@ -32,7 +32,7 @@ export function useHomeFeed(date: string, isToday: boolean): HomeFeed {
   const [predictionResult, setPredictionResult] = useState<{
     key: string; predictions: Map<number, Prediction>; failed: boolean;
   } | null>(null);
-  const freePick = useFreePick();
+  const freePick = useFreePick(isToday);
   const key = `${date}:${reloadToken}`;
   const predictionKey = `${date}:${predictionRetry}`;
 
