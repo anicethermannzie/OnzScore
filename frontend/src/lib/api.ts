@@ -117,7 +117,9 @@ export const predictionApi = {
   forMatch:  (fixtureId: number) => api.get(`/predictions/${fixtureId}`),
   // Depends on who is signed in (VIP sees more), so the key follows the session:
   // any login, logout or token refresh starts a fresh copy.
-  today:     ()                  => cached(`today:${authTokens.getVersion()}:${new Date().toLocaleDateString('en-CA')}:${tzParams().tz ?? 'UTC'}`, 30_000, () => api.get('/predictions/today', { params: tzParams() })),
+  // A cold batch computes a whole day's fixtures. Keep the schedule usable
+  // while it finishes instead of failing at the ordinary 12-second deadline.
+  today:     ()                  => cached(`today:${authTokens.getVersion()}:${new Date().toLocaleDateString('en-CA')}:${tzParams().tz ?? 'UTC'}`, 30_000, () => api.get('/predictions/today', { params: tzParams(), timeout: 45000 })),
   forLeague: (leagueId: number)  => api.get(`/predictions/league/${leagueId}`),
   markets:   (fixtureId: number) => api.get(`/predictions/${fixtureId}/markets`),
   getMatchMarkets: (fixtureId: number, category?: string) =>
