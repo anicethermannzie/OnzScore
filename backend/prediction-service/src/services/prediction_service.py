@@ -31,6 +31,28 @@ from src.services import ticket_record
 
 logger = logging.getLogger(__name__)
 
+_pending_predictions: dict[tuple[str, int], asyncio.Task] = {}
+
+
+async def _share_prediction(kind: str, fixture_id: int, build):
+    """Join identical work in this worker, including home/free-pick overlaps."""
+    key = (kind, fixture_id)
+    task = _pending_predictions.get(key)
+    if task is None:
+        task = asyncio.create_task(build())
+        _pending_predictions[key] = task
+
+        def completed(done):
+            if _pending_predictions.get(key) is done:
+                _pending_predictions.pop(key, None)
+            if not done.cancelled():
+                done.exception()  # Consume failures even if every waiter disconnected.
+
+        task.add_done_callback(completed)
+    # A timed-out browser must not cancel computation shared by another visitor.
+    result = await asyncio.shield(task)
+    return result.model_copy(deep=True)
+
 
 # ── Cache helpers ─────────────────────────────────────────────────────────────
 
@@ -322,6 +344,10 @@ async def _build_full_prediction(
 # ── Public service functions ──────────────────────────────────────────────────
 
 async def predict_fixture(fixture_id: int) -> PredictionResult:
+    return await _share_prediction("base", fixture_id, lambda: _predict_fixture(fixture_id))
+
+
+async def _predict_fixture(fixture_id: int) -> PredictionResult:
     """
     Return a prediction for a single fixture.
 
@@ -344,6 +370,10 @@ async def predict_fixture(fixture_id: int) -> PredictionResult:
 
 
 async def predict_fixture_with_markets(fixture_id: int) -> FullPredictionResult:
+    return await _share_prediction("markets", fixture_id, lambda: _predict_fixture_with_markets(fixture_id))
+
+
+async def _predict_fixture_with_markets(fixture_id: int) -> FullPredictionResult:
     """
     Return a full multi-market prediction for a single fixture.
 

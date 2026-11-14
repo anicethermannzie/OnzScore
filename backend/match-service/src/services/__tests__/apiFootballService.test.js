@@ -7,6 +7,10 @@ jest.mock('../../config/apiFootball', () => {
   };
 });
 
+jest.mock('../../config/redis', () => ({
+  get: jest.fn().mockResolvedValue(null), setex: jest.fn().mockResolvedValue('OK'),
+}));
+
 describe('apiFootballService', () => {
   afterEach(() => {
     jest.clearAllMocks();

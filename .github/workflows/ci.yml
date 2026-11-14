@@ -101,6 +101,9 @@ jobs:
           cd backend/prediction-service
           ruff check .
 
+      - name: Test staging quota configuration
+        run: python -m unittest discover -s ops/deploy/tests -v
+
   test-node:
     name: Test Node.js (${{ matrix.service }})
     runs-on: ubuntu-latest
