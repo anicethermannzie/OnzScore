@@ -1,5 +1,6 @@
 const apiFootballService = require('../services/apiFootballService');
 const logger = require('../utils/logger');
+const { normalizeTimeZone } = require('../utils/timeZone');
 const { calculateMomentum } = require('../services/momentumCalculator');
 const { trackOddsSnapshot } = require('../services/oddsTracker');
 const competitionService = require('../services/competitionService');
@@ -72,7 +73,13 @@ const matchController = {
         return res.status(400).json({ error: 'Invalid date format. Use YYYY-MM-DD.' });
       }
 
-      const data = await apiFootballService.getMatchesByDate(date);
+      let tz;
+      try {
+        tz = normalizeTimeZone(req.query && req.query.tz);
+      } catch {
+        return res.status(400).json({ error: 'Invalid time zone. Use an IANA name such as Africa/Abidjan.' });
+      }
+      const data = await apiFootballService.getMatchesByDate(date, tz);
       
       const club = [];
       const international = [];

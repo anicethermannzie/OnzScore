@@ -2,6 +2,7 @@ const { Router } = require('express');
 const matchController = require('../controllers/matchController');
 const { cache } = require('../middleware/cacheMiddleware');
 const cacheKeys = require('../utils/cacheKeys');
+const { normalizeTimeZone } = require('../utils/timeZone');
 
 const router = Router();
 
@@ -72,7 +73,7 @@ router.get(
 // GET /matches/date/:date  — cache 5 minutes
 router.get(
   '/matches/date/:date',
-  cache(cache.TTL.FIVE_MINUTES, (req) => cacheKeys.matchesByDate(req.params.date)),
+  cache(cache.TTL.FIVE_MINUTES, (req) => cacheKeys.matchesByDate(req.params.date, normalizeTimeZone(req.query.tz))),
   matchController.getMatchesByDate
 );
 

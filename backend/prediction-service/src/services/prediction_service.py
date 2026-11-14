@@ -377,12 +377,12 @@ def _extract_date_fixtures(envelope: dict) -> list[dict]:
     return [*envelope.get("club", []), *envelope.get("international", [])]
 
 
-async def predict_fixtures_by_date(date: str) -> list[PredictionResult]:
+async def predict_fixtures_by_date(date: str, tz: str | None = None) -> list[PredictionResult]:
     """
     Return predictions for all fixtures on a given date (YYYY-MM-DD).
     Fixtures that fail individually are skipped (logged, not raised).
     """
-    envelope = await match_data_service.get_fixtures_by_date(date)
+    envelope = await match_data_service.get_fixtures_by_date(date, tz)
     fixtures = _extract_date_fixtures(envelope)
 
     return await _gather_predictions(fixtures, predict_fixture)

@@ -1,6 +1,7 @@
 import axios, { type AxiosError, type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import type { Competition, MatchOutcome, User, UserCoupon, UserCouponLegInput, UserCouponsResponse, WellbeingSummary, BudgetCurrency } from '@/types';
 import { authTokens } from '@/lib/authTokens';
+import { tzParams } from '@/lib/timeZone';
 import { idleSession } from '@/lib/idleSession';
 import type { TeamSearchResponse } from '@/lib/search';
 import type { LeagueStats, TeamSummary } from '@/lib/leagueStats';
@@ -81,7 +82,7 @@ export const matchApi = {
   // Read by the home screen, the match list and the picks page at once: one
   // shared request, kept for a minute. Every match it returns is remembered so
   // that opening a match can draw its header immediately.
-  byDate:     (date: string)               => cached(`byDate:${date}`, 60_000, () => api.get(`/matches/date/${date}`).then((res) => { seedFixtures(res.data); return res; })),
+  byDate:     (date: string)               => cached(`byDate:${date}:${tzParams().tz ?? "UTC"}`, 60_000, () => api.get(`/matches/date/${date}`, { params: tzParams() }).then((res) => { seedFixtures(res.data); return res; })),
   byId:       (id: number)                 => api.get(`/matches/${id}`),
   odds:       (id: number)                 => cached(`odds:${id}`, 60_000, () => api.get(`/matches/${id}/odds`)),
   statistics: (id: number)                 => api.get(`/matches/${id}/statistics`),
@@ -116,7 +117,7 @@ export const predictionApi = {
   forMatch:  (fixtureId: number) => api.get(`/predictions/${fixtureId}`),
   // Depends on who is signed in (VIP sees more), so the key follows the session:
   // any login, logout or token refresh starts a fresh copy.
-  today:     ()                  => cached(`today:${authTokens.getVersion()}`, 30_000, () => api.get('/predictions/today')),
+  today:     ()                  => cached(`today:${authTokens.getVersion()}:${new Date().toLocaleDateString('en-CA')}:${tzParams().tz ?? 'UTC'}`, 30_000, () => api.get('/predictions/today', { params: tzParams() })),
   forLeague: (leagueId: number)  => api.get(`/predictions/league/${leagueId}`),
   markets:   (fixtureId: number) => api.get(`/predictions/${fixtureId}/markets`),
   getMatchMarkets: (fixtureId: number, category?: string) =>

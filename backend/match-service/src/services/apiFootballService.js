@@ -31,9 +31,9 @@ const apiFootballService = {
    * Returns all fixtures scheduled for a given date.
    * @param {string} date - Format: YYYY-MM-DD
    */
-  getMatchesByDate: async (date) => {
+  getMatchesByDate: async (date, tz = null) => {
     const { data } = await apiFootball.get('/fixtures', {
-      params: { date },
+      params: tz ? { date, timezone: tz } : { date },
     });
     return data;
   },

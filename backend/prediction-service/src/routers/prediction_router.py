@@ -84,6 +84,7 @@ from src.models.user_coupons import CouponCreate, UserCoupon, UserCouponsRespons
 from src.services import user_coupons
 from src.services import match_chat
 from src.services import ticket_record
+from src.services.time_zone import local_today, normalize_time_zone
 from typing import Literal, Optional
 from pydantic import BaseModel
 
@@ -421,12 +422,19 @@ async def get_track_record_route():
     "/today",
     response_model=PredictionListResponse,
     summary="Predictions for today's matches",
-    description="Returns AI predictions for all fixtures scheduled for today (UTC).",
+    description="Returns predictions for the caller's local day when an IANA time zone is provided via tz; otherwise UTC.",
 )
-async def get_today_predictions(viewer: Viewer = Depends(get_viewer)):
-    today = datetime.utcnow().strftime("%Y-%m-%d")
+async def get_today_predictions(
+    viewer: Viewer = Depends(get_viewer),
+    tz: str | None = Query(None, max_length=64),
+):
     try:
-        predictions = await predict_fixtures_by_date(today)
+        zone = normalize_time_zone(tz)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid time zone.")
+    today = local_today(zone)
+    try:
+        predictions = await predict_fixtures_by_date(today, zone)
     except MatchServiceError:
         logger.warning("match-service unavailable for /today")
         raise HTTPException(
