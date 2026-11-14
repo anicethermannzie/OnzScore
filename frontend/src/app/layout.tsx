@@ -9,6 +9,7 @@ import { VersionWatcher } from '@/components/pwa/VersionWatcher';
 import { ReferralCapture } from '@/components/referral/ReferralCapture';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { LocaleProvider } from '@/i18n/LocaleProvider';
+import { IdleSessionGuard } from '@/components/auth/IdleSessionGuard';
 import { LOCALE_COOKIE, resolveLocale } from '@/i18n/config';
 
 // Manrope is shared by interface text and headings, matching the public landing.
@@ -70,6 +71,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <body>
         <LocaleProvider initialLocale={locale}>
+          <IdleSessionGuard />
           <TooltipProvider delayDuration={300}>
             <NavigationTracker />
             <ServiceWorkerRegistrar />

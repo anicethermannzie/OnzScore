@@ -1,4 +1,5 @@
 'use client';
+import { startVisiblePolling } from '@/lib/visiblePolling';
 
 import { useEffect, useRef, useState } from 'react';
 import { Goal, RectangleVertical, Repeat2, Tv } from 'lucide-react';
@@ -175,7 +176,7 @@ export function MatchTimeline({ fixtureId, isLive }: MatchTimelineProps) {
     let cancelled = false;
 
     const load = () => {
-      matchApi.events(fixtureId)
+      return matchApi.events(fixtureId, isLive)
         .then(({ data }) => {
           if (cancelled) return;
           const events: ApiEvent[] = data?.response ?? [];
@@ -205,12 +206,8 @@ export function MatchTimeline({ fixtureId, isLive }: MatchTimelineProps) {
     // See MomentumChart.tsx's comment on the same pattern: no synchronous
     // setLoading(true) here — the parent mounts this with key={fixtureId} so
     // a match change remounts (and resets) it cleanly instead.
-    load();
-
-    if (!isLive) return () => { cancelled = true; };
-
-    const interval = setInterval(load, POLL_INTERVAL_MS);
-    return () => { cancelled = true; clearInterval(interval); };
+    const stop = startVisiblePolling(load, POLL_INTERVAL_MS, isLive);
+    return () => { cancelled = true; stop(); };
   }, [fixtureId, isLive]);
 
   if (loading) {

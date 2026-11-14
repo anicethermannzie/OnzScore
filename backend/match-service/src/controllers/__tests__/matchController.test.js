@@ -21,6 +21,23 @@ describe('matchController', () => {
   });
 
   describe('getMatchesByDate', () => {
+    test('forwards the visitor time zone to the fixture provider', async () => {
+      req.params.date = '2026-11-13';
+      req.query.tz = 'America/New_York';
+      apiFootballService.getMatchesByDate.mockResolvedValue({ response: [] });
+      await matchController.getMatchesByDate(req, res);
+      expect(apiFootballService.getMatchesByDate).toHaveBeenCalledWith('2026-11-13', 'America/New_York');
+      expect(res.status).toHaveBeenCalledWith(200);
+    });
+
+    test('rejects invalid zones before fetching upstream data', async () => {
+      req.params.date = '2026-11-13';
+      req.query.tz = 'Mars/Olympus';
+      await matchController.getMatchesByDate(req, res);
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(apiFootballService.getMatchesByDate).not.toHaveBeenCalled();
+    });
+
     test('groups matches into club and international lists', async () => {
       req.params.date = '2026-06-04';
       apiFootballService.getMatchesByDate.mockResolvedValue({

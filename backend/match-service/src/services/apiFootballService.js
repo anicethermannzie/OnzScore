@@ -1,4 +1,4 @@
-const apiFootball = require('../config/apiFootball');
+const apiFootball = require('./providerCache');
 const { CLUB_LEAGUES, INTERNATIONAL_COMPETITIONS, ALL_LEAGUES } = require('../config/leagues');
 
 const CLUB_LEAGUE_IDS = new Set(CLUB_LEAGUES.map(l => l.id));
@@ -31,9 +31,9 @@ const apiFootballService = {
    * Returns all fixtures scheduled for a given date.
    * @param {string} date - Format: YYYY-MM-DD
    */
-  getMatchesByDate: async (date) => {
+  getMatchesByDate: async (date, tz = null) => {
     const { data } = await apiFootball.get('/fixtures', {
-      params: { date },
+      params: tz ? { date, timezone: tz } : { date },
     });
     return data;
   },

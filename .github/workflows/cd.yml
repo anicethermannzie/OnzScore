@@ -167,7 +167,12 @@ jobs:
           # autre dossier de config n'est monté par docker-compose.yml : le bundle n'a besoin que
           # du compose et de deploy/. Ajoute ici tout dossier que le compose monterait un jour.
           BUNDLE_PATHS: "docker-compose.yml deploy"
+          ENV_NAME: ${{ needs.plan.outputs.env }}
         run: |
+          # Only the staging artifact changes; production keeps its live jobs.
+          if [[ "$ENV_NAME" == "staging" ]]; then
+            python3 ops/deploy/prepare_staging.py deploy/docker-compose.prod.yml
+          fi
           # shellcheck disable=SC2086
           tar --exclude='.env' --exclude='*.env' --exclude='deploy/env' -czf bundle.tgz $BUNDLE_PATHS
           tar -tzf bundle.tgz | head -50

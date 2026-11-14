@@ -165,9 +165,11 @@ function frontendClient(initialAccess = access, initialCookie = `betaction-sessi
     return exports;
   }
   const { authTokens } = load('lib/authTokens.ts', {});
+  const { idleSession } = load('lib/idleSession.ts', {});
   authTokens.setAccess(initialAccess);
   const { authApi } = load('lib/api.ts', {
     '@/lib/authTokens': { authTokens },
+    '@/lib/idleSession': { idleSession },
     axios: { create(config) {
       const instance = axios.create({ ...config, baseURL: config.baseURL === '/api' ? `${authBase}/api` : config.baseURL });
       instance.interceptors.request.use(request => { request.headers.Cookie = cookie; return request; });
@@ -190,10 +192,17 @@ function frontendClient(initialAccess = access, initialCookie = `betaction-sessi
     '@/lib/logger': { logger: { debug() {}, warn() {} } },
   });
   frontendCleanups.add(socketModule.disconnectSocket);
-  return { ...socketModule, authTokens, authApi, refreshCalls: () => refreshCalls, refreshTimes,
+  return { ...socketModule, authTokens, authApi, idleSession, refreshCalls: () => refreshCalls, refreshTimes,
     refreshHeld: () => refreshHeld,
     holdRefresh: promise => { holdRefresh = promise; } };
 }
+
+test('frontend inactivity expiry blocks cookie refresh before any request leaves the browser', async () => {
+  const frontend = frontendClient();
+  frontend.idleSession.expire();
+  await expect(frontend.authApi.refreshToken()).rejects.toThrow('inactivity');
+  expect(frontend.refreshCalls()).toBe(0);
+});
 
 test('short-lived successful handshakes cannot restart an unbounded refresh loop', async () => {
   let authenticatedConnections = 0;

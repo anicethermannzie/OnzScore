@@ -14,9 +14,11 @@ export interface HomeFeed {
   /** Today's free pick; null on any other day. */
   freePick: FreePickResponse | null;
   retry: () => void;
+  predictionStatus: 'loading' | 'error' | 'ready';
+  retryPredictions: () => void;
 }
 
-interface Loaded { key: string; fixtures: ApiFixture[]; predictions: Map<number, Prediction>; failed: boolean }
+interface Loaded { key: string; fixtures: ApiFixture[]; failed: boolean }
 
 /**
  * The same calls the old home page and /matches make: matchApi.byDate for the day, and today's
@@ -26,42 +28,52 @@ interface Loaded { key: string; fixtures: ApiFixture[]; predictions: Map<number,
 export function useHomeFeed(date: string, isToday: boolean): HomeFeed {
   const [reloadToken, setReloadToken] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const freePick = useFreePick();
+  const [predictionRetry, setPredictionRetry] = useState(0);
+  const [predictionResult, setPredictionResult] = useState<{
+    key: string; predictions: Map<number, Prediction>; failed: boolean;
+  } | null>(null);
+  const freePick = useFreePick(isToday);
   const key = `${date}:${reloadToken}`;
+  const predictionKey = `${date}:${predictionRetry}`;
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.allSettled([
-      matchApi.byDate(date),
-      isToday ? predictionApi.today() : Promise.resolve(null),
-    ]).then(([matchRes, predRes]) => {
+    void matchApi.byDate(date).then(({ data }) => {
       if (cancelled) return;
-      let fixtures: ApiFixture[] = [];
-      let failed = false;
-      if (matchRes.status === 'fulfilled') {
-        fixtures = fixturesFromResponse(matchRes.value.data);
-      } else {
-        // No fabricated fallback: the user is told the feed is down instead of seeing a made-up day.
-        logger.error('Failed to load fixtures', matchRes.reason, { date });
-        failed = true;
-      }
-      let predictions: Prediction[] = [];
-      if (predRes.status === 'fulfilled' && predRes.value !== null) {
-        predictions = predictionsFromResponse(predRes.value.data);
-      } else if (predRes.status === 'rejected') {
-        logger.error("Failed to load today's predictions", predRes.reason);
-      }
-      setLoaded({ key, fixtures, predictions: new Map(predictions.map((p) => [p.fixture_id, p])), failed });
+      setLoaded({ key, fixtures: fixturesFromResponse(data), failed: false });
+    }).catch((error: unknown) => {
+      if (cancelled) return;
+      logger.error('Failed to load fixtures', error, { date });
+      setLoaded({ key, fixtures: [], failed: true });
     });
     return () => { cancelled = true; };
   }, [date, isToday, key]);
 
+  // Render the schedule as soon as it arrives, even if model generation is slow.
+  useEffect(() => {
+    if (!isToday) return;
+    let cancelled = false;
+    void predictionApi.today().then(({ data }) => {
+      if (cancelled) return;
+      const predictions = new Map(predictionsFromResponse(data).map((p) => [p.fixture_id, p]));
+      setPredictionResult({ key: predictionKey, predictions, failed: false });
+    }).catch((error: unknown) => {
+      if (cancelled) return;
+      logger.error("Failed to load today's predictions", error);
+      setPredictionResult({ key: predictionKey, predictions: new Map(), failed: true });
+    });
+    return () => { cancelled = true; };
+  }, [isToday, predictionKey]);
+
   const retry = useCallback(() => setReloadToken((n) => n + 1), []);
   const current = loaded?.key === key ? loaded : null;
+  const currentPredictions = isToday && predictionResult?.key === predictionKey ? predictionResult : null;
   return {
     status: !current ? 'loading' : current.failed ? 'error' : 'ready',
     fixtures: current?.fixtures ?? [],
-    predictions: current?.predictions ?? new Map(),
+    predictions: currentPredictions?.predictions ?? new Map(),
+    predictionStatus: !isToday ? 'ready' : !currentPredictions ? 'loading' : currentPredictions.failed ? 'error' : 'ready',
+    retryPredictions: useCallback(() => setPredictionRetry((n) => n + 1), []),
     freePick: isToday ? freePick : null,
     retry,
   };
