@@ -24,7 +24,7 @@ export function WorkspaceTopbar() {
   return <>
     <div className={styles.masthead}>
       <div className={styles.topline}>
-        <Link href="/decouvrir" aria-label="OnzScore" className={styles.brand}><BrandLogo /></Link>
+        <Link href="/matches" aria-label="OnzScore" className={styles.brand}><BrandLogo /></Link>
         <Link href="/matches" className={styles.sports}><Trophy size={23} aria-hidden="true" />{t('Football')}</Link>
         <Link href="/teams" className={styles.search} aria-label={t('Find a team')}><Search size={23} aria-hidden="true" /></Link>
         <div className={styles.accountActions}>
