@@ -206,8 +206,13 @@ async function refreshToken(req, res) {
 }
 
 async function session(req, res) {
-  try { return res.sendStatus(await sessions.resolve(cookie.read(req)) ? 204 : 401); }
-  catch (err) { logger.error('Session check failed', { error: err.message }); return res.sendStatus(503); }
+  try {
+    const token = cookie.read(req);
+    if (await sessions.resolve(token)) return res.sendStatus(204);
+    // The signed-in pages redirect to the sign-in page on a 401; this header lets them say why.
+    if (await sessions.endReason(token) === 'replaced') res.set('X-Session-End', 'replaced');
+    return res.sendStatus(401);
+  } catch (err) { logger.error('Session check failed', { error: err.message }); return res.sendStatus(503); }
 }
 
 async function logout(req, res) {

@@ -31,6 +31,9 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
     const response = new NextResponse(upstream.body, { status: upstream.status });
     const contentType = upstream.headers.get('content-type');
     if (contentType) response.headers.set('content-type', contentType);
+    // Why a session ended ('replaced'): the guard and the sign-in page use it to explain.
+    const sessionEnd = upstream.headers.get('x-session-end');
+    if (sessionEnd) response.headers.set('x-session-end', sessionEnd);
     // A response can set several cookies at once (the session and the remembered device). Headers.get()
     // would glue them into one string, which breaks both: each one is appended on its own.
     for (const cookie of upstream.headers.getSetCookie()) response.headers.append('set-cookie', cookie);

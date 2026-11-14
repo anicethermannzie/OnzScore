@@ -19,8 +19,12 @@ function refreshSession() {
       try {
         response = await authClient.post<{ user: User; accessToken: string }>('/auth/refresh-token');
       } catch (err) {
-        // A third sign-in on another device ended this session: say so on the sign-in screen.
-        if ((err as AxiosError<{ code?: string }>).response?.data?.code === 'session_replaced') sessionNotice.set('replaced');
+        // A third sign-in on another device ended this session: say so on the sign-in screen. Only when
+        // this page was signed in (it holds an access token): a page opened fresh, such as the sign-in
+        // page itself, would otherwise write the message again right after showing it.
+        if ((err as AxiosError<{ code?: string }>).response?.data?.code === 'session_replaced' && authTokens.getAccess()) {
+          sessionNotice.set('replaced');
+        }
         throw err;
       }
       // Logout/identity changes invalidate outstanding refresh responses.

@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { authTokens } from '@/lib/authTokens';
 import { disconnectSocket } from '@/lib/socket';
 import { resetUserState } from '@/stores/resetStores';
+import { sessionNotice } from '@/lib/sessionNotice';
 
 /**
  * After signing out, the browser's Back button must not show a signed-in page.
@@ -25,6 +26,7 @@ export function SessionGuard(): null {
       try {
         const response = await fetch('/api/auth/session', { credentials: 'include', cache: 'no-store' });
         if (response.status !== 401) return;
+        if (response.headers.get('x-session-end') === 'replaced') sessionNotice.set('replaced');
         disconnectSocket();
         authTokens.clear();
         useAuthStore.setState({ user: null, isAuthenticated: false });

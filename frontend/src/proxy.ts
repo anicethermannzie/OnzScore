@@ -13,6 +13,10 @@ export async function proxy(request: NextRequest) {
         next.headers.set('Cache-Control', 'no-store');
         return next;
       }
+      // A third sign-in elsewhere ended this session: the sign-in page explains it.
+      if (response.headers.get('x-session-end') === 'replaced') {
+        return NextResponse.redirect(new URL('/login?reason=replaced', request.url));
+      }
     } catch { /* Fail closed when the session service is unavailable. */ }
   }
   return NextResponse.redirect(new URL('/login', request.url));

@@ -436,9 +436,15 @@ describe('full flow through the HTTP API', () => {
     expect((await a.call('POST', '/api/auth/refresh-token')).status).toBe(200);
     await signIn(c);
 
+    const staleCookie = a.jar['betaction-session'];
     const refresh = await a.call('POST', '/api/auth/refresh-token');
     expect(refresh.status).toBe(401);
     expect(refresh.json).toEqual({ error: 'Your account was opened on another device.', code: 'session_replaced' });
+    // The signed-in pages ask /session before showing anything: it says why too (the failed refresh
+    // above cleared the cookie, so ask with the one the browser still held).
+    const ended = await fetch(`${base}/api/auth/session`, { headers: { cookie: `betaction-session=${staleCookie}`, 'x-forwarded-for': '10.30.0.1' } });
+    expect(ended.status).toBe(401);
+    expect(ended.headers.get('x-session-end')).toBe('replaced');
     // Its access token stops working too, with the same explanation.
     const profile = await a.call('GET', '/api/auth/profile', null, { authorization: `Bearer ${tokenA}` });
     expect(profile.status).toBe(401);

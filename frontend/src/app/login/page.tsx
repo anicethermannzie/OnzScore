@@ -19,13 +19,15 @@ export default function LoginPage() {
   const [email,        setEmail]        = useState('');
   const [password,     setPassword]     = useState('');
   const hydrated = useHydrated();
+  // A third sign-in on another device ended the session: read on arrival (from the page that noticed,
+  // or from the redirect's ?reason=), shown once the page has hydrated, and forgotten right after.
+  const [replacedBefore] = useState(() => sessionNotice.peek() === 'replaced');
+  useEffect(() => { sessionNotice.take(); }, []);
   const params = hydrated ? new URLSearchParams(window.location.search) : null;
   const registered = params?.get('registered') === '1';
   const resetDone = params?.get('reset') === '1';
+  const replaced = replacedBefore || params?.get('reason') === 'replaced';
   const [submitError,  setSubmitError]  = useState('');
-  // Read on arrival, shown once the page has hydrated, and forgotten right after: it must not come back.
-  const [replaced] = useState(() => sessionNotice.peek() === 'replaced');
-  useEffect(() => { sessionNotice.take(); }, []);
 
 
 

@@ -89,32 +89,35 @@ export function DevicesCard() {
         <div aria-hidden="true" className="mt-4 h-20 animate-pulse rounded-btn bg-chalk motion-reduce:animate-none" />
       ) : (
         <>
-          <ul className="mt-4 divide-y divide-chalk rounded-btn border border-chalk bg-field/40">
+          <ul className="mt-4 divide-y divide-chalk/60 rounded-btn border border-chalk">
             {devices.map((device) => {
               const Icon = ICONS[deviceKind(device.deviceLabel)];
               const active = device.current || isActiveNow(device.lastSeenAt);
               return (
-                <li key={device.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
-                  <Icon className="h-6 w-6 shrink-0 text-pitch" strokeWidth={1.8} aria-hidden="true" />
-                  <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-center gap-2 text-[16px] font-bold text-ink">
-                      {device.deviceLabel ?? t('Unknown device')}
-                      {device.current && (
-                        <span className="rounded-full bg-tint px-2.5 py-0.5 text-[13px] font-bold text-pitch">{t('This device')}</span>
-                      )}
-                    </p>
-                    <p className="text-[14px] text-ink-muted">
-                      {active
-                        ? t('Active now')
-                        : t('Last active {when}', { when: formatDistanceToNow(new Date(device.lastSeenAt), { addSuffix: true, locale: dateLocale }) })}
-                    </p>
+                // On a phone the button sits under the name (full width, easy to hit); from `sm` it moves to the right.
+                <li key={device.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
+                  <div className="flex min-w-0 flex-1 items-start gap-4">
+                    <Icon className="mt-0.5 h-6 w-6 shrink-0 text-pitch" strokeWidth={1.8} aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] font-bold text-ink">
+                        <span className="break-words">{device.deviceLabel ?? t('Unknown device')}</span>
+                        {device.current && (
+                          <span className="rounded-full bg-tint px-2.5 py-0.5 text-[13px] font-bold text-pitch">{t('This device')}</span>
+                        )}
+                      </p>
+                      <p className="text-[14px] text-ink-muted">
+                        {active
+                          ? t('Active now')
+                          : t('Last active {when}', { when: formatDistanceToNow(new Date(device.lastSeenAt), { addSuffix: true, locale: dateLocale }) })}
+                      </p>
+                    </div>
                   </div>
                   {!device.current && (
                     <button
                       type="button"
                       onClick={() => void signOut(device.id)}
                       disabled={busy !== null}
-                      className={secondary}
+                      className={`${secondary} w-full sm:w-auto`}
                       aria-label={t('Sign out {device}', { device: device.deviceLabel ?? t('Unknown device') })}
                     >
                       {busy === device.id && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
