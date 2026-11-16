@@ -4,6 +4,9 @@
  * the code has no French entry here.
  */
 export const fr: Record<string, string> = {
+  'Loading...': 'Chargement...',
+  // The product's exact brand credit stays identical in both languages.
+  'by ZahTech': 'by ZahTech',
   'Loading predictions…': 'Chargement des pronostics…',
   'Predictions could not be loaded. The match schedule is still available.': 'Impossible de charger les pronostics. Le calendrier des matchs reste disponible.',
   'Retry predictions': 'Réessayer les pronostics',
