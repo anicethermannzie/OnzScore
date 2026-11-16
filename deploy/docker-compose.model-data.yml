@@ -1,0 +1,87 @@
+# Données du modèle de prédiction : OPT-IN, jamais appliqué par défaut.
+#
+# Deux services, SÉPARÉS de la production :
+#   model-db    Postgres 16 dédié (volume propre, aucun port publié, réseau interne sans sortie internet).
+#               Il ne contient aucune donnée utilisateur : seulement des données de football brutes et une
+#               copie en lecture du registre de prédictions.
+#   model-data  Job batch (aucun port) : collecte des cotes chaque jour, backfill de nuit (01:00-05:00 UTC),
+#               plafonné à un tiers du quota API-Football, arrêt automatique si la production approche la limite.
+#               Ce n'est PAS le conteneur prediction-service et il n'en partage rien (ni processus ni mémoire).
+#
+# Sur le serveur (staging), en plus des fichiers habituels :
+#   docker compose -p onzscore-staging --env-file compose.env \
+#     -f docker-compose.yml -f deploy/docker-compose.prod.yml -f deploy/docker-compose.images.yml \
+#     -f deploy/docker-compose.model-data.yml up -d model-db model-data
+# En local :
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.model-data.yml up -d --build model-db model-data
+#
+# Variables (compose.env) : MODEL_DB_PASSWORD (obligatoire, openssl rand -hex 24).
+# Fichier d'environnement du job : backend/model-data/.env (RAPID_API_KEY, LEDGER_DATABASE_URL facultatif).
+# Voir docs/runbooks/2026-11-16-backfill-donnees-modele.md.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  model-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: model
+      POSTGRES_PASSWORD: ${MODEL_DB_PASSWORD:?MODEL_DB_PASSWORD manquant dans compose.env}
+      POSTGRES_DB: model
+    volumes:
+      - model_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U model -d model"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    logging: *logging
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits: { memory: 512M }
+    networks:
+      - model-net
+
+  model-data:
+    build:
+      context: ./backend/model-data
+      dockerfile: Dockerfile
+    image: "ghcr.io/${GHCR_OWNER:-local}/onzscore-model-data:${IMAGE_TAG:-dev}"
+    command: ["python", "-m", "model_data", "serve"]
+    env_file: ${MODEL_DATA_ENV_FILE:-./backend/model-data/.env}
+    environment:
+      MODEL_DATABASE_URL: "postgresql://model:${MODEL_DB_PASSWORD:?MODEL_DB_PASSWORD manquant dans compose.env}@model-db:5432/model"
+    depends_on:
+      model-db:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    deploy:
+      resources:
+        limits: { memory: 256M }
+    networks:
+      - model-net
+      # Pour joindre le registre de production en lecture seule (hôte "postgres"), uniquement si
+      # LEDGER_DATABASE_URL est fourni. Sans lui, ce réseau n'est utilisé que pour sortir vers internet.
+      - betaction-network
+
+networks:
+  model-net:
+    driver: bridge
+    internal: true     # model-db n'a aucun accès internet ; model-data sort par betaction-network
+
+volumes:
+  model_db_data:
+    driver: local

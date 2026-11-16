@@ -240,10 +240,58 @@ jobs:
           path: backend/prediction-service/htmlcov/
           retention-days: 7
 
+  test-model-data:
+    name: Test Python (model-data)
+    runs-on: ubuntu-latest
+    needs: lint
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: postgres
+        options: >-
+          --health-cmd "pg_isready -U test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 55432:5432
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          cd backend/model-data
+          pip install -r requirements-dev.txt
+
+      - name: Ruff
+        run: |
+          cd backend/model-data
+          ruff check .
+
+      - name: Run pytest (real Postgres; a missing database fails the job)
+        env:
+          CI: 'true'
+          MODEL_TEST_ADMIN_URL: postgresql://test:test@localhost:55432/postgres
+        run: |
+          cd backend/model-data
+          pytest -v
+
   build-images:
     name: Build Docker Image (${{ matrix.service }})
     runs-on: ubuntu-latest
-    needs: [test-node, test-python]
+    needs: [test-node, test-python, test-model-data]
     timeout-minutes: 30
 
     strategy:
@@ -256,6 +304,8 @@ jobs:
             context: ./backend/match-service
           - service: prediction-service
             context: ./backend/prediction-service
+          - service: model-data
+            context: ./backend/model-data
           - service: notification-service
             context: ./backend/notification-service
           - service: frontend
