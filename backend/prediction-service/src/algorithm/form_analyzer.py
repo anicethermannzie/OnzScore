@@ -17,6 +17,11 @@ from src.algorithm.weights import (
 )
 
 
+def recent_form(form_string: str | None) -> str:
+    """Known results only, oldest to newest, shared by score and explanation."""
+    return "".join(c for c in (form_string or "").upper() if c in "WDL")[-FORM_MATCHES:]
+
+
 def analyze_form(form_string: str | None) -> float:
     """
     Parse a form string and return a normalised score in [0, 1].
@@ -31,7 +36,7 @@ def analyze_form(form_string: str | None) -> float:
         return NEUTRAL_SCORE
 
     # Take the most recent FORM_MATCHES results (rightmost characters)
-    recent = form_string.upper()[-FORM_MATCHES:]
+    recent = recent_form(form_string)
 
     points = 0
     for result in recent:

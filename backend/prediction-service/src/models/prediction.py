@@ -8,6 +8,21 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 
+class VenueRecord(BaseModel):
+    wins: int = Field(..., ge=0)
+    played: int = Field(..., gt=0)
+
+
+class TeamEvidence(BaseModel):
+    form: str = ""
+    venue: VenueRecord | None = None
+
+
+class PredictionEvidence(BaseModel):
+    home: TeamEvidence
+    away: TeamEvidence
+
+
 class PredictionFactors(BaseModel):
     """Intermediate scores from each analysis module (all on 0–1 scale)."""
     home_form_score: float = Field(..., ge=0, le=1)
@@ -18,6 +33,10 @@ class PredictionFactors(BaseModel):
     away_expected_goals: float = Field(..., ge=0)
     home_home_win_rate: float = Field(..., ge=0, le=1)
     away_away_win_rate: float = Field(..., ge=0, le=1)
+    # Exact inputs used by this prediction, including cached/frozen snapshots.
+    evidence: PredictionEvidence | None = None
+    home_odds_probability: float | None = Field(None, ge=0, le=1)
+    away_odds_probability: float | None = Field(None, ge=0, le=1)
 
 
 class GoalsGlance(BaseModel):

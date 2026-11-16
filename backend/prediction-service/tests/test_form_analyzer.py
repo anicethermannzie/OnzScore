@@ -41,7 +41,10 @@ def test_draw_points_less_than_win():
 
 
 def test_unknown_characters_are_ignored():
-    # 'X' is not W/D/L — treated as 0 points, same as a loss
-    score_x = analyze_form("XXXXX")
-    score_l = analyze_form("LLLLL")
-    assert score_x == score_l == 0.0
+    assert analyze_form("XXXXX") == NEUTRAL_SCORE
+    assert analyze_form("WxDl") == analyze_form("WDL")
+
+
+def test_short_form_uses_actual_sample():
+    assert analyze_form("WDW") == 7 / 9
+    assert analyze_form("WWDDL") == 8 / 15
