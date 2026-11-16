@@ -701,14 +701,42 @@ async function expectNoSessionUntilCodeEntered(purpose) {
   expect(mockSessions.size).toBe(sessionsBefore + 1);
 }
 
-test('an unknown device gets no session, cookie or token until the e-mailed code is entered', async () => {
+// ACCOUNT_EMAIL_CODES_ENABLED is off by default (auth-service config/features.js). The tests that prove the code
+// gate turn it on for their own duration; the one after them proves the default.
+async function withEmailCodes(value, fn) {
+  const before = process.env.ACCOUNT_EMAIL_CODES_ENABLED;
+  process.env.ACCOUNT_EMAIL_CODES_ENABLED = value;
+  try { await fn(); } finally {
+    if (before === undefined) delete process.env.ACCOUNT_EMAIL_CODES_ENABLED; else process.env.ACCOUNT_EMAIL_CODES_ENABLED = before;
+  }
+}
+
+test('codes ON: an unknown device gets no session, cookie or token until the e-mailed code is entered', async () => {
   mockTrusted = false;
-  await expectNoSessionUntilCodeEntered('new_device');
+  await withEmailCodes('true', () => expectNoSessionUntilCodeEntered('new_device'));
 });
 
-test('an account whose address is not verified gets no session until the e-mailed code is entered', async () => {
+test('codes ON: an account whose address is not verified gets no session until the e-mailed code is entered', async () => {
   mockUser.email_verified_at = null;
-  await expectNoSessionUntilCodeEntered('verify_email');
+  await withEmailCodes('true', () => expectNoSessionUntilCodeEntered('verify_email'));
+});
+
+test('codes OFF (the default): an unknown device and an unverified address sign in with the password alone, as before', async () => {
+  mockTrusted = false;
+  mockUser.email_verified_at = null;
+  const sessionsBefore = mockSessions.size;
+  await withEmailCodes('false', async () => {
+    const login = await authRequest('login', { email: mockUser.email, password });
+    const body = await login.json();
+    expect(login.status).toBe(200);
+    expect(body.status).toBeUndefined();
+    expect(login.headers.get('set-cookie')).toMatch(/^betaction-session=/);
+    expect(mockSessions.size).toBe(sessionsBefore + 1);
+    expect(await validateSession(body.accessToken)).toBe(true);
+    // The code routes are closed, so nothing can be "completed" with a code either.
+    const verify = await authRequest('verify-code', { challengeId: '3f1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d', code: MOCK_CODE });
+    expect(verify.status).toBe(404);
+  });
 });
 
 test('login and refresh rotation still work; consumed refresh reuse revokes sockets', async () => {

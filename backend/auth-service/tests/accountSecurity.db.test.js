@@ -256,8 +256,12 @@ describe('two sessions at most (sessionModel)', () => {
 
 describe('full flow through the HTTP API', () => {
   let server; let base; let sent;
+  // The switch is off by default (see config/features.js): this group tests the codes, so it turns it on.
+  // The "switch off" tests at the end of the group turn it off for one test and put it back.
+  const previousSwitch = process.env.ACCOUNT_EMAIL_CODES_ENABLED;
 
   beforeAll(async () => {
+    process.env.ACCOUNT_EMAIL_CODES_ENABLED = 'true';
     if (!dbUp) return;
     jest.spyOn(logger, 'info').mockImplementation((message, meta) => {
       if (message === 'E-mail not sent (log transport)') sent.push(meta);
@@ -265,8 +269,13 @@ describe('full flow through the HTTP API', () => {
     await new Promise((resolve) => { server = http.createServer(require('../src/app')).listen(0, resolve); });
     base = `http://127.0.0.1:${server.address().port}`;
   });
-  afterAll(async () => { if (server) await new Promise((r) => server.close(r)); jest.restoreAllMocks(); });
-  beforeEach(() => { sent = []; });
+  afterAll(async () => {
+    if (previousSwitch === undefined) delete process.env.ACCOUNT_EMAIL_CODES_ENABLED;
+    else process.env.ACCOUNT_EMAIL_CODES_ENABLED = previousSwitch;
+    if (server) await new Promise((r) => server.close(r));
+    jest.restoreAllMocks();
+  });
+  beforeEach(() => { sent = []; process.env.ACCOUNT_EMAIL_CODES_ENABLED = 'true'; });
 
   /** A browser: its own cookie jar, User-Agent and client address (the per-IP limiters are tested elsewhere). */
   let nextAddress = 10;
@@ -523,5 +532,74 @@ describe('full flow through the HTTP API', () => {
     expect(rows[0].email_verified_at).not.toBeNull();
     const devices = await pool.query('SELECT COUNT(*)::int AS n FROM auth_trusted_devices WHERE user_id = $1', [u.id]);
     expect(devices.rows[0].n).toBe(0);
+  });
+
+  // ── ACCOUNT_EMAIL_CODES_ENABLED=false (the default): sign-in works as it did before the codes existed ──
+
+  db('switch OFF: register and sign-in work with no code and no e-mail, on an unverified account and an unknown device', async () => {
+    process.env.ACCOUNT_EMAIL_CODES_ENABLED = 'false';
+    const b = browser(CHROME_WIN);
+    const email = `flow${stamp}off@example.com`;
+    const reg = await b.call('POST', '/api/auth/register', { username: `flowoff${stamp}`, email, password: PASSWORD, ageConfirmed: true, locale: 'en' });
+    expect(reg.status).toBe(201);
+    expect(reg.json.user.email).toBe(email);
+    expect(reg.json.status).toBeUndefined();        // no verification request in the answer
+    expect(reg.json.challengeId).toBeUndefined();
+    expect(sent).toHaveLength(0);                   // nothing e-mailed
+
+    // The address is NOT verified and the browser is unknown: the password alone opens the session.
+    const login = await b.call('POST', '/api/auth/login', { email, password: PASSWORD });
+    expect(login.status).toBe(200);
+    expect(login.json.accessToken).toEqual(expect.any(String));
+    expect(login.setCookie.join(';')).toMatch(/betaction-session=/);
+    expect(sent).toHaveLength(0);
+    const open = await pool.query(
+      `SELECT COUNT(*)::int AS n FROM auth_sessions s JOIN users u ON u.id = s.user_id
+        WHERE u.email = $1 AND s.revoked = FALSE`, [email]);
+    expect(open.rows[0].n).toBe(1);
+
+    // A wrong password is still refused.
+    const bad = await browser(FIREFOX_MAC).call('POST', '/api/auth/login', { email, password: 'Wrong-horse-9' });
+    expect(bad.status).toBe(401);
+  });
+
+  db('switch OFF: the code routes do not exist (verify-code and resend-code answer 404, nothing is sent)', async () => {
+    process.env.ACCOUNT_EMAIL_CODES_ENABLED = 'false';
+    const b = browser(CHROME_WIN);
+    const verify = await b.call('POST', '/api/auth/verify-code', { challengeId: '3f1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d', code: '123456' });
+    expect(verify.status).toBe(404);
+    expect(verify.json.code).toBe('email_codes_disabled');
+    const resend = await b.call('POST', '/api/auth/resend-code', { challengeId: '3f1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d' });
+    expect(resend.status).toBe(404);
+    expect(resend.json.code).toBe('email_codes_disabled');
+    expect(sent).toHaveLength(0);
+  });
+
+  db('switch OFF then ON: an account made while it was off is asked to verify its address the first time it is on', async () => {
+    process.env.ACCOUNT_EMAIL_CODES_ENABLED = 'false';
+    const b = browser(CHROME_WIN);
+    const email = `flow${stamp}toggle@example.com`;
+    await b.call('POST', '/api/auth/register', { username: `flowtg${stamp}`, email, password: PASSWORD, ageConfirmed: true, locale: 'fr' });
+    expect((await b.call('POST', '/api/auth/login', { email, password: PASSWORD })).status).toBe(200);
+
+    process.env.ACCOUNT_EMAIL_CODES_ENABLED = 'true';
+    const again = await browser(SAFARI_IPHONE).call('POST', '/api/auth/login', { email, password: PASSWORD });
+    expect(again.status).toBe(202);
+    expect(again.json.purpose).toBe('verify_email');
+    expect(again.setCookie).toEqual([]);
+  });
+
+  db('switch: a typo or "1" never turns the codes on (only the word true does)', async () => {
+    for (const value of ['', '1', 'yes', 'on', 'TRUEE', 'false']) {
+      process.env.ACCOUNT_EMAIL_CODES_ENABLED = value;
+      const b = browser(CHROME_WIN);
+      const email = `flow${stamp}v${value.length}${Math.abs(value.charCodeAt(0) || 0)}@example.com`;
+      const reg = await b.call('POST', '/api/auth/register', { username: `fv${stamp}${value.length}${Math.abs(value.charCodeAt(0) || 0)}`, email, password: PASSWORD, ageConfirmed: true, locale: 'en' });
+      expect(reg.status).toBe(201);
+      expect(reg.json.challengeId).toBeUndefined();
+    }
+    process.env.ACCOUNT_EMAIL_CODES_ENABLED = ' True ';
+    const on = await browser(CHROME_WIN).call('POST', '/api/auth/register', { username: `fvon${stamp}`, email: `flow${stamp}von@example.com`, password: PASSWORD, ageConfirmed: true, locale: 'en' });
+    expect(on.json.status).toBe('verification_required');
   });
 });

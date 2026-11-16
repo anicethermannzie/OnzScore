@@ -30,10 +30,21 @@ export function useAuth() {
 
   const register = useCallback(
     async (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null, locale?: 'fr' | 'en') => {
-      await store.register(username, email, password, ageConfirmed, referralCode, locale);
-      // The account cannot open a session until the address is verified: a code was e-mailed,
-      // and after it is entered the verification screen sends the new user to /welcome.
-      router.replace('/verify');
+      const result = await store.register(username, email, password, ageConfirmed, referralCode, locale);
+      if (result === 'verify') {
+        // The account cannot open a session until the address is verified: a code was e-mailed,
+        // and after it is entered the verification screen sends the new user to /welcome.
+        router.replace('/verify');
+        return;
+      }
+      // Codes switched off on the server: sign straight in, as before. Making a new user retype what
+      // they just typed loses people. If that fails for any reason, the login page still works.
+      try {
+        const signedIn = await store.login(email, password);
+        router.replace(signedIn === 'verify' ? '/verify' : '/welcome');
+      } catch {
+        router.replace('/login?registered=1');
+      }
     },
     [store, router]
   );

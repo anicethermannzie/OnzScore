@@ -13,6 +13,15 @@ const {
   validateResendCode,
 } = require('../validators/authValidator');
 
+const { emailCodesEnabled } = require('../config/features');
+
+// While the codes are switched off no request can be waiting for one, and "Resend" would try to send an
+// e-mail the deployment may not be able to send.
+function requireEmailCodes(req, res, next) {
+  if (emailCodesEnabled()) return next();
+  return res.status(404).json({ error: 'E-mailed codes are not enabled.', code: 'email_codes_disabled' });
+}
+
 const router = Router();
 router.use(require('../utils/sessionCookie').protect);
 router.get('/session', authController.session);
@@ -25,10 +34,10 @@ router.post('/register', validateRegister, authController.register);
 router.post('/login', validateLogin, authController.login);
 
 // POST /api/auth/verify-code  (finishes a registration or a sign-in from a new device)
-router.post('/verify-code', validateVerifyCode, authController.verifyCode);
+router.post('/verify-code', requireEmailCodes, validateVerifyCode, authController.verifyCode);
 
 // POST /api/auth/resend-code  ("Renvoyer le code")
-router.post('/resend-code', validateResendCode, authController.resendCode);
+router.post('/resend-code', requireEmailCodes, validateResendCode, authController.resendCode);
 
 // POST /api/auth/refresh-token
 router.post('/refresh-token', authController.refreshToken);

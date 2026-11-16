@@ -248,7 +248,7 @@ export const authApi = {
   login:        (email: string, password: string) =>
     authClient.post<LoginResponse>('/auth/login', { email, password }),
   register:     (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null, locale?: 'fr' | 'en') =>
-    authClient.post<{ user: User } & VerificationChallenge>('/auth/register', { username, email, password, ageConfirmed, ...(referralCode ? { referralCode } : {}), ...(locale ? { locale } : {}) }),
+    authClient.post<{ user: User } & Partial<VerificationChallenge>>('/auth/register', { username, email, password, ageConfirmed, ...(referralCode ? { referralCode } : {}), ...(locale ? { locale } : {}) }),
   verifyCode:   (challengeId: string, code: string, rememberDevice: boolean) =>
     authClient.post<{ user: User; accessToken: string }>('/auth/verify-code', { challengeId, code, rememberDevice }),
   resendCode:   (challengeId: string) =>

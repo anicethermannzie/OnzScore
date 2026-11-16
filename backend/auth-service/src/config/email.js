@@ -49,7 +49,7 @@ function warnIfUnconfigured() {
   if (['development', 'test'].includes(process.env.NODE_ENV)) return; // the log transport needs no SES
   const missing = ['AWS_REGION', 'EMAIL_FROM'].filter((name) => !process.env[name]);
   if (missing.length > 0) {
-    logger.warn('E-mail is not configured: password reset, address verification and new-device codes cannot be sent, so new sign-ins cannot complete', { missing });
+    logger.warn('E-mail is not configured: password reset (and, when ACCOUNT_EMAIL_CODES_ENABLED=true, address verification and new-device codes) cannot be sent', { missing });
   }
 }
 

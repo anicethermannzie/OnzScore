@@ -16,6 +16,7 @@ const challengeService = require('../services/challengeService');
 const deviceCookie = require('../utils/deviceCookie');
 const { deviceLabel } = require('../utils/deviceLabel');
 const otp = require('../utils/otp');
+const { emailCodesEnabled } = require('../config/features');
 
 // One message for every way a sign-in can fail (unknown address, wrong password,
 // locked address), so the response never tells an attacker which one it was.
@@ -84,6 +85,12 @@ async function register(req, res) {
       catch (err) { logger.warn('Referral not recorded', { error: err.message, userId: user.id }); }
     }
 
+    // Codes switched off (ACCOUNT_EMAIL_CODES_ENABLED, default): registration is what it was before.
+    // The address stays unverified and is asked for the first time the switch is on.
+    if (!emailCodesEnabled()) {
+      return res.status(201).json({ message: 'Account created successfully', user: publicUser(user) });
+    }
+
     // The account cannot reach the signed-in pages until the address is verified: the client
     // sends the person to the code screen with this request.
     let challenge;
@@ -150,9 +157,12 @@ async function login(req, res) {
     // A correct password is not enough: the address must be verified (existing accounts are asked
     // now, at their next sign-in), and an unknown device must be approved with an e-mailed code.
     // A remembered device (cookie, 30 days) skips the second step only.
+    // Skipped entirely while the codes are switched off (ACCOUNT_EMAIL_CODES_ENABLED).
     let purpose = null;
-    if (!user.email_verified_at) purpose = 'verify_email';
-    else if (!await trustedDevices.isTrusted(user.id, deviceCookie.read(req))) purpose = 'new_device';
+    if (emailCodesEnabled()) {
+      if (!user.email_verified_at) purpose = 'verify_email';
+      else if (!await trustedDevices.isTrusted(user.id, deviceCookie.read(req))) purpose = 'new_device';
+    }
     if (purpose) {
       try {
         const challenge = await challengeService.issue(user, purpose, { device: deviceOf(req) });

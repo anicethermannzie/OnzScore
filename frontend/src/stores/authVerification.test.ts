@@ -60,13 +60,26 @@ describe('registration', () => {
   it('does not sign in: the account waits for its code, then goes to the welcome screen', async () => {
     api.register.mockResolvedValue({ data: { user, ...challenge({ purpose: 'verify_email' }) } });
 
-    await useAuthStore.getState().register('ada', 'ada@example.com', 'Correct-horse-1', true, null, 'fr');
+    const result = await useAuthStore.getState().register('ada', 'ada@example.com', 'Correct-horse-1', true, null, 'fr');
 
+    expect(result).toBe('verify');
     expect(api.register).toHaveBeenCalledWith('ada', 'ada@example.com', 'Correct-horse-1', true, null, 'fr');
     const state = useAuthStore.getState();
     expect(state.isAuthenticated).toBe(false);
     expect(authTokens.getAccess()).toBeNull();
     expect(state.challenge).toMatchObject({ purpose: 'verify_email', next: '/welcome' });
+  });
+
+  it('server without e-mailed codes (switch off): answers "created", keeps no request, signs nobody in by itself', async () => {
+    api.register.mockResolvedValue({ data: { user, message: 'Account created successfully' } });
+
+    const result = await useAuthStore.getState().register('ada', 'ada@example.com', 'Correct-horse-1', true, null, 'fr');
+
+    expect(result).toBe('created'); // the hook then signs in with the same credentials, as before the codes existed
+    const state = useAuthStore.getState();
+    expect(state.challenge).toBeNull();
+    expect(state.isAuthenticated).toBe(false);
+    expect(authTokens.getAccess()).toBeNull();
   });
 });
 
