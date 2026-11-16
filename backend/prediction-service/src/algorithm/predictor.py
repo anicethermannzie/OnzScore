@@ -9,9 +9,9 @@ and returns a structured prediction result.
 import numpy as np
 
 from src.algorithm import weights
-from src.algorithm.form_analyzer import analyze_form
+from src.algorithm.form_analyzer import analyze_form, recent_form
 from src.algorithm.h2h_analyzer import analyze_h2h
-from src.algorithm.home_away_analyzer import analyze_home_performance, analyze_away_performance
+from src.algorithm.home_away_analyzer import analyze_home_performance, analyze_away_performance, venue_record
 from src.algorithm.goals_analyzer import calculate_expected_goals, xg_to_scores
 from src.algorithm.over_under_analyzer import analyze_over_under
 from src.algorithm.btts_analyzer import analyze_btts
@@ -239,6 +239,14 @@ def predict(
             away_expected_goals=round(away_xg, 2),
             home_home_win_rate=round(home_home_wr, 4),
             away_away_win_rate=round(away_away_wr, 4),
+            home_odds_probability=home_odds_p if home_market_odds else None,
+            away_odds_probability=away_odds_p if away_market_odds else None,
+            evidence={
+                "home": {"form": recent_form(home_team_stats.get("form")),
+                         "venue": venue_record(home_team_stats, "home")},
+                "away": {"form": recent_form(away_team_stats.get("form")),
+                         "venue": venue_record(away_team_stats, "away")},
+            },
         ),
         goals=GoalsGlance(
             over_2_5=over_under.over_2_5,
