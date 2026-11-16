@@ -4,6 +4,7 @@ import { BrandText } from '@/components/common/BrandText';
 
 import Link from 'next/link';
 import { useT } from '@/i18n/LocaleProvider';
+import { ZahTechCredit } from '@/components/common/ZahTechCredit';
 
 /** Compact legal line at the end of the home: the 18+ notice and the three legal pages. */
 export function HomeLegal() {
@@ -18,6 +19,7 @@ export function HomeLegal() {
         <Link href="/responsible-gaming" className={link}>{t('Responsible Use')}</Link>
       </nav>
       <p className="mt-1 text-[13.5px] text-ink-muted">© {new Date().getFullYear()} ZahTech LLC</p>
+      <ZahTechCredit className="inline-flex min-h-11 items-center text-[13.5px] text-ink-muted underline underline-offset-2" />
     </footer>
   );
 }
