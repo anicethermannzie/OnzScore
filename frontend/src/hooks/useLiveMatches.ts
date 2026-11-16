@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { matchApi } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
+import { startVisiblePolling } from '@/lib/visiblePolling';
 import type { ApiFixture } from '@/types';
 
 interface LiveScoreUpdate {
@@ -44,10 +45,7 @@ export function useLiveMatches() {
   // Initial fetch + 30 s polling
   useEffect(() => {
     // State changes happen after the request settles, not synchronously in this effect.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void fetchLive();
-    const id = setInterval(fetchLive, 30_000);
-    return () => clearInterval(id);
+    return startVisiblePolling(fetchLive, 30_000);
   }, [fetchLive]);
 
   // Real-time score patches via Socket.io

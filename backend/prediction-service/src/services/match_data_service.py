@@ -81,12 +81,12 @@ class MatchDataService:
         """
         return await self._get(f"/matches/{fixture_id}")
 
-    async def get_fixtures_by_date(self, date: str) -> dict:
+    async def get_fixtures_by_date(self, date: str, tz: str | None = None) -> dict:
         """
         Fetch all fixtures for a given date (YYYY-MM-DD).
         Endpoint: GET /matches/date/{date}
         """
-        return await self._get(f"/matches/date/{date}")
+        return await self._get(f"/matches/date/{date}", params={"tz": tz} if tz else None)
 
     async def get_team_stats(
         self, team_id: int, league_id: int, season: int | None = None

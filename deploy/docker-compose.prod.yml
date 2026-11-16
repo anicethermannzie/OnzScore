@@ -92,6 +92,7 @@ services:
       NODE_ENV: production
       ENABLE_LIVE_POLLING: "${ENABLE_LIVE_POLLING:-true}"
       ENABLE_TODAY_MATCHES_CRON: "${ENABLE_TODAY_MATCHES_CRON:-true}"
+      APP_ENV: "${APP_ENV:-production}"
     depends_on:
       redis: { condition: service_healthy }
     healthcheck:

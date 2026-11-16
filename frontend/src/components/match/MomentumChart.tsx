@@ -1,4 +1,5 @@
 'use client';
+import { startVisiblePolling } from '@/lib/visiblePolling';
 
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -106,7 +107,7 @@ export function MomentumChart({ fixtureId, isLive, currentMinute, homeTeam, away
     let cancelled = false;
 
     const load = () => {
-      matchApi.momentum(fixtureId, isLive)
+      return matchApi.momentum(fixtureId, isLive)
         .then(({ data: body }) => {
           if (cancelled) return;
           const momentum = body as MatchMomentum;
@@ -126,12 +127,8 @@ export function MomentumChart({ fixtureId, isLive, currentMinute, homeTeam, away
     // its own body. A fixture change resets it via the `key={fixtureId}` the
     // parent page mounts this component with, which remounts it (and its
     // state) cleanly rather than needing to reset state imperatively.
-    load();
-
-    if (!isLive) return () => { cancelled = true; };
-
-    const interval = setInterval(load, POLL_INTERVAL_MS);
-    return () => { cancelled = true; clearInterval(interval); };
+    const stop = startVisiblePolling(load, POLL_INTERVAL_MS, isLive);
+    return () => { cancelled = true; stop(); };
   }, [fixtureId, isLive]);
 
   if (loading) {

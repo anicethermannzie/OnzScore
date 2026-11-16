@@ -16,6 +16,7 @@ import { TrialLine } from './TrialLine';
 import { buildDayTabs, filterFixtures, groupByCompetition, pickHero, searchFixtures, type DayTab, type HomeFilter } from './homeModel';
 import { useHomeFeed } from './useHomeFeed';
 import workspace from '@/components/shell/workspace.module.css';
+import { useT } from '@/i18n/LocaleProvider';
 
 /**
  * Matches, the first screen of the app (the header and the bottom bar come from the shell).
@@ -23,6 +24,7 @@ import workspace from '@/components/shell/workspace.module.css';
  * to watch, then one block per competition.
  */
 export function HomeScreen() {
+  const t = useT();
   const user = useAuthStore((s) => s.user);
   const signedIn = useAuthStore((s) => s.isAuthenticated);
   const favorites = useFavoritesStore((s) => s.leagues);
@@ -76,6 +78,16 @@ export function HomeScreen() {
       )}
 
       {feed.status === 'error' && <LoadError onRetry={feed.retry} />}
+
+      {isToday && feed.status === 'ready' && feed.predictionStatus === 'loading' && (
+        <p role="status" className="mx-3.5 my-3 text-sm text-ink-muted">{t('Loading predictions…')}</p>
+      )}
+      {isToday && feed.status === 'ready' && feed.predictionStatus === 'error' && (
+        <div role="alert" className="mx-3.5 my-3 rounded-card border border-line p-3 text-sm text-ink">
+          <p>{t('Predictions could not be loaded. The match schedule is still available.')}</p>
+          <button type="button" onClick={feed.retryPredictions} className="mt-2 min-h-11 text-primary underline">{t('Retry predictions')}</button>
+        </div>
+      )}
 
       {feed.status === 'ready' && feed.fixtures.length === 0 && (
         <EmptyDay onSeeTomorrow={offset <= 0 ? () => setOffset(1) : undefined} />

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import type { CSSProperties } from 'react';
 import { cookies, headers } from 'next/headers';
 import { Manrope } from 'next/font/google';
 import '@/styles/globals.css';
@@ -10,7 +11,10 @@ import { VersionWatcher } from '@/components/pwa/VersionWatcher';
 import { ReferralCapture } from '@/components/referral/ReferralCapture';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { LocaleProvider } from '@/i18n/LocaleProvider';
+import { IdleSessionGuard } from '@/components/auth/IdleSessionGuard';
 import { LOCALE_COOKIE, resolveLocale } from '@/i18n/config';
+import { AppSplash } from '@/components/pwa/AppSplash';
+import { PWA_BACKGROUND, PWA_THEME, SPLASH_BOOTSTRAP_SCRIPT } from '@/lib/pwa';
 
 // Manrope is shared by interface text and headings, matching the public landing.
 // Latin-ext covers club and player names (Beşiktaş, Łódź, Újpest).
@@ -47,6 +51,8 @@ export async function generateMetadata(): Promise<Metadata> {
       apple: '/icons/apple-touch-icon.png?v=3',
     },
     appleWebApp: { capable: true, title: 'OnzScore', statusBarStyle: 'default' },
+    // Next emits the standard mobile-web-app-capable tag; iOS also needs this name.
+    other: { 'apple-mobile-web-app-capable': 'yes' },
     openGraph: { title, description, siteName: 'OnzScore', type: 'website' },
     twitter: { card: 'summary', title, description },
     keywords: ['football', 'soccer', 'probabilities', 'live scores', 'match analysis', 'OnzScore', 'ZahTech'],
@@ -54,7 +60,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#0A4F3A',
+  themeColor: PWA_THEME,
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -67,10 +73,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang={locale}
       className={body.variable}
+      style={{ '--pwa-background': PWA_BACKGROUND, backgroundColor: PWA_BACKGROUND } as CSSProperties}
       suppressHydrationWarning
     >
+      <head>
+        <script id="onzscore-splash-bootstrap" dangerouslySetInnerHTML={{ __html: SPLASH_BOOTSTRAP_SCRIPT }} />
+      </head>
       <body>
         <LocaleProvider initialLocale={locale}>
+          <AppSplash />
+          <IdleSessionGuard />
           <TooltipProvider delayDuration={300}>
             <NavigationTracker />
             <ServiceWorkerRegistrar />

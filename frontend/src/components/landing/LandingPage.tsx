@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { ArrowRight, Check, Mail, MessageCircle, Smartphone, Download, Headphones, Globe, Share2, PlusSquare, Crown, Activity, BarChart3, Layers3, Pause, Play } from 'lucide-react';
 import { GoldButton } from '@/components/brand';
 import { BrandLogo } from '@/components/common/BrandLogo';
+import { ZahTechCredit } from '@/components/common/ZahTechCredit';
 import { useMobileMoneyOffer } from '@/components/billing/MobileMoneyButton';
 import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
 import { useLocale } from '@/i18n/LocaleProvider';
@@ -308,7 +309,7 @@ function Legal() {
         <div className={styles.legal}>
           <span className={styles.ageBadge}>18+</span><p><BrandText>{t('Reserved for people aged 18 and over. Statistics are for information only. OnzScore is not a betting service and no result is guaranteed.')}</BrandText></p>
         </div>
-        <div className={styles.footerBottom}><span>© 2026 {COMPANY_NAME}</span><span>{fr ? 'Le football se vit. Les chiffres l’éclairent.' : 'Live the football. Understand the numbers.'}</span><a href="#main-content">{fr ? 'Retour en haut' : 'Back to top'}<ArrowRight size={14} aria-hidden="true" /></a></div>
+        <div className={styles.footerBottom}><span>© 2026 {COMPANY_NAME} · <ZahTechCredit /></span><span>{fr ? 'Le football se vit. Les chiffres l’éclairent.' : 'Live the football. Understand the numbers.'}</span><a href="#main-content">{fr ? 'Retour en haut' : 'Back to top'}<ArrowRight size={14} aria-hidden="true" /></a></div>
       </div>
     </footer>
   );

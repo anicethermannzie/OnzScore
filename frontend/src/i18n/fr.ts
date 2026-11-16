@@ -4,6 +4,12 @@
  * the code has no French entry here.
  */
 export const fr: Record<string, string> = {
+  'Loading...': 'Chargement...',
+  // The product's exact brand credit stays identical in both languages.
+  'by ZahTech': 'by ZahTech',
+  'Loading predictions…': 'Chargement des pronostics…',
+  'Predictions could not be loaded. The match schedule is still available.': 'Impossible de charger les pronostics. Le calendrier des matchs reste disponible.',
+  'Retry predictions': 'Réessayer les pronostics',
   '$5.99/month, cancel anytime. Saved sets remain on this device.': '5,99 $/mois, résiliable à tout moment. Les sélections enregistrées restent sur cet appareil.',
   '+{n} more': '+{n} de plus',
   ', top right. Done!': ', en haut à droite. C’est fait !',
@@ -1545,4 +1551,9 @@ export const fr: Record<string, string> = {
   'Sign out all the other devices': 'Déconnecter tous les autres appareils',
   'No other device is signed in.': 'Aucun autre appareil n’est connecté.',
   'We could not sign the device out. Please try again.': 'Impossible de déconnecter cet appareil. Réessayez.',
+  'Session expiring soon': 'Votre session va expirer',
+  'Still here?': 'Vous êtes toujours là ?',
+  'You will be signed out in one minute due to inactivity.': 'Vous serez déconnecté dans une minute en raison de votre inactivité.',
+  'Stay signed in': 'Rester connecté',
+  'You were signed out after 30 minutes of inactivity. Please sign in again.': 'Vous avez été déconnecté après 30 minutes d’inactivité. Veuillez vous reconnecter.',
 };

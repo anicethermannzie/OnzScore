@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useHydrated } from '@/hooks/useHydrated';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
@@ -23,9 +24,10 @@ export default function LoginPage() {
   // or from the redirect's ?reason=), shown once the page has hydrated, and forgotten right after.
   const [replacedBefore] = useState(() => sessionNotice.peek() === 'replaced');
   useEffect(() => { sessionNotice.take(); }, []);
-  const params = hydrated ? new URLSearchParams(window.location.search) : null;
+  const params = useSearchParams();
   const registered = params?.get('registered') === '1';
   const resetDone = params?.get('reset') === '1';
+  const expired = params?.get('expired') === '1';
   const replaced = replacedBefore || params?.get('reason') === 'replaced';
   const [submitError,  setSubmitError]  = useState('');
 
@@ -50,6 +52,7 @@ export default function LoginPage() {
       {/* A third sign-in on another device ended this session */}
       {hydrated && replaced && <ErrorAlert message="Your account was opened on another device." />}
       {/* Registration success banner */}
+      {expired && <SuccessAlert message={t('You were signed out after 30 minutes of inactivity. Please sign in again.')} />}
       {registered && (
         <SuccessAlert message={t('Account created! Sign in to get started.')} />
       )}

@@ -3,6 +3,9 @@ import { authApi, type VerificationChallenge } from '@/lib/api';
 import { toCodeError } from '@/lib/codeError';
 import { sessionNotice } from '@/lib/sessionNotice';
 import { authTokens } from '@/lib/authTokens';
+import { idleSession } from '@/lib/idleSession';
+import { disconnectSocket } from '@/lib/socket';
+import { resetUserState } from '@/stores/resetStores';
 import type { User } from '@/types';
 import { tk } from '@/i18n/translate';
 function message(err: unknown, fallback: string) {
@@ -47,6 +50,7 @@ interface AuthState {
   resendCode: () => Promise<number>;
   abandonVerification: () => void;
   logout: () => Promise<void>;
+  expireSession: () => Promise<void>;
   deleteAccount: (password: string) => Promise<void>;
   forgotPassword: (email: string) => Promise<void>;
   resetPassword: (token: string, password: string) => Promise<void>;
@@ -55,14 +59,16 @@ interface AuthState {
   clearError: () => void;
 }
 let initialization: Promise<void> | null = null;
+let idleRevocation: Promise<void> | null = null;
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null, challenge: readChallenge(), isAuthenticated: false, isLoading: false, initialized: false, error: null,
-  setAuth: (user, access) => { authTokens.setAccess(access); set({ user, isAuthenticated: true, initialized: true, error: null }); },
+  setAuth: (user, access) => { idleSession.ensureStarted(); authTokens.setAccess(access); set({ user, isAuthenticated: true, initialized: true, error: null }); },
   setAccessToken: authTokens.setAccess,
   login: async (email, password) => {
     set({ isLoading: true, error: null });
     try {
       if (initialization) await initialization;
+      if (idleRevocation) await idleRevocation;
       const { data } = await authApi.login(email, password);
       if (!('accessToken' in data)) {
         // Correct password, but the address is not verified yet or this device is new: a code was e-mailed.
@@ -70,6 +76,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         writeChallenge(challenge); set({ challenge });
         return 'verify';
       }
+      idleSession.start();
       get().setAuth(data.user, data.accessToken);
       return 'ok';
     }
@@ -94,6 +101,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const { data } = await authApi.verifyCode(challenge.challengeId, code, rememberDevice);
       writeChallenge(null); set({ challenge: null });
+      idleSession.start();
       get().setAuth(data.user, data.accessToken);
     }
     catch (err) { throw toCodeError(err); }
@@ -115,6 +123,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try { await authApi.logout(); }
     catch (err) { set({ error: tk('Logout failed. Please retry.') }); throw err; }
     authTokens.clear(); writeChallenge(null); set({ user: null, challenge: null, isAuthenticated: false, error: null });
+  },
+  expireSession: async () => {
+    // Clear private UI immediately, even offline. The persisted marker prevents
+    // the HttpOnly cookie from silently restoring this session on reload.
+    idleSession.expire();
+    disconnectSocket();
+    authTokens.clear();
+    set({ user: null, isAuthenticated: false, error: null });
+    resetUserState();
+    if (!idleRevocation) idleRevocation = authApi.logout().then(() => undefined, () => undefined).finally(() => { idleRevocation = null; });
+    await idleRevocation;
   },
   deleteAccount: async (password) => {
     set({ isLoading: true, error: null });
@@ -139,6 +158,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     finally { set({ isLoading: false }); }
   },
   refreshAccessToken: async () => {
+    if (idleSession.remaining() <= 0) throw new Error('Session expired after inactivity');
     const { data } = await authApi.refreshToken();
     // A logout may clear credentials between refresh publication and this
     // continuation. Do not republish a response from the previous identity.
@@ -147,7 +167,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initialize: () => {
     if (!initialization) initialization = (async () => {
       try { localStorage.removeItem('betaction-auth'); } catch { /* Storage may be disabled. */ }
-      try { await get().refreshAccessToken(); }
+      try {
+        if (idleSession.remaining() <= 0) await get().expireSession();
+        else await get().refreshAccessToken();
+      }
       catch { authTokens.clear(); set({ user: null, isAuthenticated: false }); }
       finally { set({ initialized: true }); }
     })();

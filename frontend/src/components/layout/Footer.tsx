@@ -9,6 +9,7 @@ import { whatsappLink } from '@/lib/contact';
 import { WordmarkText } from '@/components/common/Wordmark';
 import { useT } from '@/i18n/LocaleProvider';
 import { tk } from '@/i18n/translate';
+import { ZahTechCredit } from '@/components/common/ZahTechCredit';
 
 // Only links that lead somewhere: a dead link costs more trust than a missing one.
 const COLUMNS: { heading: string; links: { label: string; href: string }[] }[] = [
@@ -58,14 +59,7 @@ export function Footer() {
             <p className="text-xs leading-relaxed max-w-xs">
               {t('The probability of every football match, explained. Statistics for information only; nothing is guaranteed.')}
             </p>
-            <a
-              href="https://zahtech.org"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-sm border border-border px-2.5 py-1 font-mono text-[10px] uppercase tracking-label text-foreground/80 hover:border-primary/40 hover:text-foreground transition-colors"
-            >
-              {t('Built by')} <span className="text-foreground">ZahTech LLC</span>
-            </a>
+            <ZahTechCredit className="inline-flex min-h-11 items-center rounded-sm border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground" />
           </div>
 
           {COLUMNS.map((col) => (
