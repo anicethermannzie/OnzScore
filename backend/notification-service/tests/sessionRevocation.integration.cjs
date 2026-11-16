@@ -36,6 +36,7 @@ const mockQuery = jest.fn(async (sql, args = []) => {
   }
   if (sql.startsWith('INSERT INTO auth_refresh_tokens')) mockRefresh.set(args[0], { session_id: args[1], consumed: false });
   if (sql.startsWith('UPDATE auth_refresh_tokens')) mockRefresh.get(args[0]).consumed = true;
+  if (sql.startsWith('UPDATE auth_sessions SET revoked=TRUE') && sql.includes("revoked_reason='replaced'")) return { rows: [], rowCount: 0 };
   if (sql.startsWith('UPDATE auth_sessions SET revoked=TRUE')) {
     if (sql.includes('WHERE user_id')) {
       for (const s of mockSessions.values()) if (s.user_id === args[0]) s.revoked = true;
@@ -54,6 +55,11 @@ jest.mock('../../auth-service/src/config/database', () => ({ pool: {
   connect: async () => ({ query: (...args) => mockQuery(...args), release() {} }),
 }, sessionPool: { query: (...args) => mockQuery(...args) } }));
 jest.mock('../../auth-service/src/models/passwordResetModel', () => ({ consume: async () => 7 }));
+// This suite is about session revocation, not the e-mailed code: the account is verified and its device is
+// a remembered one, so sign-in opens a session directly (the code flow has its own tests in auth-service).
+jest.mock('../../auth-service/src/models/trustedDeviceModel', () => ({
+  isTrusted: async () => true, issue: async () => ({ token: 'a'.repeat(64), expiresAt: new Date() }), revokeAllForUser: async () => {},
+}));
 
 const jwt = require('jsonwebtoken');
 const bcrypt = require('../../auth-service/node_modules/bcryptjs');
@@ -130,7 +136,7 @@ beforeEach(() => {
   mockValidationBarrier = undefined;
   mockHoldNext = undefined;
   mockSessions.clear(); mockRefresh.clear(); mockQuery.mockClear();
-  mockUser = { id: 7, username: 'synthetic', email: 'synthetic@example.com', plan: 'vip', role: 'user', password_hash: bcrypt.hashSync(password, 4) };
+  mockUser = { id: 7, username: 'synthetic', email: 'synthetic@example.com', plan: 'vip', role: 'user', password_hash: bcrypt.hashSync(password, 4), email_verified_at: new Date('2026-01-01') };
   sid = randomUUID(); refresh = randomBytes(32).toString('hex');
   mockSessions.set(sid, { id: sid, user_id: 7, expires_at: new Date(Date.now() + 600000), revoked: false });
   mockRefresh.set(createHash('sha256').update(refresh).digest('hex'), { session_id: sid, consumed: false });
