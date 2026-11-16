@@ -41,6 +41,10 @@ beforeAll(async () => {
     await runMigrations();
     dbUp = true;
   } catch (err) {
+    // On a laptop without a database the tests below return early with this warning. In CI (which provides
+    // a Postgres service) a missing database is a failure: skipping silently would let the build pass
+    // without proving anything about the SQL.
+    if (process.env.CI) throw err;
     console.warn(`accountSecurity.db.test.js skipped: no database (${err.code || err.message})`);
   }
 });
