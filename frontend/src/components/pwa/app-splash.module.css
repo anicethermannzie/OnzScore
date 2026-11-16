@@ -1,0 +1,69 @@
+.splash {
+  /* The native launch canvas stays constant, including over the dark workspace. */
+  --ink: #10231C;
+  --muted-text: #54645E;
+  --pitch: #0A4F3A;
+  color-scheme: light;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: none;
+  min-height: 100svh;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  background: var(--pwa-background, #E4ECE7);
+  color: var(--ink);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 180ms ease-out, visibility 0s linear 180ms;
+}
+
+:global(html[data-onzscore-splash='pending']) .splash,
+:global(html[data-onzscore-splash='leaving']) .splash {
+  display: grid;
+}
+
+:global(html[data-onzscore-splash='leaving']) .splash {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.brand {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.mark {
+  width: 96px;
+  height: 96px;
+  margin-bottom: 18px;
+  animation: breathe 1.8s ease-in-out infinite;
+}
+
+.name {
+  margin: 0;
+  font-size: clamp(2.5rem, 9vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  color: var(--pitch);
+}
+
+.credit {
+  margin: 12px 0 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted-text);
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash { transition: none; }
+  .mark { animation: none; }
+}
