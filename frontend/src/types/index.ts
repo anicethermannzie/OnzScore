@@ -118,6 +118,12 @@ export interface MatchServiceResponse<T = ApiFixture[]> {
 // ── prediction-service types (snake_case — FastAPI / Pydantic defaults) ───────
 
 export interface PredictionFactors {
+  home_odds_probability?: number | null;
+  away_odds_probability?: number | null;
+  evidence?: {
+    home: { form: string; venue: { wins: number; played: number } | null };
+    away: { form: string; venue: { wins: number; played: number } | null };
+  } | null;
   home_form_score: number;
   away_form_score: number;
   home_h2h_score: number;

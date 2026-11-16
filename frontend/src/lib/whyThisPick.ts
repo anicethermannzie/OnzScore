@@ -1,10 +1,15 @@
 import type { H2HMatch } from '@/types';
+import type { FormResult } from '@/components/brand';
 
 export interface WhyReason { key: string; text: string }
 
-// prediction-service algorithm/weights.py: form = points from the last 5
-// matches (3 a win, 1 a draw) divided by 15.
-export const FORM_MAX_POINTS = 15;
+/** Same oldest-to-newest sample as the prediction service, never extrapolated to five. */
+export function recentForm(raw: string) {
+  const results = raw.toUpperCase().replace(/[^WDL]/g, '').slice(-5).split('');
+  const points = results.reduce((sum, result) => sum + (result === 'W' ? 3 : result === 'D' ? 1 : 0), 0);
+  const map: Record<string, FormResult> = { W: 'V', D: 'N', L: 'D' };
+  return { results: results.map(result => map[result]), points, played: results.length, max: results.length * 3 };
+}
 
 /** Head-to-head tally from the home side's point of view (teams matched by name). */
 export function headToHead(h2h: H2HMatch[], home: string, away: string, max = 10) {

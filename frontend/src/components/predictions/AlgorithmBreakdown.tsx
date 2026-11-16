@@ -62,7 +62,7 @@ export function AlgorithmBreakdown({ prediction, className }: AlgorithmBreakdown
       weight:  30,
       home:    factors.home_form_score,
       away:    factors.away_form_score,
-      tooltip: t('Win-rate over last 5 matches. Wins = 3pts, Draws = 1pt. Normalised 0–1.'),
+      tooltip: t('Points from up to 5 available matches: 3 per win, 1 per draw, divided by the points possible in that sample.'),
     },
     {
       key:     'h2h',
@@ -86,18 +86,17 @@ export function AlgorithmBreakdown({ prediction, className }: AlgorithmBreakdown
       weight:  20,
       home:    factors.home_expected_goals,
       away:    factors.away_expected_goals,
-      tooltip: t('xG model: shot quality, location, and volume over last 5 matches.'),
+      tooltip: t('Goal estimate from season scoring and conceding averages, adjusted for sample size.'),
     },
     {
       key:     'odds',
       label:   t('Bookmaker Consensus'),
       weight:  15,
-      // derive implied probabilities from our model's output as proxy
-      home:    prediction.home_win,
-      away:    prediction.away_win,
-      tooltip: t('Aggregate implied probability drawn from major bookmaker markets.'),
+      home:    factors.home_odds_probability ?? 0,
+      away:    factors.away_odds_probability ?? 0,
+      tooltip: t('Bookmaker-implied probabilities from available match odds.'),
     },
-  ];
+  ].filter(f => f.key !== 'odds' || (factors.home_odds_probability != null && factors.away_odds_probability != null));
 
   return (
     <div className={cn('space-y-5', className)}>
@@ -109,6 +108,10 @@ export function AlgorithmBreakdown({ prediction, className }: AlgorithmBreakdown
       </div>
 
       {factorList.map((f) => {
+        const homeKnown = f.key === 'form' ? Boolean(factors.evidence?.home.form)
+          : f.key === 'venue' ? Boolean(factors.evidence?.home.venue) : true;
+        const awayKnown = f.key === 'form' ? Boolean(factors.evidence?.away.form)
+          : f.key === 'venue' ? Boolean(factors.evidence?.away.venue) : true;
         const total     = f.home + f.away || 1;
         const homeW     = (f.home / total) * 100;
         const awayW     = (f.away / total) * 100;
@@ -139,22 +142,22 @@ export function AlgorithmBreakdown({ prediction, className }: AlgorithmBreakdown
             {/* Score values */}
             <div className="flex items-center justify-between">
               <span className={cn('num text-[13px] font-semibold', homeleads ? 'text-primary' : 'text-muted-foreground')}>
-                {(f.home * 100).toFixed(0)}%
+                {!homeKnown ? t('Not available') : f.key === 'goals' ? f.home.toFixed(1) : `${(f.home * 100).toFixed(0)}%`}
               </span>
               <span className={cn('num text-[13px] font-semibold', !homeleads ? 'text-down' : 'text-muted-foreground')}>
-                {(f.away * 100).toFixed(0)}%
+                {!awayKnown ? t('Not available') : f.key === 'goals' ? f.away.toFixed(1) : `${(f.away * 100).toFixed(0)}%`}
               </span>
             </div>
 
             {/* Dual bar — abutting, hard edges */}
-            <div className="flex h-1.5 overflow-hidden bg-muted">
+            {homeKnown && awayKnown && <div className="flex h-1.5 overflow-hidden bg-muted">
               <div className={cn('h-full', homeleads ? 'bg-primary' : 'bg-primary/30')} style={{ width: `${homeW}%` }} />
               <div className={cn('h-full', !homeleads ? 'bg-down' : 'bg-down/30')} style={{ width: `${awayW}%` }} />
-            </div>
+            </div>}
 
             {/* Favour label */}
             <p className="label normal-case tracking-normal text-muted-foreground/70">
-              {isEven ? t('Evenly matched') : t('Favours {team}', { team: homeleads ? home_team : away_team })}
+              {!homeKnown || !awayKnown ? (factors.evidence ? t('Missing records use a neutral model input.') : t('Historical sample unavailable for this saved prediction.')) : isEven ? t('Evenly matched') : t('Favours {team}', { team: homeleads ? home_team : away_team })}
             </p>
           </div>
         );

@@ -32,7 +32,7 @@ import { matchApi } from '@/lib/api';
 import { modelPicks, mostLikely, type Market } from '@/lib/markets';
 import { isTodayUtc } from '@/lib/shareCard';
 import { cn, formatTime, isMatchFinished, isMatchHalftime, isMatchInProgress } from '@/lib/utils';
-import { headToHead } from '@/lib/whyThisPick';
+import { headToHead, recentForm } from '@/lib/whyThisPick';
 import { useFavoritesStore } from '@/stores/favoritesStore';
 import type { ApiFixture, H2HMatch, MatchOdds, Prediction } from '@/types';
 
@@ -116,22 +116,23 @@ function FavoriteStar({ fixture }: { fixture: ApiFixture }) {
 }
 
 /** A team's last five results, read from the season statistics match-service already caches ("WDLWW"). */
-function useRecentForm(teamId: number, leagueId: number, season: number): FormResult[] | null {
-  const [form, setForm] = useState<FormResult[] | null>(null);
+function useRecentForm(teamId: number, leagueId: number, season: number, enabled: boolean): FormResult[] | null {
+  const key = `${teamId}:${leagueId}:${season}`;
+  const [data, setData] = useState<{ key: string; form: FormResult[] } | null>(null);
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     matchApi.teamStats(teamId, leagueId, season)
       .then(({ data }) => {
         if (cancelled) return;
         const raw: unknown = (data as { response?: { form?: unknown } })?.response?.form;
         if (typeof raw !== 'string' || !raw) return;
-        const map: Record<string, FormResult> = { W: 'V', D: 'N', L: 'D' };
-        setForm(raw.slice(-5).split('').map((c) => map[c]).filter(Boolean));
+        setData({ key, form: recentForm(raw).results });
       })
       .catch(() => { /* no form: the section is left out, nothing is made up */ });
     return () => { cancelled = true; };
-  }, [teamId, leagueId, season]);
-  return form;
+  }, [teamId, leagueId, season, enabled, key]);
+  return enabled && data?.key === key && data.form.length ? data.form : null;
 }
 
 function FormRow({ team, form }: { team: ApiFixture['teams']['home']; form: FormResult[] }) {
@@ -185,8 +186,11 @@ export function PredictionWorkspace({ fixture, prediction, predictionPending = f
   const star = useMemo(() => <FavoriteStar fixture={fixture} />, [fixture]);
   useShellHeader(`${home.name} – ${away.name}`, star);
 
-  const homeForm = useRecentForm(home.id, fixture.league.id, fixture.league.season);
-  const awayForm = useRecentForm(away.id, fixture.league.id, fixture.league.season);
+  const evidence = prediction?.factors?.evidence;
+  const currentHomeForm = useRecentForm(home.id, fixture.league.id, fixture.league.season, !evidence && !predictionPending);
+  const currentAwayForm = useRecentForm(away.id, fixture.league.id, fixture.league.season, !evidence && !predictionPending);
+  const homeForm = evidence ? recentForm(evidence.home.form).results : currentHomeForm;
+  const awayForm = evidence ? recentForm(evidence.away.form).results : currentAwayForm;
 
   const p = prediction
     ? { home: Math.round(prediction.home_win * 100), draw: Math.round(prediction.draw * 100), away: Math.round(prediction.away_win * 100) }
@@ -330,16 +334,17 @@ export function PredictionWorkspace({ fixture, prediction, predictionPending = f
           ))}
           {prediction && (
             <div className="mx-3.5 mt-3 [&>section]:rounded-card">
-              <WhyThisPick prediction={prediction} h2h={h2h} home={home.name} away={away.name} />
+              <WhyThisPick prediction={prediction} h2h={h2h} home={home.name} away={away.name} competition={fixture.league.name} />
             </div>
           )}
 
-          {(homeForm || awayForm) && (
+          {(Boolean(homeForm?.length) || Boolean(awayForm?.length)) && (
             <section className={cn(block, 'px-4 pt-4')}>
               <h2 className={h2}>{t('Recent form')}</h2>
+              <p className="mt-1 text-xs text-ink-muted">{t('{competition} ({season}), oldest to newest.', { competition: fixture.league.name, season: fixture.league.season })}</p>
               <div className="mt-1">
-                {homeForm && <FormRow team={home} form={homeForm} />}
-                {awayForm && <FormRow team={away} form={awayForm} />}
+                {homeForm && homeForm.length > 0 && <FormRow team={home} form={homeForm} />}
+                {awayForm && awayForm.length > 0 && <FormRow team={away} form={awayForm} />}
               </div>
             </section>
           )}
