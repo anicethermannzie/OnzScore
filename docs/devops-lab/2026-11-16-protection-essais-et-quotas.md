@@ -165,7 +165,10 @@ Résultats locaux : 174 tests auth, 131 tests matchs, 274 tests Python
 (16 tests d’infrastructure ignorés), 338 tests frontend ; lint, Ruff et build
 Next.js 16.4.6 réussis. Nginx (`nginx -t`) et Compose
 (`docker compose ... config --quiet --no-env-resolution`) validés.
-Les références de commit, PR, CI et déploiement seront ajoutées après exécution.
+Publication : commit fonctionnel `715915e5`, branche `security/trial-and-api-abuse`,
+[PR #92 vers develop](https://github.com/anicethermannzie/OnzScore/pull/92).
+La CI GitHub est à suivre dans la PR. Aucun déploiement n'a été lancé ; attendre
+la commande explicite `merge 92` avant toute fusion vers staging.
 La production n’est pas autorisée pour cette nouvelle tâche.
 
 Après autorisation de fusion et déploiement staging : vérifier le widget réel,
