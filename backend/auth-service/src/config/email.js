@@ -1,6 +1,6 @@
 'use strict';
 
-const { SESClient, SendEmailCommand } = require('@aws-sdk/client-ses');
+const { SESClient } = require('@aws-sdk/client-ses');
 const logger = require('../utils/logger');
 
 /**
@@ -41,42 +41,16 @@ function getSenderEmail() {
 }
 
 /**
- * Send the password-reset email. Throws on any failure (unconfigured client,
- * SES rejection) — the caller (passwordResetController) decides how to
- * respond; this module only knows how to send, not what forgot-password's
- * contract with its caller should be.
- */
-async function sendPasswordResetEmail(toEmail, resetUrl) {
-  const ses = getSesClient();
-  const from = getSenderEmail();
-
-  const command = new SendEmailCommand({
-    Source: from,
-    Destination: { ToAddresses: [toEmail] },
-    Message: {
-      Subject: { Data: 'Reset your OnzScore password' },
-      Body: {
-        Text: {
-          Data: `Someone requested a password reset for this OnzScore account.\n\n`
-            + `Reset your password: ${resetUrl}\n\n`
-            + `This link expires in 1 hour. If you did not request this, you can ignore this email — your password will not change.`,
-        },
-      },
-    },
-  });
-
-  await ses.send(command);
-}
-
-/**
  * Log (not throw) at boot if email is unconfigured — same pattern as
- * stripe.warnIfUnconfigured, called alongside it in server.js.
+ * stripe.warnIfUnconfigured, called alongside it in server.js. Sending itself
+ * lives in services/mailer.js (one module for every e-mail the service sends).
  */
 function warnIfUnconfigured() {
+  if (['development', 'test'].includes(process.env.NODE_ENV)) return; // the log transport needs no SES
   const missing = ['AWS_REGION', 'EMAIL_FROM'].filter((name) => !process.env[name]);
   if (missing.length > 0) {
-    logger.warn('Email is not configured — /auth/forgot-password will silently fail to send', { missing });
+    logger.warn('E-mail is not configured: password reset (and, when ACCOUNT_EMAIL_CODES_ENABLED=true, address verification and new-device codes) cannot be sent', { missing });
   }
 }
 
-module.exports = { getSesClient, sendPasswordResetEmail, warnIfUnconfigured };
+module.exports = { getSesClient, getSenderEmail, warnIfUnconfigured };

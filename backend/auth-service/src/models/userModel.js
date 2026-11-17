@@ -4,7 +4,7 @@ const { pool } = require('../config/database');
 // query that omits them silently issues a token with no plan claim.
 // vip_pass_until: end of the user's Mobile Money VIP pass (migration 010), or
 // NULL. Passes are stacked back to back, so the latest end is the end of cover.
-const PUBLIC_COLUMNS = `id, username, email, role, plan, trial_ends_at, created_at,
+const PUBLIC_COLUMNS = `id, username, email, role, plan, trial_ends_at, created_at, email_verified_at, locale,
   (SELECT MAX(p.ends_at) FROM vip_passes p
     WHERE p.user_id = users.id AND p.revoked_at IS NULL AND p.ends_at > NOW()) AS vip_pass_until`;
 
@@ -19,16 +19,25 @@ const PUBLIC_COLUMNS = `id, username, email, role, plan, trial_ends_at, created_
  * @param {string} p.username
  * @param {string} p.email
  * @param {string} p.passwordHash  - bcrypt hash
+ * @param {'fr'|'en'} [p.locale]   - language of the e-mails sent to the account (default 'fr')
  * @returns {Promise<object>} Created user row (without password_hash)
  */
-async function create({ username, email, passwordHash }) {
+async function create({ username, email, passwordHash, locale = 'fr' }) {
   const { rows } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, plan, trial_ends_at, age_confirmed_at, created_at, updated_at)
-     VALUES ($1, $2, $3, 'free', NOW() + INTERVAL '3 days', NOW(), NOW(), NOW())
+    `INSERT INTO users (username, email, password_hash, plan, trial_ends_at, age_confirmed_at, locale, created_at, updated_at)
+     VALUES ($1, $2, $3, 'free', NOW() + INTERVAL '3 days', NOW(), $4, NOW(), NOW())
      RETURNING ${PUBLIC_COLUMNS}`,
-    [username, email, passwordHash]
+    [username, email, passwordHash, locale === 'en' ? 'en' : 'fr']
   );
   return rows[0];
+}
+
+/**
+ * The owner proved they can read the mailbox (code entered, or reset link followed).
+ * Keeps the first date if it was already set.
+ */
+async function markEmailVerified(id) {
+  await pool.query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, NOW()), updated_at = NOW() WHERE id = $1', [id]);
 }
 
 /**
@@ -112,4 +121,4 @@ async function updatePassword(id, passwordHash) {
   await pool.query('UPDATE users SET password_hash = $2, updated_at = NOW() WHERE id = $1', [id, passwordHash]);
 }
 
-module.exports = { create, findByEmail, findById, remove, updatePassword };
+module.exports = { create, findByEmail, findById, remove, updatePassword, markEmailVerified };

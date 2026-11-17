@@ -1,12 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useHydrated } from '@/hooks/useHydrated';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 
 import { useAuth } from '@/hooks/useAuth';
 import { AuthForm, AuthInput, Field, OrDivider, ErrorAlert, SuccessAlert } from '@/components/auth/AuthForm';
+import { sessionNotice } from '@/lib/sessionNotice';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/LocaleProvider';
@@ -17,10 +19,16 @@ export default function LoginPage() {
 
   const [email,        setEmail]        = useState('');
   const [password,     setPassword]     = useState('');
+  const hydrated = useHydrated();
+  // A third sign-in on another device ended the session: read on arrival (from the page that noticed,
+  // or from the redirect's ?reason=), shown once the page has hydrated, and forgotten right after.
+  const [replacedBefore] = useState(() => sessionNotice.peek() === 'replaced');
+  useEffect(() => { sessionNotice.take(); }, []);
   const params = useSearchParams();
   const registered = params?.get('registered') === '1';
   const resetDone = params?.get('reset') === '1';
   const expired = params?.get('expired') === '1';
+  const replaced = replacedBefore || params?.get('reason') === 'replaced';
   const [submitError,  setSubmitError]  = useState('');
 
 
@@ -41,6 +49,8 @@ export default function LoginPage() {
       title={t('Welcome Back')}
       subtitle={t('Sign in to continue to OnzScore intelligence.')}
     >
+      {/* A third sign-in on another device ended this session */}
+      {hydrated && replaced && <ErrorAlert message="Your account was opened on another device." />}
       {/* Registration success banner */}
       {expired && <SuccessAlert message={t('You were signed out after 30 minutes of inactivity. Please sign in again.')} />}
       {registered && (

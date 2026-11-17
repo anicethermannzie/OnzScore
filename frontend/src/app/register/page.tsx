@@ -9,7 +9,7 @@ import { AuthForm, AuthInput, Field, OrDivider, ErrorAlert } from '@/components/
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { Button } from '@/components/ui/button';
-import { useT } from '@/i18n/LocaleProvider';
+import { useLocale, useT } from '@/i18n/LocaleProvider';
 import { captureReferralFromUrl, clearStoredReferral, readStoredReferral } from '@/lib/referral';
 
 const noSubscribe = () => () => {};
@@ -21,6 +21,7 @@ function referralSnapshot(): string | null {
 
 export default function RegisterPage() {
   const t = useT();
+  const { locale } = useLocale();
   const { register, isLoading, error, clearError } = useAuth();
 
   const [username,     setUsername]     = useState('');
@@ -61,7 +62,7 @@ export default function RegisterPage() {
     }
 
     try {
-      await register(username.trim(), email, password, isAdult, referralCode);
+      await register(username.trim(), email, password, isAdult, referralCode, locale === 'fr' ? 'fr' : 'en');
       clearStoredReferral();
     } catch {
       // The store supplies the server error directly.

@@ -4,7 +4,8 @@ const userModel = require('../models/userModel');
 const passwordResetModel = require('../models/passwordResetModel');
 const sessions = require('../models/sessionModel');
 const attempts = require('../models/authAttemptModel');
-const { sendPasswordResetEmail } = require('../config/email');
+const trustedDevices = require('../models/trustedDeviceModel');
+const { sendPasswordResetEmail } = require('../services/mailer');
 const { frontendOrigin } = require('../utils/frontendOrigin');
 const { hashPassword } = require('../utils/passwordHash');
 const logger = require('../utils/logger');
@@ -49,9 +50,11 @@ async function sendResetEmailIfDue(email) {
     if (!user) return;
     const token = await passwordResetModel.createToken(user.id);
     const resetUrl = `${frontendOrigin()}/reset-password?token=${token}`;
-    await sendPasswordResetEmail(user.email, resetUrl);
+    await sendPasswordResetEmail(user, resetUrl);
   } catch (err) {
-    logger.error('Failed to process forgot-password request', { error: err.message });
+    // The mailer has already written the explicit cause of a failed send (never the address or the
+    // link); this line says which request it was, and a failure before sending is visible too.
+    logger.error('Failed to process forgot-password request', { error: err.message, errorName: err.name });
   }
 }
 
@@ -76,6 +79,9 @@ async function resetPassword(req, res) {
     const passwordHash = await hashPassword(password);
     await userModel.updatePassword(userId, passwordHash);
     await sessions.revokeAllForUser(userId);
+    // Remembered devices were approved with the old password. And a reset link is proof of the mailbox.
+    await trustedDevices.revokeAllForUser(userId);
+    await userModel.markEmailVerified(userId);
 
     return res.status(200).json({ message: 'Your password has been reset. Please sign in.' });
   } catch (err) {

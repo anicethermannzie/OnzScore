@@ -5,8 +5,14 @@ const { randomBytes, randomUUID, createHash } = require('crypto');
 const mockSessions = new Map();
 const mockRefresh = new Map();
 let mockUser, mockOutage = false, mockValidationOutage = false, mockHoldNext, mockValidationBarrier;
+// Remembered-device switch and pending e-mailed code requests (see the "unknown device" tests below).
+let mockTrusted = true;
+const mockChallenges = new Map();
+const MOCK_CODE = '654321';
 const mockQuery = jest.fn(async (sql, args = []) => {
   if (mockOutage) throw new Error('synthetic database outage');
+  // The per-account cap on code e-mails (attempts counter) needs a real count back.
+  if (sql.includes('INSERT INTO auth_attempts')) return { rows: [{ count: 1 }] };
   if (sql.includes('JOIN unnest')) {
     if (mockValidationOutage) throw new Error('synthetic introspection outage');
     const result = { rows: args[0].flatMap((sid, index) => {
@@ -36,6 +42,7 @@ const mockQuery = jest.fn(async (sql, args = []) => {
   }
   if (sql.startsWith('INSERT INTO auth_refresh_tokens')) mockRefresh.set(args[0], { session_id: args[1], consumed: false });
   if (sql.startsWith('UPDATE auth_refresh_tokens')) mockRefresh.get(args[0]).consumed = true;
+  if (sql.startsWith('UPDATE auth_sessions SET revoked=TRUE') && sql.includes("revoked_reason='replaced'")) return { rows: [], rowCount: 0 };
   if (sql.startsWith('UPDATE auth_sessions SET revoked=TRUE')) {
     if (sql.includes('WHERE user_id')) {
       for (const s of mockSessions.values()) if (s.user_id === args[0]) s.revoked = true;
@@ -54,6 +61,34 @@ jest.mock('../../auth-service/src/config/database', () => ({ pool: {
   connect: async () => ({ query: (...args) => mockQuery(...args), release() {} }),
 }, sessionPool: { query: (...args) => mockQuery(...args) } }));
 jest.mock('../../auth-service/src/models/passwordResetModel', () => ({ consume: async () => 7 }));
+// This suite is about session revocation, not the e-mailed code: the account is verified and its device is
+// a remembered one, so sign-in opens a session directly (the code flow has its own tests in auth-service).
+jest.mock('../../auth-service/src/models/trustedDeviceModel', () => ({
+  isTrusted: async () => mockTrusted, issue: async () => ({ token: 'a'.repeat(64), expiresAt: new Date() }), revokeAllForUser: async () => {},
+}));
+
+// Pending code requests, in memory. The real rules (15 minutes, 5 attempts, keyed hash, resend limits) are tested
+// against Postgres in auth-service; this stand-in keeps the contract the controller relies on: a request is
+// consumed by the right code and by nothing else.
+jest.mock('../../auth-service/src/models/challengeModel', () => ({
+  create: async (userId, purpose) => {
+    const id = require('crypto').randomUUID();
+    mockChallenges.set(id, { userId, purpose, consumed: false });
+    return { id, code: MOCK_CODE, expiresAt: new Date(Date.now() + 900000) };
+  },
+  ownerOf: async (id) => (mockChallenges.has(id) ? mockChallenges.get(id).userId : null),
+  verify: async (id, code) => {
+    const c = mockChallenges.get(id);
+    if (!c) return { ok: false, reason: 'not_found' };
+    if (c.consumed) return { ok: false, reason: 'used', userId: c.userId };
+    if (code !== MOCK_CODE) return { ok: false, reason: 'invalid', userId: c.userId, attemptsLeft: 4 };
+    c.consumed = true;
+    return { ok: true, userId: c.userId, purpose: c.purpose };
+  },
+  resend: async () => ({ ok: false, reason: 'not_found' }),
+  markSendFailed: async () => {},
+  purgeOld: async () => {},
+}));
 
 const jwt = require('jsonwebtoken');
 const bcrypt = require('../../auth-service/node_modules/bcryptjs');
@@ -125,12 +160,14 @@ beforeAll(async () => {
   socketBase = `http://127.0.0.1:${httpServer.address().port}`;
 });
 beforeEach(() => {
+  mockTrusted = true;
+  mockChallenges.clear();
   mockOutage = false;
   mockValidationOutage = false;
   mockValidationBarrier = undefined;
   mockHoldNext = undefined;
   mockSessions.clear(); mockRefresh.clear(); mockQuery.mockClear();
-  mockUser = { id: 7, username: 'synthetic', email: 'synthetic@example.com', plan: 'vip', role: 'user', password_hash: bcrypt.hashSync(password, 4) };
+  mockUser = { id: 7, username: 'synthetic', email: 'synthetic@example.com', plan: 'vip', role: 'user', password_hash: bcrypt.hashSync(password, 4), email_verified_at: new Date('2026-01-01') };
   sid = randomUUID(); refresh = randomBytes(32).toString('hex');
   mockSessions.set(sid, { id: sid, user_id: 7, expires_at: new Date(Date.now() + 600000), revoked: false });
   mockRefresh.set(createHash('sha256').update(refresh).digest('hex'), { session_id: sid, consumed: false });
@@ -628,6 +665,78 @@ test('anonymous recovery cannot restore protected rooms or prediction packets', 
   const recovered = new Promise(resolve => client.once('connect', resolve)); client.connect(); await recovered;
   expect(client.recovered).toBe(true);
   expect(io.sockets.sockets.get(client.id).rooms.has(ROOMS.predictions(1))).toBe(false);
+});
+
+// The two tests above sign in as a verified account on a remembered device. These prove the opposite: without
+// either, a correct password alone opens nothing.
+async function expectNoSessionUntilCodeEntered(purpose) {
+  const sessionsBefore = mockSessions.size;
+  const login = await authRequest('login', { email: mockUser.email, password });
+  const body = await login.json();
+
+  expect(login.status).toBe(202);
+  expect(body).toMatchObject({ status: 'verification_required', purpose, emailSent: true });
+  expect(body.challengeId).toMatch(/^[0-9a-f-]{36}$/);
+  expect(body.accessToken).toBeUndefined();
+  expect(login.headers.get('set-cookie')).toBeNull(); // no session cookie, no device cookie
+  expect(mockSessions.size).toBe(sessionsBefore); // nothing was created in the database
+
+  // A wrong code opens nothing either.
+  const wrong = await authRequest('verify-code', { challengeId: body.challengeId, code: '000000' });
+  expect(wrong.status).toBe(400);
+  expect(wrong.headers.get('set-cookie')).toBeNull();
+  expect(mockSessions.size).toBe(sessionsBefore);
+
+  // The right code opens exactly one session, which the realtime service accepts.
+  const ok = await authRequest('verify-code', { challengeId: body.challengeId, code: MOCK_CODE });
+  expect(ok.status).toBe(200);
+  expect(ok.headers.get('set-cookie')).toMatch(/^betaction-session=/);
+  expect(mockSessions.size).toBe(sessionsBefore + 1);
+  expect(await validateSession((await ok.json()).accessToken)).toBe(true);
+
+  // The same code cannot be used a second time.
+  const replay = await authRequest('verify-code', { challengeId: body.challengeId, code: MOCK_CODE });
+  expect(replay.status).toBe(400);
+  expect(replay.headers.get('set-cookie')).toBeNull();
+  expect(mockSessions.size).toBe(sessionsBefore + 1);
+}
+
+// ACCOUNT_EMAIL_CODES_ENABLED is off by default (auth-service config/features.js). The tests that prove the code
+// gate turn it on for their own duration; the one after them proves the default.
+async function withEmailCodes(value, fn) {
+  const before = process.env.ACCOUNT_EMAIL_CODES_ENABLED;
+  process.env.ACCOUNT_EMAIL_CODES_ENABLED = value;
+  try { await fn(); } finally {
+    if (before === undefined) delete process.env.ACCOUNT_EMAIL_CODES_ENABLED; else process.env.ACCOUNT_EMAIL_CODES_ENABLED = before;
+  }
+}
+
+test('codes ON: an unknown device gets no session, cookie or token until the e-mailed code is entered', async () => {
+  mockTrusted = false;
+  await withEmailCodes('true', () => expectNoSessionUntilCodeEntered('new_device'));
+});
+
+test('codes ON: an account whose address is not verified gets no session until the e-mailed code is entered', async () => {
+  mockUser.email_verified_at = null;
+  await withEmailCodes('true', () => expectNoSessionUntilCodeEntered('verify_email'));
+});
+
+test('codes OFF (the default): an unknown device and an unverified address sign in with the password alone, as before', async () => {
+  mockTrusted = false;
+  mockUser.email_verified_at = null;
+  const sessionsBefore = mockSessions.size;
+  await withEmailCodes('false', async () => {
+    const login = await authRequest('login', { email: mockUser.email, password });
+    const body = await login.json();
+    expect(login.status).toBe(200);
+    expect(body.status).toBeUndefined();
+    expect(login.headers.get('set-cookie')).toMatch(/^betaction-session=/);
+    expect(mockSessions.size).toBe(sessionsBefore + 1);
+    expect(await validateSession(body.accessToken)).toBe(true);
+    // The code routes are closed, so nothing can be "completed" with a code either.
+    const verify = await authRequest('verify-code', { challengeId: '3f1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d', code: MOCK_CODE });
+    expect(verify.status).toBe(404);
+  });
 });
 
 test('login and refresh rotation still work; consumed refresh reuse revokes sockets', async () => {
