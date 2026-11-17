@@ -210,8 +210,18 @@ export const ticketApi = {
 export const authApi = {
   login:        (email: string, password: string) =>
     authClient.post('/auth/login', { email, password }),
-  register:     (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null) =>
-    authClient.post('/auth/register', { username, email, password, ageConfirmed, ...(referralCode ? { referralCode } : {}) }),
+  register:     (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null, security?: { locale: string; turnstileToken: string }) =>
+    authClient.post('/auth/register', { username, email, password, ageConfirmed, ...(referralCode ? { referralCode } : {}), ...security }),
+  registrationSecurity: async () => {
+    const [server, frontend] = await Promise.all([
+      authClient.get<{ turnstileRequired: boolean }>('/auth/registration-security'),
+      axios.get<{ turnstileSiteKey: string | null }>('/api/registration-security'),
+    ]);
+    if (server.data.turnstileRequired !== Boolean(frontend.data.turnstileSiteKey)) throw new Error('Incomplete security configuration');
+    return { data: frontend.data };
+  },
+  verifyEmail: (token: string) => authClient.post<{ verified: boolean; trialGranted: boolean }>('/auth/verify-email', { token }),
+  resendVerification: (email: string, locale: string) => authClient.post('/auth/resend-verification', { email, locale }),
   refreshToken: refreshSession,
   logout: () => authClient.post('/auth/logout'),
   profile:      () => api.get('/auth/profile'),

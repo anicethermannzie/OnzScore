@@ -15,10 +15,10 @@ const UPDATED = '2026-10-14';
  * each page (FR and EN side by side) instead of in fr.ts: they are documents,
  * not interface strings, and must be reviewed as a whole.
  */
-export function LegalPage({ docs }: { docs: { fr: LegalDoc; en: LegalDoc } }) {
+export function LegalPage({ docs, updated: updatedAt = UPDATED }: { docs: { fr: LegalDoc; en: LegalDoc }; updated?: string }) {
   const { locale, t, intlLocale } = useLocale();
   const doc = locale === 'fr' ? docs.fr : docs.en;
-  const updated = new Date(`${UPDATED}T12:00:00Z`).toLocaleDateString(intlLocale, { day: 'numeric', month: 'long', year: 'numeric' });
+  const updated = new Date(`${updatedAt}T12:00:00Z`).toLocaleDateString(intlLocale, { day: 'numeric', month: 'long', year: 'numeric' });
   return (
     <main className="min-h-screen bg-background">
       <article className="mx-auto max-w-3xl px-4 py-10 md:px-6 md:py-14">

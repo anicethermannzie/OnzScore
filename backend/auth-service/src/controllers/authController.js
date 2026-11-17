@@ -25,6 +25,7 @@ function publicUser(user) {
     plan: planFor(user),
     vipPassUntil: user.vip_pass_until ?? null,
     trialEndsAt: user.trial_ends_at ?? null,
+    emailVerificationRequired: Boolean(user.email_verification_required),
     createdAt: user.created_at,
   };
 }
@@ -45,17 +46,23 @@ async function register(req, res) {
     }
 
     const passwordHash = await hashPassword(password);
-    const user = await userModel.create({ username, email, passwordHash });
+    const user = await userModel.create({ username, email, passwordHash,
+      trialEmailHash: require('../utils/trialIdentity').emailHash(email), trialDeviceHash: req.trialDeviceHash });
     // Best effort: a broken referral must never cost us the signup.
     if (req.body.referralCode) {
       try { await referralModel.attachReferrer(user.id, req.body.referralCode); }
       catch (err) { logger.warn('Referral not recorded', { error: err.message, userId: user.id }); }
     }
 
-    return res.status(201).json({
+    res.status(201).json({
       message: 'Account created successfully',
       user: publicUser(user),
     });
+    // Deliver after responding: a slow mail provider must not turn a created
+    // account into a browser timeout followed by a confusing duplicate error.
+    try { await require('./emailVerificationController').send(user, req.body.locale); }
+    catch { logger.error('Could not send signup verification email; resend remains available'); }
+    return undefined;
   } catch (err) {
     // The unique index is the real guard against duplicate accounts; the check
     // above can lose a race between two concurrent signups.

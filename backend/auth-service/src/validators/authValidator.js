@@ -37,6 +37,8 @@ const registerSchema = Joi.object({
   // Optional referral code from an invite link. Unknown codes are ignored by
   // the controller rather than blocking the signup.
   referralCode: Joi.string().trim().max(32).allow('', null).optional(),
+  locale: Joi.string().valid('en', 'fr').default('en'),
+  turnstileToken: Joi.string().max(2048).allow('', null).optional(),
 });
 
 const loginSchema = Joi.object({
@@ -102,6 +104,8 @@ function validate(schema) {
 }
 
 module.exports = {
+  validateVerifyEmail: validate(Joi.object({ token: Joi.string().hex().length(64).required() })),
+  validateResendVerification: validate(Joi.object({ email: Joi.string().email().lowercase().required(), locale: Joi.string().valid('en', 'fr').default('en') })),
   validateRegister: validate(registerSchema),
   validateLogin: validate(loginSchema),
   validateRefreshToken: validate(refreshTokenSchema),

@@ -75,8 +75,21 @@ async function sendPasswordResetEmail(toEmail, resetUrl) {
 function warnIfUnconfigured() {
   const missing = ['AWS_REGION', 'EMAIL_FROM'].filter((name) => !process.env[name]);
   if (missing.length > 0) {
-    logger.warn('Email is not configured — /auth/forgot-password will silently fail to send', { missing });
+    logger.warn('Email is not configured — password reset and trial verification cannot send', { missing });
   }
 }
 
-module.exports = { getSesClient, sendPasswordResetEmail, warnIfUnconfigured };
+async function sendVerificationEmail(toEmail, url, locale = 'en') {
+  const french = locale === 'fr';
+  await getSesClient().send(new SendEmailCommand({
+    Source: getSenderEmail(), Destination: { ToAddresses: [toEmail] },
+    Message: {
+      Subject: { Data: french ? 'Validez votre adresse OnzScore' : 'Verify your OnzScore email' },
+      Body: { Text: { Data: french
+        ? `Validez votre adresse pour activer votre compte et votre essai VIP de 3 jours si vous êtes éligible.\n\n${url}\n\nCe lien expire dans 24 heures. Si vous n’avez pas créé de compte, ignorez cet e-mail.`
+        : `Verify your email to activate your account and your eligible 3-day VIP trial.\n\n${url}\n\nThis link expires in 24 hours. If you did not create an account, ignore this email.` } },
+    },
+  }));
+}
+
+module.exports = { getSesClient, sendPasswordResetEmail, sendVerificationEmail, warnIfUnconfigured };

@@ -11,6 +11,8 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { SwipeNavigator } from './SwipeNavigator';
 import { AppShell } from '@/components/shell/AppShell';
 import { hasShell } from '@/components/shell/screens';
+import Link from 'next/link';
+import { useT } from '@/i18n/LocaleProvider';
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -19,7 +21,8 @@ interface MainLayoutProps {
 }
 
 export function MainLayout({ children, hasSession = false }: MainLayoutProps) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const t = useT();
   const mounted = useHydrated();
 
   const showAppShell = mounted && isAuthenticated;
@@ -30,7 +33,7 @@ export function MainLayout({ children, hasSession = false }: MainLayoutProps) {
   const visitorHome = pathname === '/' && (mounted && !isLoading ? !isAuthenticated : !hasSession);
 
   // Authentication is a public entry flow, not a screen inside the match workspace.
-  if (['/login', '/register', '/forgot-password', '/reset-password'].includes(pathname)) {
+  if (['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'].includes(pathname)) {
     return <><ErrorBoundary>{children}</ErrorBoundary><ToastHost /></>;
   }
 
@@ -42,6 +45,7 @@ export function MainLayout({ children, hasSession = false }: MainLayoutProps) {
         <AppShell
           overlays={showAppShell ? <ErrorBoundary fallback={null}><BetSlip /></ErrorBoundary> : null}
         >
+          {user?.emailVerificationRequired && <p role="status" className="mx-4 my-3 rounded-lg border border-chalk bg-surface p-3 text-sm"><Link href="/verify-email" className="text-pitch underline">{t('Verify your email to check your trial eligibility.')}</Link></p>}
           {children}
         </AppShell>
         <ToastHost />

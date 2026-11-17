@@ -1,5 +1,9 @@
 const axios = require('axios');
 const logger = require('../utils/logger');
+const { createProviderBudget, configuredLimit } = require('../services/providerBudget');
+const reserveBudget = createProviderBudget(require('./redis'), {
+  limit: configuredLimit(), apiKey: process.env.RAPID_API_KEY, logger,
+});
 
 const apiFootball = axios.create({
   baseURL: 'https://v3.football.api-sports.io',
@@ -31,18 +35,25 @@ const SAFETY_FACTOR = 0.9; // margin below the stated plan limit
 const MIN_INTERVAL_MS = Math.ceil(60000 / (RATE_LIMIT_PER_MINUTE * SAFETY_FACTOR));
 
 let nextAvailableAt = 0;
+let queued = 0;
 
-function throttle() {
+async function throttle() {
+  if (queued >= 128) {
+    const error = new Error('Provider request queue is full'); error.status = 429; throw error;
+  }
   const now = Date.now();
   const scheduledAt = Math.max(now, nextAvailableAt);
   nextAvailableAt = scheduledAt + MIN_INTERVAL_MS;
   const delay = scheduledAt - now;
-  return delay > 0 ? new Promise((resolve) => setTimeout(resolve, delay)) : Promise.resolve();
+  queued++;
+  try { if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay)); }
+  finally { queued--; }
 }
 
 // ── Request interceptor ──────────────────────────────────────────────────────
 apiFootball.interceptors.request.use(async (config) => {
   await throttle();
+  await reserveBudget();
   if (process.env.NODE_ENV === 'development') {
     const params = new URLSearchParams(config.params).toString();
     logger.debug('API-Football request', { method: config.method?.toUpperCase(), url: config.url, params });

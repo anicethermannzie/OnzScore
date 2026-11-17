@@ -18,6 +18,7 @@ generate_today_tickets) bound their own concurrency — see _gather_predictions.
 import asyncio
 import json
 import logging
+from fastapi import HTTPException
 from datetime import datetime, timedelta, timezone
 
 from src.algorithm.predictor import predict, predict_with_markets
@@ -28,6 +29,7 @@ from src.services.match_data_service import MatchDataService, MatchServiceError,
 from src.services.ticket_generator import build_weekend_day_ticket, ticket_generator
 from src.services.track_record import read_frozen, record_prediction
 from src.services import ticket_record
+from src.services.usage_limits import charge_compute
 
 logger = logging.getLogger(__name__)
 
@@ -187,6 +189,7 @@ async def _fetch_supporting_data(
     svc: MatchDataService,
 ) -> tuple[dict, dict, list[dict], list[dict]]:
     """Fetch team stats, h2h, and odds concurrently. Degrades gracefully."""
+    await charge_compute()
     home_stats_env, away_stats_env, h2h_env, odds_env = await asyncio.gather(
         svc.get_team_stats(meta["home_team_id"], meta["league_id"], meta["season"]),
         svc.get_team_stats(meta["away_team_id"], meta["league_id"], meta["season"]),
@@ -196,6 +199,8 @@ async def _fetch_supporting_data(
     )
 
     def _safe(env, fallback):
+        if isinstance(env, HTTPException):
+            raise env
         if isinstance(env, Exception):
             logger.info("Supporting data fetch failed for fixture %s: %s", fixture_id, env)
             return fallback

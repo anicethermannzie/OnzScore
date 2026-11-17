@@ -28,17 +28,9 @@ export function useAuth() {
   // ── Register → sign in → welcome ─────────────────────────────────────────────
 
   const register = useCallback(
-    async (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null) => {
-      await store.register(username, email, password, ageConfirmed, referralCode);
-      // Sign straight in: making a new user retype what they just typed loses
-      // people. If that fails for any reason, the login page still works.
-      try {
-        await store.login(email, password);
-        // New account: two quick questions, then the page the user wants.
-        router.replace('/welcome');
-      } catch {
-        router.replace('/login?registered=1');
-      }
+    async (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null, security?: { locale: string; turnstileToken: string }) => {
+      await store.register(username, email, password, ageConfirmed, referralCode, security);
+      router.replace('/verify-email');
     },
     [store, router]
   );

@@ -20,6 +20,7 @@ import httpx
 from src.config.redis_client import get_redis, note_redis_failure
 from src.config.settings import settings
 from src.models.prediction import FullPredictionResult
+from src.services.usage_limits import reserve_global_chat
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +70,7 @@ async def take_quota(user_id: int, plan: str) -> int:
         raise ChatUnavailable() from exc
     if used > limit:
         raise ChatLimitReached(limit)
+    await reserve_global_chat()
     return limit - used
 
 

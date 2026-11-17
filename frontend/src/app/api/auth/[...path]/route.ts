@@ -3,7 +3,7 @@
 export const dynamic = 'force-dynamic';
 async function proxy(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const path = (await params).path.join('/');
-  if (!['login', 'register', 'refresh-token', 'logout', 'session', 'profile', 'account', 'forgot-password', 'reset-password'].includes(path)) {
+  if (!['login', 'register', 'refresh-token', 'logout', 'session', 'profile', 'account', 'forgot-password', 'reset-password', 'registration-security', 'verify-email', 'resend-verification'].includes(path)) {
     return new NextResponse(null, { status: 404 });
   }
   try {
@@ -21,7 +21,7 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
       cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(10000),
     });
     const response = new NextResponse(upstream.body, { status: upstream.status });
-    for (const name of ['content-type', 'set-cookie']) {
+    for (const name of ['content-type', 'set-cookie', 'retry-after']) {
       const value = upstream.headers.get(name);
       if (value) response.headers.set(name, value);
     }

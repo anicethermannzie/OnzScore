@@ -14,13 +14,13 @@ const fr: LegalDoc = {
       'Abonnement et paiements : offre, statut, montants, moyen de paiement utilisé et identifiants de transaction. Nous ne recevons jamais votre numéro de carte ni votre code Mobile Money.',
       'Utilisation : vos propres pronostics (« Mes pronostics »), votre code de parrainage et, le cas échéant, le compte qui vous a parrainé.',
       'Notifications : si vous les activez, l’adresse technique fournie par votre navigateur pour vous envoyer des notifications, et votre langue.',
-      'Sécurité : les informations de session nécessaires pour vous garder connecté.',
+      'Sécurité : les informations de session nécessaires pour vous garder connecté, des compteurs d’usage et des identifiants pseudonymisés pour prévenir les essais gratuits répétés.',
     ]] },
     { title: 'Ce que nous ne faisons pas', body: ['Nous ne vendons pas vos données et ne les utilisons pas pour de la publicité ciblée. Nous ne partageons pas vos données avec des opérateurs de paris.'] },
     { title: 'Pourquoi nous les utilisons', body: [[
       'fournir le service et votre accès VIP ;',
       'traiter les paiements et prévenir la fraude (y compris au parrainage) ;',
-      'vous envoyer les emails nécessaires (réinitialisation du mot de passe) et les notifications que vous avez activées ;',
+      'vous envoyer les emails nécessaires (validation de l’adresse et réinitialisation du mot de passe) et les notifications que vous avez activées ;',
       'calculer les résultats publics des pronostics, qui ne contiennent aucune donnée personnelle.',
     ]] },
     { title: 'Prestataires', body: [
@@ -28,7 +28,7 @@ const fr: LegalDoc = {
       [
         'Stripe (paiements par carte) et CinetPay (paiements Mobile Money) ;',
         'Z.ai : les questions posées à l’assistant OnzScore AI lui sont transmises avec les données du match, sans votre nom ni votre email. Nous ne conservons pas le contenu de ces conversations, seulement le nombre de messages du jour ;',
-        'Amazon Web Services (envoi des emails) et notre hébergeur ;',
+        'Amazon Web Services (envoi des emails), notre hébergeur et Cloudflare Turnstile, lorsqu’il est activé, pour vérifier les inscriptions ;',
         'les services de notification de votre navigateur (Google, Apple, Mozilla) si vous activez les notifications.',
       ],
       'Ces prestataires peuvent être situés hors de votre pays, notamment aux États-Unis et en Asie.',
@@ -37,6 +37,7 @@ const fr: LegalDoc = {
       'Nous utilisons uniquement des cookies et un stockage local nécessaires au fonctionnement : votre session, votre langue, le code de parrainage d’un lien d’invitation (30 jours), votre choix sur la bannière d’installation et les combinés que vous enregistrez sur votre appareil. Aucun cookie publicitaire.',
     ] },
     { title: 'Durée de conservation', body: [
+      'Un cookie de sécurité signé permet de reconnaître le navigateur pendant 180 jours. Nous conservons des empreintes protégées de l’adresse e-mail et de cet identifiant pour vérifier si un essai a déjà été accordé, y compris après suppression du compte. Ces empreintes ne contiennent ni le mot de passe ni l’adresse e-mail en clair.',
       'Vos données de compte sont conservées tant que votre compte existe. Lorsque vous supprimez votre compte, vos données de compte et vos pronostics sont effacés ; les traces de paiement peuvent être conservées le temps exigé par les obligations comptables et légales.',
     ] },
     { title: 'Vos droits', body: [
@@ -58,13 +59,13 @@ const en: LegalDoc = {
       'Subscription and payments: plan, status, amounts, the payment method used and transaction identifiers. We never receive your card number or Mobile Money PIN.',
       'Usage: your own picks ("My picks"), your referral code and, where relevant, the account that referred you.',
       'Notifications: if you turn them on, the technical address your browser provides to send them, and your language.',
-      'Security: the session information needed to keep you signed in.',
+      'Security: session information needed to keep you signed in, usage counters and pseudonymous identifiers to prevent repeated free trials.',
     ]] },
     { title: 'What we do not do', body: ['We do not sell your data or use it for targeted advertising. We do not share your data with betting operators.'] },
     { title: 'Why we use it', body: [[
       'to provide the service and your VIP access;',
       'to process payments and prevent fraud (including referral fraud);',
-      'to send necessary emails (password reset) and the notifications you turned on;',
+      'to send necessary emails (email verification and password reset) and the notifications you turned on;',
       'to compute the public prediction results, which contain no personal data.',
     ]] },
     { title: 'Service providers', body: [
@@ -72,7 +73,7 @@ const en: LegalDoc = {
       [
         'Stripe (card payments) and CinetPay (Mobile Money payments);',
         'Z.ai: questions asked to the OnzScore AI assistant are sent to it with the match data, without your name or email. We do not keep the content of these conversations, only the number of messages that day;',
-        'Amazon Web Services (sending emails) and our hosting provider;',
+        'Amazon Web Services (sending emails), our hosting provider and Cloudflare Turnstile, when enabled, to verify registrations;',
         'your browser’s notification services (Google, Apple, Mozilla) if you turn notifications on.',
       ],
       'These providers may be located outside your country, notably in the United States and Asia.',
@@ -81,6 +82,7 @@ const en: LegalDoc = {
       'We only use cookies and local storage needed for the service to work: your session, your language, the referral code from an invite link (30 days), your choice on the install banner and combos you save on your device. No advertising cookies.',
     ] },
     { title: 'How long we keep it', body: [
+      'A signed security cookie recognizes the browser for 180 days. We retain protected hashes of the email address and that identifier to check whether a trial was already granted, including after account deletion. These hashes contain neither the password nor the plain email address.',
       'Account data is kept while your account exists. When you delete your account, your account data and picks are erased; payment records may be kept as long as accounting and legal obligations require.',
     ] },
     { title: 'Your rights', body: [
@@ -94,5 +96,5 @@ const en: LegalDoc = {
 };
 
 export default function PrivacyPage() {
-  return <LegalPage docs={{ fr, en }} />;
+  return <LegalPage docs={{ fr, en }} updated="2026-11-16" />;
 }

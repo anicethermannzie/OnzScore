@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 
@@ -9,7 +9,9 @@ import { AuthForm, AuthInput, Field, OrDivider, ErrorAlert } from '@/components/
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { Button } from '@/components/ui/button';
-import { useT } from '@/i18n/LocaleProvider';
+import { useLocale } from '@/i18n/LocaleProvider';
+import { authApi } from '@/lib/api';
+import { SignupChallenge } from '@/components/auth/SignupChallenge';
 import { captureReferralFromUrl, clearStoredReferral, readStoredReferral } from '@/lib/referral';
 
 const noSubscribe = () => () => {};
@@ -20,7 +22,10 @@ function referralSnapshot(): string | null {
 }
 
 export default function RegisterPage() {
-  const t = useT();
+  const { t, locale } = useLocale();
+  const [security, setSecurity] = useState<{ turnstileSiteKey: string | null } | null>(null);
+  const [token, setToken] = useState('');
+  const [challengeReset, setChallengeReset] = useState(0);
   const { register, isLoading, error, clearError } = useAuth();
 
   const [username,     setUsername]     = useState('');
@@ -31,6 +36,12 @@ export default function RegisterPage() {
   const [isAdult,      setIsAdult]      = useState(false);
   const [submitError,  setSubmitError]  = useState('');
   const referralCode = useSyncExternalStore(noSubscribe, referralSnapshot, () => null);
+  useEffect(() => {
+    let active = true;
+    authApi.registrationSecurity().then(({ data }) => { if (active) setSecurity(data); })
+      .catch(() => { if (active) setSubmitError(t('Registration is temporarily unavailable. Please reload and try again.')); });
+    return () => { active = false; };
+  }, [t]);
 
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -61,9 +72,10 @@ export default function RegisterPage() {
     }
 
     try {
-      await register(username.trim(), email, password, isAdult, referralCode);
+      await register(username.trim(), email, password, isAdult, referralCode, { locale, turnstileToken: token });
       clearStoredReferral();
     } catch {
+      setToken(''); setChallengeReset(value => value + 1);
       // The store supplies the server error directly.
     }
   };
@@ -71,7 +83,7 @@ export default function RegisterPage() {
   return (
     <AuthForm
       title={t('Create Account')}
-      subtitle={t('Create your free account: 3 days of VIP included, no card.')}
+      subtitle={t('Verify your email to start your eligible 3-day VIP trial. No card required.')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {referralCode && (
@@ -173,11 +185,12 @@ export default function RegisterPage() {
         {/* Error display */}
         {(submitError || error) && <ErrorAlert message={submitError || error || ''} />}
 
+        {security?.turnstileSiteKey && <SignupChallenge siteKey={security.turnstileSiteKey} onToken={setToken} resetKey={challengeReset} />}
         {/* Submit */}
         <Button
           type="submit"
           className="h-12 w-full rounded-btn bg-pitch text-[16px] font-bold text-white hover:bg-pitch-2"
-          disabled={isLoading || !agreedTerms || !isAdult}
+          disabled={isLoading || !agreedTerms || !isAdult || !security || Boolean(security.turnstileSiteKey && !token)}
         >
           {isLoading ? (
             <>
