@@ -48,9 +48,11 @@ services:
     container_name: !reset null
     ports: !reset []
     volumes: !reset []
-    # NEXT_PUBLIC_* est figé au build ; AUTH_SERVICE_URL vient de docker-compose.yml.
-    # Rien d'autre à lire dans frontend/.env en production.
-    env_file: !reset []
+    # Public Turnstile site key is runtime configuration, not baked into the image.
+    # Optional until the owner creates each environment's widget.
+    env_file: !override
+      - path: ./frontend/.env
+        required: false
     environment:
       NODE_ENV: production
     healthcheck:
@@ -93,6 +95,7 @@ services:
       ENABLE_LIVE_POLLING: "${ENABLE_LIVE_POLLING:-true}"
       ENABLE_TODAY_MATCHES_CRON: "${ENABLE_TODAY_MATCHES_CRON:-true}"
       APP_ENV: "${APP_ENV:-production}"
+      API_FOOTBALL_DAILY_BUDGET: "${API_FOOTBALL_DAILY_BUDGET:-6000}"
     depends_on:
       redis: { condition: service_healthy }
     healthcheck:
@@ -113,6 +116,10 @@ services:
     environment:
       # Désactive aussi /docs et /openapi.json (settings.is_production)
       ENVIRONMENT: production
+      CHAT_GLOBAL_DAILY_LIMIT: "${CHAT_GLOBAL_DAILY_LIMIT:-300}"
+      COMPUTE_DAILY_LIMIT_FREE: "${COMPUTE_DAILY_LIMIT_FREE:-150}"
+      COMPUTE_DAILY_LIMIT_VIP: "${COMPUTE_DAILY_LIMIT_VIP:-600}"
+      COMPUTE_DAILY_LIMIT_ANONYMOUS: "${COMPUTE_DAILY_LIMIT_ANONYMOUS:-100}"
     depends_on:
       redis: { condition: service_healthy }
     healthcheck:

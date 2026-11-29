@@ -110,6 +110,8 @@ router = APIRouter(prefix="/predictions", tags=["Predictions"])
 async def get_today_tickets(viewer: Viewer = Depends(get_viewer)):
     try:
         tickets = await generate_today_tickets()
+    except HTTPException:
+        raise
     except Exception:
         logger.exception("Ticket generation failed")
         raise HTTPException(status_code=500, detail="Ticket generation failed")
@@ -162,6 +164,8 @@ async def get_weekend_ticket(viewer: Viewer = Depends(get_viewer)):
         # Builds and stores today's part if nobody has asked for today's coupons yet.
         try:
             await generate_today_tickets()
+        except HTTPException:
+            raise
         except Exception:
             logger.warning("Weekend ticket: today's coupons could not be built", exc_info=True)
     view = await ticket_record.weekend_view(today)
@@ -196,6 +200,8 @@ async def get_tier_tickets(
     # made against the whole set.
     try:
         tickets = await generate_today_tickets()
+    except HTTPException:
+        raise
     except Exception:
         logger.exception("Ticket generation failed for tier %s", tier.value)
         raise HTTPException(status_code=500, detail="Ticket generation failed")
@@ -390,6 +396,8 @@ async def get_free_pick_today():
         return FreePickResponse(history=history)
     try:
         prediction = await predict_fixture(pick.fixture_id)
+    except HTTPException:
+        raise
     except Exception:
         logger.info("Free pick %s: prediction unavailable", pick.fixture_id)
         prediction = None
@@ -413,6 +421,8 @@ async def get_track_record_route():
         return await get_track_record()
     except TrackRecordUnavailable:
         raise HTTPException(status_code=503, detail="Track record is temporarily unavailable.")
+    except HTTPException:
+        raise
     except Exception:
         logger.exception("Track record query failed")
         raise HTTPException(status_code=503, detail="Track record is temporarily unavailable.")
@@ -513,6 +523,8 @@ async def get_fixture_markets(
         )
     except ValueError:
         raise HTTPException(status_code=404, detail="Fixture not found")
+    except HTTPException:
+        raise
     except Exception:
         logger.exception("Prediction failed for fixture %s", fixture_id)
         raise HTTPException(status_code=500, detail="Prediction failed")
@@ -778,6 +790,8 @@ async def get_fixture_prediction(
         )
     except ValueError:
         raise HTTPException(status_code=404, detail="Fixture not found")
+    except HTTPException:
+        raise
     except Exception:
         logger.exception("Prediction failed for fixture %s", fixture_id)
         raise HTTPException(status_code=500, detail="Prediction failed")

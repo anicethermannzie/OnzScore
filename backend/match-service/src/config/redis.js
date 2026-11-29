@@ -99,6 +99,12 @@ function settleHandshake(timeoutMs) {
 }
 
 const wrapper = {
+  // Spending limits must never fall back to per-process memory.
+  async evalStrict(...args) {
+    if (!isRedisConnected) await settleHandshake(HANDSHAKE_WAIT_MS);
+    if (!isRedisConnected || redisAuthFailed) throw new Error('Usage counter unavailable');
+    return redis.eval(...args);
+  },
   async ping() {
     if (!isRedisConnected) {
       await settleHandshake(HANDSHAKE_WAIT_MS);

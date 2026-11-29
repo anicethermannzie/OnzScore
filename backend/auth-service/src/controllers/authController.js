@@ -35,6 +35,7 @@ function publicUser(user) {
     plan: planFor(user),
     vipPassUntil: user.vip_pass_until ?? null,
     trialEndsAt: user.trial_ends_at ?? null,
+    emailVerificationRequired: Boolean(user.email_verification_required),
     createdAt: user.created_at,
     emailVerified: Boolean(user.email_verified_at),
     locale: user.locale === 'en' ? 'en' : 'fr',
@@ -78,21 +79,28 @@ async function register(req, res) {
     }
 
     const passwordHash = await hashPassword(password);
-    const user = await userModel.create({ username, email, passwordHash, locale });
+    const user = await userModel.create({ username, email, passwordHash, locale,
+      trialEmailHash: require('../utils/trialIdentity').emailHash(email), trialDeviceHash: req.trialDeviceHash });
     // Best effort: a broken referral must never cost us the signup.
     if (req.body.referralCode) {
       try { await referralModel.attachReferrer(user.id, req.body.referralCode); }
       catch (err) { logger.warn('Referral not recorded', { error: err.message, userId: user.id }); }
     }
 
-    // Codes switched off (ACCOUNT_EMAIL_CODES_ENABLED, default): registration is what it was before.
-    // The address stays unverified and is asked for the first time the switch is on.
+    // Codes switched off (ACCOUNT_EMAIL_CODES_ENABLED, default): no code. The account is created, and the
+    // signup link (trial verification) is e-mailed after the response: a slow mail provider must not turn a
+    // created account into a browser timeout followed by a confusing duplicate error. A failed send is
+    // logged by the mailer (cause, never the address or the link) and "resend" stays available.
     if (!emailCodesEnabled()) {
-      return res.status(201).json({ message: 'Account created successfully', user: publicUser(user) });
+      res.status(201).json({ message: 'Account created successfully', user: publicUser(user) });
+      try { await require('./emailVerificationController').send(user, locale); }
+      catch { logger.error('Could not send signup verification email; resend remains available'); }
+      return undefined;
     }
 
-    // The account cannot reach the signed-in pages until the address is verified: the client
-    // sends the person to the code screen with this request.
+    // Codes switched on: the 6-digit code is the verification (it also claims the eligible trial, see
+    // userModel.markEmailVerified), so no second e-mail with a link is sent. The account cannot reach the
+    // signed-in pages until the address is verified: the client sends the person to the code screen.
     let challenge;
     try {
       challenge = await challengeService.issue(user, 'verify_email');

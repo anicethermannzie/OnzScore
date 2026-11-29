@@ -95,7 +95,7 @@ describe('e-mail codes (challengeModel)', () => {
     const c = await challenges.create(u.id, 'new_device');
     const { rows } = await pool.query('SELECT EXTRACT(EPOCH FROM (expires_at - created_at)) AS secs FROM auth_challenges WHERE id = $1', [c.id]);
     expect(Math.round(rows[0].secs)).toBe(15 * 60);
-    await pool.query("UPDATE auth_challenges SET expires_at = NOW() - INTERVAL '1 second' WHERE id = $1", [c.id]);
+    await pool.query("UPDATE auth_challenges SET expires_at = NOW() - INTERVAL '1 minute' WHERE id = $1", [c.id]);
     expect(await challenges.verify(c.id, c.code)).toEqual(expect.objectContaining({ ok: false, reason: 'expired' }));
   });
 
@@ -173,7 +173,7 @@ describe('remembered devices (trustedDeviceModel)', () => {
     const u = await newUser();
     const d1 = await trusted.issue(u.id, 'Windows · Edge');
     const d2 = await trusted.issue(u.id, 'Mac · Safari');
-    await pool.query("UPDATE auth_trusted_devices SET expires_at = NOW() - INTERVAL '1 second' WHERE user_id = $1 AND device_label = 'Windows · Edge'", [u.id]);
+    await pool.query("UPDATE auth_trusted_devices SET expires_at = NOW() - INTERVAL '1 minute' WHERE user_id = $1 AND device_label = 'Windows · Edge'", [u.id]);
     expect(await trusted.isTrusted(u.id, d1.token)).toBe(false);
     expect(await trusted.isTrusted(u.id, d2.token)).toBe(true);
     await trusted.revokeAllForUser(u.id);
@@ -319,7 +319,9 @@ describe('full flow through the HTTP API', () => {
     expect(reg.json).toEqual(expect.objectContaining({ status: 'verification_required', purpose: 'verify_email', emailSent: true, resendAfterSeconds: 60 }));
     expect(reg.json.challengeId).toMatch(/^[0-9a-f-]{36}$/);
     expect(reg.json.emailHint).toMatch(/^f\*\*\*@example\.com$/);
-    expect(reg.setCookie).toEqual([]); // no cookie, no access token yet
+    // No session cookie and no access token yet. The only cookie is the signup protection's trial-device
+    // cookie (HttpOnly, no session in it): it is how the trial stays one per browser.
+    expect(reg.setCookie.filter((line) => !line.startsWith('onzscore-trial-device='))).toEqual([]);
     expect(reg.json.accessToken).toBeUndefined();
     expect(sent[0].subject).toBe('Your OnzScore verification code'); // English account
 
@@ -416,7 +418,7 @@ describe('full flow through the HTTP API', () => {
     await userModel.markEmailVerified(u.id);
     const b = browser(FIREFOX_MAC);
     const first = await b.call('POST', '/api/auth/login', { email: u.email, password: PASSWORD });
-    await pool.query("UPDATE auth_challenges SET expires_at = NOW() - INTERVAL '1 second' WHERE id = $1", [first.json.challengeId]);
+    await pool.query("UPDATE auth_challenges SET expires_at = NOW() - INTERVAL '1 minute' WHERE id = $1", [first.json.challengeId]);
     const expired = await b.call('POST', '/api/auth/verify-code', { challengeId: first.json.challengeId, code: lastCode() });
     expect(expired.status).toBe(410);
     expect(expired.json.code).toBe('expired_code');

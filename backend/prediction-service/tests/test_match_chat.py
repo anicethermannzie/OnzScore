@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from src.main import app
 from src.middleware.auth import ANONYMOUS, Viewer, get_viewer
 from src.models.prediction import FullPredictionResult, HandicapPrediction, MarketsResult, MatchWinnerPrediction
-from src.services import free_pick, match_chat
+from src.services import free_pick, match_chat, usage_limits
 from src.services.entitlements import limit_markets
 
 FREE_USER = Viewer(user_id=7, plan="free", authenticated=True)
@@ -39,6 +39,14 @@ class FakeRedis:
         self.expiry[key] = seconds
         return True
 
+    async def eval(self, script, count, key, limit, nonce):
+        assert script == usage_limits.GLOBAL_CHAT
+        used = int(self.data.get(key, 0))
+        if used >= int(limit):
+            return 0
+        self.data[key] = used + 1
+        return 1
+
 
 class BrokenRedis(FakeRedis):
     async def incr(self, key):
@@ -65,6 +73,7 @@ def _prediction() -> FullPredictionResult:
 def redis():
     fake = FakeRedis()
     with patch.object(match_chat, "get_redis", return_value=fake), \
+         patch.object(usage_limits, "get_redis", return_value=fake), \
          patch.object(free_pick, "get_redis", return_value=fake):
         yield fake
 

@@ -247,8 +247,18 @@ export interface DeviceSession {
 export const authApi = {
   login:        (email: string, password: string) =>
     authClient.post<LoginResponse>('/auth/login', { email, password }),
-  register:     (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null, locale?: 'fr' | 'en') =>
-    authClient.post<{ user: User } & Partial<VerificationChallenge>>('/auth/register', { username, email, password, ageConfirmed, ...(referralCode ? { referralCode } : {}), ...(locale ? { locale } : {}) }),
+  register:     (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null, security?: { locale: 'fr' | 'en'; turnstileToken: string }) =>
+    authClient.post<{ user: User } & Partial<VerificationChallenge>>('/auth/register', { username, email, password, ageConfirmed, ...(referralCode ? { referralCode } : {}), ...security }),
+  registrationSecurity: async () => {
+    const [server, frontend] = await Promise.all([
+      authClient.get<{ turnstileRequired: boolean }>('/auth/registration-security'),
+      axios.get<{ turnstileSiteKey: string | null }>('/api/registration-security'),
+    ]);
+    if (server.data.turnstileRequired !== Boolean(frontend.data.turnstileSiteKey)) throw new Error('Incomplete security configuration');
+    return { data: frontend.data };
+  },
+  verifyEmail: (token: string) => authClient.post<{ verified: boolean; trialGranted: boolean }>('/auth/verify-email', { token }),
+  resendVerification: (email: string, locale: string) => authClient.post('/auth/resend-verification', { email, locale }),
   verifyCode:   (challengeId: string, code: string, rememberDevice: boolean) =>
     authClient.post<{ user: User; accessToken: string }>('/auth/verify-code', { challengeId, code, rememberDevice }),
   resendCode:   (challengeId: string) =>

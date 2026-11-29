@@ -76,6 +76,11 @@ function sendEmailVerificationCode(user, code) {
   return deliver('verify_email', user.email, render('verify_email', languageOf(user), { code }));
 }
 
+/** Signup link that starts the free trial (used while e-mailed codes are off). @param {{email: string, locale?: string}} user */
+function sendTrialVerificationLink(user, url, locale) {
+  return deliver('verify_link', user.email, render('verify_link', locale === 'en' || locale === 'fr' ? locale : languageOf(user), { url }));
+}
+
 /** @param {{email: string, locale?: string}} user @param {string|null} device e.g. "iPhone · Safari" */
 function sendDeviceCode(user, code, device) {
   return deliver('new_device', user.email, render('new_device', languageOf(user), { code, device }));
@@ -86,4 +91,4 @@ function sendPasswordResetEmail(user, resetUrl) {
   return deliver('password_reset', user.email, render('password_reset', languageOf(user), { url: resetUrl }));
 }
 
-module.exports = { sendEmailVerificationCode, sendDeviceCode, sendPasswordResetEmail, explain };
+module.exports = { sendEmailVerificationCode, sendTrialVerificationLink, sendDeviceCode, sendPasswordResetEmail, explain };

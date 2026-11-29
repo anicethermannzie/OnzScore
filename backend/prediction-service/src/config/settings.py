@@ -71,6 +71,10 @@ class Settings(BaseSettings):
     # Messages per user per UTC day: the cost cap.
     chat_daily_limit_free: int = 5
     chat_daily_limit_vip: int = 50
+    chat_global_daily_limit: int = 300
+    compute_daily_limit_free: int = 150
+    compute_daily_limit_vip: int = 600
+    compute_daily_limit_anonymous: int = 100
 
     # ── Algorithm defaults ───────────────────────────────────────────────────
     league_avg_goals: float = 1.5  # average goals per team per match

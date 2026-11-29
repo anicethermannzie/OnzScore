@@ -45,7 +45,7 @@ interface AuthState {
   /** 'ok': signed in. 'verify': a code was e-mailed, the code screen takes over. */
   login: (email: string, password: string) => Promise<'ok' | 'verify'>;
   /** 'verify': a code was e-mailed. 'created': the server runs without codes, the account is ready to sign in. */
-  register: (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null, locale?: 'fr' | 'en') => Promise<'verify' | 'created'>;
+  register: (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null, security?: { locale: 'fr' | 'en'; turnstileToken: string }) => Promise<'verify' | 'created'>;
   verifyCode: (code: string, rememberDevice: boolean) => Promise<void>;
   /** Ask for a new code. Resolves with the seconds to wait before the next request. */
   resendCode: () => Promise<number>;
@@ -84,10 +84,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     catch (err) { const error = message(err, 'Login failed. Please try again.'); set({ error }); throw new Error(error); }
     finally { set({ isLoading: false }); }
   },
-  register: async (username, email, password, ageConfirmed, referralCode, locale) => {
+  register: async (username, email, password, ageConfirmed, referralCode, security) => {
     set({ isLoading: true, error: null });
     try {
-      const { data } = await authApi.register(username, email, password, ageConfirmed, referralCode, locale);
+      const { data } = await authApi.register(username, email, password, ageConfirmed, referralCode, security);
       // The server runs without e-mailed codes (ACCOUNT_EMAIL_CODES_ENABLED is off): nothing to verify.
       if (data.status !== 'verification_required') return 'created';
       // Otherwise the account exists but cannot open a session until the address is verified.

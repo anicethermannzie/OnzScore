@@ -294,6 +294,7 @@ export interface DeepAnalysisResponse extends EntitlementMeta {
 // ── Auth types ────────────────────────────────────────────────────────────────
 
 export interface User {
+  emailVerificationRequired?: boolean;
   id: number;
   username: string;
   email: string;

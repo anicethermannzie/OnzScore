@@ -59,7 +59,7 @@ const TEXTS = {
   },
 };
 
-/** @param {'verify_email'|'new_device'|'password_reset'} kind @param {'fr'|'en'} locale */
+/** @param {'verify_email'|'verify_link'|'new_device'|'password_reset'} kind @param {'fr'|'en'} locale */
 function render(kind, locale, vars) {
   const language = TEXTS[locale] ? locale : 'fr';
   return TEXTS[language][kind](vars);

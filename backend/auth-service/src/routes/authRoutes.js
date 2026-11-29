@@ -24,11 +24,16 @@ function requireEmailCodes(req, res, next) {
 
 const router = Router();
 router.use(require('../utils/sessionCookie').protect);
+const signupGuard = require('../middleware/signupGuard');
+const emailVerification = require('../controllers/emailVerificationController');
+router.get('/registration-security', signupGuard.configuration);
+router.post('/verify-email', require('../validators/authValidator').validateVerifyEmail, emailVerification.verify);
+router.post('/resend-verification', require('../validators/authValidator').validateResendVerification, emailVerification.resend);
 router.get('/session', authController.session);
 router.post('/logout', authController.logout);
 
 // POST /api/auth/register
-router.post('/register', validateRegister, authController.register);
+router.post('/register', validateRegister, signupGuard.guard, authController.register);
 
 // POST /api/auth/login
 router.post('/login', validateLogin, authController.login);

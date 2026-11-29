@@ -27,6 +27,7 @@ async function start() {
     // Schema is versioned in migrations/ and applied here. The service must not
     // serve traffic against a database it has not migrated.
     await runMigrations();
+    await require('./models/emailVerificationModel').backfillTrialClaims();
 
     // Not fatal — see config/stripe.js for why billing degrades independently
     // of the rest of the service — but logged loudly here so a missing key is

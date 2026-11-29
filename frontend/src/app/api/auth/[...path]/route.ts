@@ -7,8 +7,11 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
   // device cookies; resend-code asks for a new code. 'sessions' (the devices list in the profile)
   // is a Bearer route that the gateway sends straight to auth-service in production; it is listed
   // here so the same calls also work against `next dev`, which has no gateway in front.
+  // registration-security, verify-email and resend-verification belong to the signup protection
+  // (Turnstile) and to the trial verification link.
   const allowed = ['login', 'register', 'refresh-token', 'logout', 'session', 'profile', 'account', 'forgot-password',
-    'reset-password', 'verify-code', 'resend-code', 'sessions', 'sessions/revoke-others'].includes(path)
+    'reset-password', 'verify-code', 'resend-code', 'sessions', 'sessions/revoke-others',
+    'registration-security', 'verify-email', 'resend-verification'].includes(path)
     || /^sessions\/[0-9a-f-]{36}$/.test(path);
   if (!allowed) {
     return new NextResponse(null, { status: 404 });
@@ -31,6 +34,9 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
     const response = new NextResponse(upstream.body, { status: upstream.status });
     const contentType = upstream.headers.get('content-type');
     if (contentType) response.headers.set('content-type', contentType);
+    // How long to wait after a throttled request (signup and verification limits).
+    const retryAfter = upstream.headers.get('retry-after');
+    if (retryAfter) response.headers.set('retry-after', retryAfter);
     // Why a session ended ('replaced'): the guard and the sign-in page use it to explain.
     const sessionEnd = upstream.headers.get('x-session-end');
     if (sessionEnd) response.headers.set('x-session-end', sessionEnd);

@@ -21,7 +21,8 @@ from datetime import datetime, timezone
 from typing import Optional
 
 import jwt
-from fastapi import Header, HTTPException
+from fastapi import Header, HTTPException, Request
+from src.services.usage_limits import set_actor
 
 from src.config.settings import settings
 from src.services.session_validation import validate_session
@@ -51,7 +52,7 @@ class Viewer:
 ANONYMOUS = Viewer(user_id=None, plan=PLAN_FREE, authenticated=False)
 
 
-async def get_viewer(authorization: Optional[str] = Header(None)) -> Viewer:
+async def get_viewer(authorization: Optional[str] = Header(None), request: Request = None) -> Viewer:
     """
     FastAPI dependency: resolve the caller from the Authorization header.
 
@@ -60,6 +61,9 @@ async def get_viewer(authorization: Optional[str] = Header(None)) -> Viewer:
     401 rather than a silent downgrade, so the client's refresh flow can react
     instead of quietly showing a paying customer the free response.
     """
+    # Gateway overwrites X-Real-IP; prediction-service has no public host port.
+    ip = (request.headers.get("x-real-ip") or (request.client.host if request.client else "unknown")) if request else None
+    set_actor(None, PLAN_FREE, ip)
     if not authorization:
         return ANONYMOUS
 
@@ -85,6 +89,7 @@ async def get_viewer(authorization: Optional[str] = Header(None)) -> Viewer:
     # Introspection may have taken us across the JWT's expiration boundary.
     if claims["exp"] <= datetime.now(timezone.utc).timestamp():
         raise HTTPException(status_code=401, detail="Access token has expired")
+    set_actor(int(claims["id"]), plan, ip)
     return Viewer(
         user_id=claims.get("id"),
         plan=plan,

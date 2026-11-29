@@ -175,6 +175,14 @@ jobs:
       - name: Run tests
         run: cd backend/${{ matrix.service }} && npm test
 
+      - name: Verify trial abuse protection against PostgreSQL
+        if: matrix.service == 'auth-service'
+        run: node backend/auth-service/tests/trialAbuse.postgres.cjs
+
+      - name: Verify provider budget against Redis
+        if: matrix.service == 'match-service'
+        run: node backend/match-service/tests/providerBudget.redis.cjs
+
       - name: Upload test coverage
         uses: actions/upload-artifact@v4
         if: always()
@@ -204,6 +212,7 @@ jobs:
       REDIS_HOST: localhost
       REDIS_PORT: 6379
       PYTHONPATH: .
+      USAGE_TEST_REDIS_PORT: 6379
 
     steps:
       - name: Checkout code

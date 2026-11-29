@@ -10,6 +10,7 @@ from datetime import datetime
 from typing import Any
 
 import httpx
+from fastapi import HTTPException
 
 from src.config.settings import settings
 
@@ -64,6 +65,10 @@ class MatchDataService:
                 f"match-service timed out after {self._timeout}s for GET {path}"
             )
         except httpx.HTTPStatusError as exc:
+            if exc.response.status_code in (429, 503):
+                raise HTTPException(status_code=exc.response.status_code,
+                                    detail="Match data is temporarily limited. Cached predictions remain available.",
+                                    headers={"Retry-After": "60"}) from exc
             raise MatchServiceError(
                 f"match-service returned {exc.response.status_code} for GET {path}"
             )

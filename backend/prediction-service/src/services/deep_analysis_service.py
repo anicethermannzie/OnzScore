@@ -20,11 +20,13 @@ cannot build real data for gets a real error, not an invented one.
 from __future__ import annotations
 
 import asyncio
+from fastapi import HTTPException
 
 from src.algorithm.odds_analyzer import OddsAnalyzer
 from src.algorithm.top_vs_bottom_analyzer import TopVsBottomAnalyzer
 from src.services.match_data_service import MatchDataService, match_data_service
 from src.services.smart_match_filter import SmartMatchFilter
+from src.services.usage_limits import charge_compute
 
 DISCLAIMER = (
     "No result is ever guaranteed. This is statistical analysis for "
@@ -278,6 +280,7 @@ class DeepAnalysisService:
         caller (the router) decides how to surface it, same as every other
         prediction endpoint.
         """
+        await charge_compute()
         fixture_env = await svc.get_fixture(fixture_id)
         fixtures = fixture_env.get("response", [])
         if not fixtures:
@@ -338,7 +341,9 @@ class DeepAnalysisService:
 # ── Mapping helpers (live match-service data -> flat match_data) ─────────────
 
 def _unwrap(env):
-    """Return env['response'] for a dict envelope, else None on any failure."""
+    """Unwrap real data; quota/outage limits must not become fabricated inputs."""
+    if isinstance(env, HTTPException):
+        raise env
     if isinstance(env, Exception):
         return None
     if isinstance(env, dict):
