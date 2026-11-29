@@ -34,9 +34,9 @@ describe('launch behavior', () => {
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-live="polite"');
     expect(html).toContain(locale === 'fr' ? 'Chargement...' : 'Loading...');
-    expect(html).toContain('OnzScore');
+    expect(html.replace(/<[^>]*>/g, '')).toContain('OnzScore');
     expect(html).toContain('by ZahTech');
-    expect(html).toContain('/brand/onzscore-mark.png');
+    expect(html).toContain('/brand/eleven-ball-256.png');
   });
 
   it('route loading uses translated skeletons without launch branding', () => {

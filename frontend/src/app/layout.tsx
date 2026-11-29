@@ -46,9 +46,9 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     applicationName: 'OnzScore',
     icons: {
-      icon: '/brand/favicon.png?v=3',
-      shortcut: '/brand/favicon.png?v=3',
-      apple: '/icons/apple-touch-icon.png?v=3',
+      icon: '/brand/favicon.png?v=11',
+      shortcut: '/brand/favicon.png?v=11',
+      apple: '/icons/apple-touch-icon.png?v=11',
     },
     appleWebApp: { capable: true, title: 'OnzScore', statusBarStyle: 'default' },
     // Next emits the standard mobile-web-app-capable tag; iOS also needs this name.

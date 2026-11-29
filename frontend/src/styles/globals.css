@@ -83,15 +83,16 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+    font-family: var(--font-body, Arial), sans-serif;
   }
 
-  /* Page titles: the serif, with its optical size following the text size, tight and balanced. */
+  /* Keep headings on the shared interface font, including when web fonts are unavailable. */
   h1, .font-display {
     font-optical-sizing: auto;
     letter-spacing: -0.015em;
     text-wrap: balance;
   }
-  h1 { font-family: var(--font-display), Georgia, "Times New Roman", serif; }
+  h1 { font-family: var(--font-display, var(--font-body, Arial)), sans-serif; }
 
   /* Figures: Plus Jakarta Sans with tabular numerals so columns of numbers line up.
      Only one font family in the UI: `font-mono` just adds the tabular behaviour. */

@@ -8,17 +8,20 @@
  *     never silently stale;
  *   - Web Push: shows the notification and opens its URL on tap.
  */
-// Bumped when cached assets change (v4: launch splash and native install icons).
-const VERSION = 'mw-v4-launch';
+// New identity: invalidate legacy logos and install icons together.
+const VERSION = 'onzscore-v5-eleven';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [
   OFFLINE_URL,
   '/brand/onzscore-mark.png',
+  '/brand/onzscore-mark.png?v=11',
+  '/brand/eleven-ball-256.png',
+  '/brand/launch-stadium.webp',
   '/icons/icon-192.png', // Push notifications use the unversioned URL.
-  '/icons/icon-192.png?v=3',
-  '/icons/icon-512.png?v=3',
-  '/icons/maskable-512.png?v=3',
-  '/icons/apple-touch-icon.png?v=3',
+  '/icons/icon-192.png?v=11',
+  '/icons/icon-512.png?v=11',
+  '/icons/maskable-512.png?v=11',
+  '/icons/apple-touch-icon.png?v=11',
 ];
 
 self.addEventListener('install', (event) => {
@@ -43,7 +46,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_URL)));
     return;
   }
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/') || url.pathname === '/brand/onzscore-mark.png') {
+  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/') || url.pathname.startsWith('/brand/')) {
     event.respondWith(
       caches.match(request).then((hit) => hit || fetch(request).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(request, copy)); }

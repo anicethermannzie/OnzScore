@@ -27,7 +27,7 @@ const landingFont = Manrope({
 
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch';
 const wrap = 'mx-auto w-full max-w-[1280px] px-6 md:px-10';
-const appScreenshot = (shot: string, locale: 'fr' | 'en') => `/landing/${shot}-neutral-${locale}.webp`;
+const appScreenshot = (shot: string, locale: 'fr' | 'en') => `/landing/${shot}-eleven-${locale}.webp`;
 const primaryButton = cn('inline-flex h-12 items-center justify-center rounded-btn bg-pitch px-6 text-[16px] font-bold text-white shadow-btn transition-[transform,box-shadow,background-color] duration-150 hover:bg-pitch-2 active:translate-y-px active:shadow-none motion-reduce:transition-none motion-reduce:active:translate-y-0', focusRing);
 
 function Header() {

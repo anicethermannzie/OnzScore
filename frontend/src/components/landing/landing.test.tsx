@@ -50,8 +50,8 @@ describe('public page', () => {
 
   it('shows real screenshots with a text alternative', () => {
     for (const shot of ['matches', 'match', 'streaks', 'vip']) {
-      expect(fr).toContain(`%2Flanding%2F${shot}-neutral-fr.webp`);
-      expect(en).toContain(`%2Flanding%2F${shot}-neutral-en.webp`);
+      expect(fr).toContain(`%2Flanding%2F${shot}-eleven-fr.webp`);
+      expect(en).toContain(`%2Flanding%2F${shot}-eleven-en.webp`);
     }
     expect(fr).toContain('aria-label="Ce que montre OnzScore"');
     expect(fr).toContain('Statistiques du match');

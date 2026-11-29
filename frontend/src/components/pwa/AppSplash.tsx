@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useT } from '@/i18n/LocaleProvider';
 import { SPLASH_SESSION_KEY } from '@/lib/pwa';
 import styles from './app-splash.module.css';
+import { BrandText } from '@/components/common/BrandText';
 
 function finishSplash() {
   document.documentElement.dataset.onzscoreSplash = 'done';
@@ -41,10 +42,11 @@ export function AppSplash() {
       }}
     >
       <div className={styles.brand} aria-hidden="true">
-        <Image src="/brand/onzscore-mark.png" alt="" width={96} height={96} unoptimized priority className={styles.mark} />
-        <p className={styles.name}>OnzScore</p>
-        <p className={styles.credit}>{t('by ZahTech')}</p>
+        <Image src="/brand/eleven-ball-256.png" alt="" width={256} height={256} unoptimized priority className={styles.mark} />
+        <p className={styles.name}><BrandText>OnzScore</BrandText></p>
+        <p className={styles.tagline}>{t('Football, in probabilities.')}</p>
       </div>
+      <p className={styles.credit} aria-hidden="true">{t('by ZahTech')}</p>
       <span className="sr-only">{t('Loading...')}</span>
     </div>
   );

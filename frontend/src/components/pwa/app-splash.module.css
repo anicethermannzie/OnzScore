@@ -1,17 +1,18 @@
 .splash {
   /* The native launch canvas stays constant, including over the dark workspace. */
-  --ink: #10231C;
-  --muted-text: #54645E;
-  --pitch: #0A4F3A;
-  color-scheme: light;
+  --ink: #ffffff;
+  --muted-text: #b6b8ba;
+  --pitch: #03973d;
+  --brand-onz: #ffffff;
+  color-scheme: dark;
   position: fixed;
   inset: 0;
   z-index: 1000;
   display: none;
   min-height: 100svh;
-  place-items: center;
+  place-items: start center;
   padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
-  background: var(--pwa-background, #E4ECE7);
+  background: #001b16 url('/brand/launch-stadium.webp') center bottom / cover no-repeat;
   color: var(--ink);
   opacity: 1;
   visibility: visible;
@@ -30,21 +31,26 @@
 }
 
 .brand {
+  margin-top: clamp(60px, 20svh, 210px);
   display: grid;
   justify-items: center;
   text-align: center;
 }
 
 .mark {
-  width: 96px;
-  height: 96px;
-  margin-bottom: 18px;
+  width: clamp(180px, 57vw, 280px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  margin-bottom: 22px;
+  box-shadow: 0 0 54px rgba(3,151,61,.2);
   animation: breathe 1.8s ease-in-out infinite;
 }
 
 .name {
   margin: 0;
-  font-size: clamp(2.5rem, 9vw, 3.25rem);
+  font-size: clamp(2.75rem, 11vw, 3.75rem);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.04em;
@@ -52,11 +58,19 @@
 }
 
 .credit {
-  margin: 12px 0 0;
-  font-size: 0.875rem;
+  position: absolute;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
   font-weight: 500;
   color: var(--muted-text);
 }
+.tagline { margin: 13px 0 0; max-width: 300px; color: #d8e8df; font-size: 13px; letter-spacing: 0.14em; line-height: 1.6; }
+@media(max-height:600px) { .brand { margin-top: 20px; } .mark { width: 150px; margin-bottom: 12px; } .name { font-size: 2.5rem; } }
 
 @keyframes breathe {
   0%, 100% { opacity: 1; }
