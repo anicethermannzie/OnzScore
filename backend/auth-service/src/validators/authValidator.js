@@ -37,7 +37,9 @@ const registerSchema = Joi.object({
   // Optional referral code from an invite link. Unknown codes are ignored by
   // the controller rather than blocking the signup.
   referralCode: Joi.string().trim().max(32).allow('', null).optional(),
-  locale: Joi.string().valid('en', 'fr').default('en'),
+  // Language of the e-mails sent to the account (codes, verification link, password reset). Defaults to French.
+  locale: Joi.string().valid('fr', 'en').optional(),
+  // Cloudflare Turnstile answer, checked by middleware/signupGuard before the controller runs.
   turnstileToken: Joi.string().max(2048).allow('', null).optional(),
 });
 
@@ -48,6 +50,26 @@ const loginSchema = Joi.object({
   }),
   password: Joi.string().required().messages({
     'any.required': 'Password is required',
+  }),
+});
+
+// The code is exactly 6 digits; the request id is the UUID the server handed out.
+const verifyCodeSchema = Joi.object({
+  challengeId: Joi.string().guid({ version: 'uuidv4' }).required().messages({
+    'any.required': 'Request id is required',
+    'string.guid': 'Request id is invalid',
+  }),
+  code: Joi.string().pattern(/^\d{6}$/).required().messages({
+    'string.pattern.base': 'The code has 6 digits',
+    'any.required': 'Enter the 6-digit code',
+  }),
+  rememberDevice: Joi.boolean().optional(),
+});
+
+const resendCodeSchema = Joi.object({
+  challengeId: Joi.string().guid({ version: 'uuidv4' }).required().messages({
+    'any.required': 'Request id is required',
+    'string.guid': 'Request id is invalid',
   }),
 });
 
@@ -113,4 +135,6 @@ module.exports = {
   validateChangePassword: validate(changePasswordSchema),
   validateForgotPassword: validate(forgotPasswordSchema),
   validateResetPassword: validate(resetPasswordSchema),
+  validateVerifyCode: validate(verifyCodeSchema),
+  validateResendCode: validate(resendCodeSchema),
 };

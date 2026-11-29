@@ -15,8 +15,13 @@ async function authenticate(req, res, next) {
 
   try {
     const decoded = verifyToken(token, 'access');
-    if (!decoded.sid || !await require('../models/sessionModel').active(decoded.sid)) {
-      return res.status(401).json({ error: 'Session revoked or expired' });
+    const sessions = require('../models/sessionModel');
+    if (!decoded.sid || !await sessions.active(decoded.sid)) {
+      // A session pushed out by a third sign-in says so, so the app can explain it.
+      const replaced = decoded.sid && await sessions.endReasonBySid(decoded.sid).catch(() => null) === 'replaced';
+      return res.status(401).json(replaced
+        ? { error: 'Your account was opened on another device.', code: 'session_replaced' }
+        : { error: 'Session revoked or expired' });
     }
     req.user = decoded;
     next();

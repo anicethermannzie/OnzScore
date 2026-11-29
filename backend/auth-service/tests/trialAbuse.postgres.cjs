@@ -9,7 +9,8 @@ const sessions = require('../src/models/sessionModel');
 const { emailHash, digest } = require('../src/utils/trialIdentity');
 const { runMigrations } = require('../src/config/migrate');
 const sent = new Map();
-require('../src/config/email').sendVerificationEmail = async (email, url) => { sent.set(email, url); };
+// Codes are off by default, so signup e-mails the trial verification link through the shared mailer.
+require('../src/services/mailer').sendTrialVerificationLink = async (user, url) => { sent.set(user.email, url); };
 const app = require('../src/app');
 const ids = [];
 let server;
@@ -81,7 +82,48 @@ let server;
   const replacement = await users.create({ username: `legacy${prefix}`, email: legacyEmail, passwordHash: 'test', trialEmailHash: emailHash(legacyEmail), trialDeviceHash: digest('new-device:' + prefix) });
   ids.push(replacement.id);
   assert.equal((await verification.consume(await verification.createToken(replacement.id))).trialGranted, false);
-  console.log('PASS: real HTTP verification, no pre-verification VIP, 72h trial, single-use token, browser/email/delete bypass prevention, concurrent claim and legacy access');
+  // E-mailed codes ON (ACCOUNT_EMAIL_CODES_ENABLED=true): the 6-digit code is the verification, no second
+  // e-mail with a link is sent, and entering the code claims the same eligible trial.
+  const codes = new Map();
+  const mailer = require('../src/services/mailer');
+  mailer.sendEmailVerificationCode = async (user, code) => { codes.set(user.email, code); };
+  process.env.ACCOUNT_EMAIL_CODES_ENABLED = 'true';
+  try {
+    const freshDevice = (await fetch(origin + '/api/auth/registration-security')).headers.get('set-cookie').split(';')[0];
+    const codeEmail = `abuse${prefix}code@example.com`;
+    const reg = await post('register', { username: `abuse${prefix}code`, email: codeEmail, password: 'LabPassword1!', ageConfirmed: true }, freshDevice);
+    assert.equal(reg.status, 201, JSON.stringify(reg.data));
+    ids.push(reg.data.user.id);
+    assert.equal(reg.data.status, 'verification_required');
+    assert.equal(reg.data.user.trialEndsAt, null, 'no trial before the code is entered');
+    assert(codes.has(codeEmail), 'the code was e-mailed');
+    assert(!sent.has(codeEmail), 'no verification link is e-mailed when codes are on');
+    const verified = await post('verify-code', { challengeId: reg.data.challengeId, code: codes.get(codeEmail), rememberDevice: false }, freshDevice);
+    assert.equal(verified.status, 200, JSON.stringify(verified.data));
+    const codeUser = await users.findById(reg.data.user.id);
+    assert(codeUser.email_verified_at, 'address verified by the code');
+    assert.equal(codeUser.email_verification_required, false);
+    const codeRemaining = Number((await pool.query('SELECT EXTRACT(EPOCH FROM (trial_ends_at-NOW())) AS remaining FROM users WHERE id=$1', [codeUser.id])).rows[0].remaining);
+    assert(codeRemaining > 71 * 3600 && codeRemaining <= 72 * 3600, 'the code claimed the 72h trial');
+    // The same address cannot claim a second trial through the other way of verifying.
+    assert.equal((await users.markEmailVerified(codeUser.id)).trialGranted, false);
+  } finally {
+    process.env.ACCOUNT_EMAIL_CODES_ENABLED = 'false';
+  }
+
+  // Renumbered migration: a database that already applied it under its old name (016_trial_abuse.sql, before
+  // 016-018 of the account security work took those numbers) runs 019 again without error and loses nothing.
+  const usersBefore = Number((await pool.query('SELECT COUNT(*) AS n FROM users')).rows[0].n);
+  await pool.query("DELETE FROM schema_migrations WHERE version = '019_trial_abuse.sql'");
+  await pool.query("INSERT INTO schema_migrations(version) VALUES ('016_trial_abuse.sql') ON CONFLICT DO NOTHING");
+  try {
+    await runMigrations();
+    assert.equal((await pool.query("SELECT 1 FROM schema_migrations WHERE version = '019_trial_abuse.sql'")).rowCount, 1);
+    assert.equal(Number((await pool.query('SELECT COUNT(*) AS n FROM users')).rows[0].n), usersBefore);
+  } finally {
+    await pool.query("DELETE FROM schema_migrations WHERE version = '016_trial_abuse.sql'");
+  }
+  console.log('PASS: real HTTP verification, no pre-verification VIP, 72h trial, single-use token, browser/email/delete bypass prevention, concurrent claim and legacy access, trial claimed by the e-mailed code, renumbered migration replays safely');
 })().catch(error => { console.error(error.message); process.exitCode = 1; }).finally(async () => {
   if (ids.length) await pool.query('DELETE FROM users WHERE id=ANY($1::int[])', [ids]);
   if (server) await new Promise(resolve => server.close(resolve));

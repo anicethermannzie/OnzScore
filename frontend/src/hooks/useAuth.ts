@@ -19,8 +19,9 @@ export function useAuth() {
 
   const login = useCallback(
     async (email: string, password: string) => {
-      await store.login(email, password);
-      router.replace('/');
+      // 'verify': the password was right but a code was e-mailed (new device, or address not verified yet).
+      const result = await store.login(email, password);
+      router.replace(result === 'verify' ? '/verify' : '/');
     },
     [store, router]
   );
@@ -28,12 +29,35 @@ export function useAuth() {
   // ── Register → sign in → welcome ─────────────────────────────────────────────
 
   const register = useCallback(
-    async (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null, security?: { locale: string; turnstileToken: string }) => {
-      await store.register(username, email, password, ageConfirmed, referralCode, security);
-      router.replace('/verify-email');
+    async (username: string, email: string, password: string, ageConfirmed: boolean, referralCode?: string | null, security?: { locale: 'fr' | 'en'; turnstileToken: string }) => {
+      const result = await store.register(username, email, password, ageConfirmed, referralCode, security);
+      if (result === 'verify') {
+        // The account cannot open a session until the address is verified: a code was e-mailed,
+        // and after it is entered the verification screen sends the new user to /welcome.
+        router.replace('/verify');
+        return;
+      }
+      // Codes switched off on the server: sign straight in, as before. Making a new user retype what
+      // they just typed loses people. The signup link (trial verification) was e-mailed; the layout
+      // shows a reminder with a link to /verify-email until it is used. If sign-in fails for any
+      // reason, the login page still works.
+      try {
+        const signedIn = await store.login(email, password);
+        router.replace(signedIn === 'verify' ? '/verify' : '/welcome');
+      } catch {
+        router.replace('/login?registered=1');
+      }
     },
     [store, router]
   );
+
+  // ── E-mailed code (new account, or sign-in from a new device) ───────────────
+
+  const verifyCode = useCallback(async (code: string, rememberDevice: boolean) => {
+    const next = useAuthStore.getState().challenge?.next ?? '/';
+    await store.verifyCode(code, rememberDevice);
+    router.replace(next);
+  }, [store, router]);
 
   // ── Logout → disconnect socket, clear store, send to /login ──────────────
 
@@ -79,6 +103,10 @@ export function useAuth() {
 
   return {
     user:            store.user,
+    challenge:       store.challenge,
+    verifyCode,
+    resendCode:      store.resendCode,
+    abandonVerification: store.abandonVerification,
     isAuthenticated: store.isAuthenticated,
     isLoading:       store.isLoading,
     initialized:     store.initialized,

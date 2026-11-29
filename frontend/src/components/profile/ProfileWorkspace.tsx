@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/common/StateMessage';
 import { MobileMoneyButton } from '@/components/billing/MobileMoneyButton';
 import { ReferralCard } from '@/components/referral/ReferralCard';
 import { WellbeingCard } from '@/components/wellbeing/WellbeingCard';
+import { DevicesCard } from '@/components/profile/DevicesCard';
 import { cn, formatFullDate, getInitials } from '@/lib/utils';
 import type { SubscriptionDetail, User } from '@/types';
 import { useLocale } from '@/i18n/LocaleProvider';
@@ -98,6 +99,8 @@ export function ProfileWorkspace({ user, avatarBg, plan, planLabel, planDetail, 
         <ReferralCard />
 
         <WellbeingCard />
+
+        <DevicesCard />
 
         {/* What used to be in the top menu: useful after the first visit. */}
         <nav aria-label={t('Your space')} className="grid gap-3 sm:grid-cols-3">

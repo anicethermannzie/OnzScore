@@ -72,7 +72,7 @@ export default function RegisterPage() {
     }
 
     try {
-      await register(username.trim(), email, password, isAdult, referralCode, { locale, turnstileToken: token });
+      await register(username.trim(), email, password, isAdult, referralCode, { locale: locale === 'fr' ? 'fr' : 'en', turnstileToken: token });
       clearStoredReferral();
     } catch {
       setToken(''); setChallengeReset(value => value + 1);

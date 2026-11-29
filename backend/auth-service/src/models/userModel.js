@@ -4,7 +4,7 @@ const { pool } = require('../config/database');
 // query that omits them silently issues a token with no plan claim.
 // vip_pass_until: end of the user's Mobile Money VIP pass (migration 010), or
 // NULL. Passes are stacked back to back, so the latest end is the end of cover.
-const PUBLIC_COLUMNS = `id, username, email, role, plan, trial_ends_at, created_at,
+const PUBLIC_COLUMNS = `id, username, email, role, plan, trial_ends_at, created_at, email_verified_at, locale,
   (email_verification_required AND email_verified_at IS NULL) AS email_verification_required,
   (SELECT MAX(p.ends_at) FROM vip_passes p
     WHERE p.user_id = users.id AND p.revoked_at IS NULL AND p.ends_at > NOW()) AS vip_pass_until`;
@@ -19,17 +19,28 @@ const PUBLIC_COLUMNS = `id, username, email, role, plan, trial_ends_at, created_
  * @param {string} p.username
  * @param {string} p.email
  * @param {string} p.passwordHash  - bcrypt hash
+ * @param {'fr'|'en'} [p.locale]   - language of the e-mails sent to the account (default 'fr')
  * @returns {Promise<object>} Created user row (without password_hash)
  */
-async function create({ username, email, passwordHash, trialEmailHash, trialDeviceHash }) {
+async function create({ username, email, passwordHash, locale = 'fr', trialEmailHash, trialDeviceHash }) {
   const { rows } = await pool.query(
-    `INSERT INTO users (username, email, password_hash, plan, trial_ends_at, age_confirmed_at, created_at, updated_at,
+    `INSERT INTO users (username, email, password_hash, plan, trial_ends_at, age_confirmed_at, locale, created_at, updated_at,
        email_verification_required, trial_email_hash, trial_device_hash)
-     VALUES ($1, $2, $3, 'free', NULL, NOW(), NOW(), NOW(), TRUE, $4, $5)
+     VALUES ($1, $2, $3, 'free', NULL, NOW(), $4, NOW(), NOW(), TRUE, $5, $6)
      RETURNING ${PUBLIC_COLUMNS}`,
-    [username, email, passwordHash, trialEmailHash, trialDeviceHash]
+    [username, email, passwordHash, locale === 'en' ? 'en' : 'fr', trialEmailHash, trialDeviceHash]
   );
   return rows[0];
+}
+
+/**
+ * The owner proved they can read the mailbox (code entered, verification link, or reset link followed).
+ * Keeps the first date if it was already set. For an account that is waiting for its trial
+ * (email_verification_required) the same step claims the eligible trial, once, whichever way the
+ * address was proven.
+ */
+async function markEmailVerified(id) {
+  return require('./emailVerificationModel').verifyUser(id);
 }
 
 /**
@@ -113,4 +124,4 @@ async function updatePassword(id, passwordHash) {
   await pool.query('UPDATE users SET password_hash = $2, updated_at = NOW() WHERE id = $1', [id, passwordHash]);
 }
 
-module.exports = { create, findByEmail, findById, remove, updatePassword };
+module.exports = { create, findByEmail, findById, remove, updatePassword, markEmailVerified };

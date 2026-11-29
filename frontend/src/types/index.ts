@@ -305,6 +305,10 @@ export interface User {
   plan?: 'free' | 'vip';
   /** ISO timestamp; null once the account has never had or has used its trial. */
   trialEndsAt?: string | null;
+  /** True once the owner proved the mailbox with the e-mailed code. */
+  emailVerified?: boolean;
+  /** Language of the e-mails sent to the account. */
+  locale?: 'fr' | 'en';
 }
 
 // ── Billing ────────────────────────────────────────────────────────────────

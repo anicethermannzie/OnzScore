@@ -11,7 +11,8 @@ jest.mock('../src/models/userModel');
 jest.mock('../src/models/passwordResetModel');
 jest.mock('../src/models/sessionModel');
 jest.mock('../src/models/authAttemptModel');
-jest.mock('../src/config/email', () => ({ sendPasswordResetEmail: jest.fn() }));
+jest.mock('../src/models/trustedDeviceModel');
+jest.mock('../src/services/mailer', () => ({ sendPasswordResetEmail: jest.fn() }));
 jest.mock('bcryptjs', () => ({ hash: jest.fn() }));
 
 const bcrypt = require('bcryptjs');
@@ -19,7 +20,8 @@ const userModel = require('../src/models/userModel');
 const passwordResetModel = require('../src/models/passwordResetModel');
 const sessions = require('../src/models/sessionModel');
 const attempts = require('../src/models/authAttemptModel');
-const { sendPasswordResetEmail } = require('../src/config/email');
+const trustedDevices = require('../src/models/trustedDeviceModel');
+const { sendPasswordResetEmail } = require('../src/services/mailer');
 const passwordResetController = require('../src/controllers/passwordResetController');
 
 function makeRes() {
@@ -69,7 +71,9 @@ describe('forgotPassword', () => {
     await passwordResetController.forgotPassword({ body: { email: 'real@example.com' } }, makeRes());
 
     expect(passwordResetModel.createToken).toHaveBeenCalledWith(42);
-    expect(sendPasswordResetEmail).toHaveBeenCalledWith('real@example.com', expect.stringContaining('a-raw-token'));
+    // The whole account goes to the mailer (its language decides the wording), plus the link.
+    expect(sendPasswordResetEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 42, email: 'real@example.com' }), expect.stringContaining('a-raw-token'));
   });
 
   test('answers before doing any lookup, token write or e-mail send', async () => {

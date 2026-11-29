@@ -27,7 +27,7 @@ Une limite fournisseur ne devient pas une nouvelle prédiction à données neutr
 La file des appels fournisseur est bornée à 128 attentes. Des logs signalent 80 %
 et 100 % du budget.
 
-La migration `016_trial_abuse.sql` est additive. L’historique des anciens essais
+La migration `019_trial_abuse.sql` est additive. L’historique des anciens essais
 est repris par lots ; leurs accès sont conservés. Les nouveaux essais attendent
 la validation e-mail. Les jetons sont hachés, les identités sont protégées par
 HMAC, les alias Gmail sont regroupés. Le cookie signé est HttpOnly, valable
@@ -196,3 +196,11 @@ gh workflow run cd.yml --repo anicethermannzie/OnzScore --ref develop -f environ
 - [Clés officielles de test](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)
 - [Réinitialisation du quota fournisseur](https://www.api-football.com/terms)
 - [Avis Next.js corrigé](https://github.com/advisories/GHSA-mfr8-8qww-v76h)
+
+## Articulation avec les codes e-mail (#87), après fusion de develop (2026-11-29)
+
+- **Migration** : renommée `019_trial_abuse.sql` (016 à 018 appartiennent aux codes e-mail). Elle est idempotente : un staging qui l'a déjà appliquée sous l'ancien nom `016_trial_abuse.sql` la rejoue sans erreur ni perte (testé dans `trialAbuse.postgres.cjs`). Les migrations 016 à 018 de #87 ne sont pas modifiées.
+- **`ACCOUNT_EMAIL_CODES_ENABLED=false` (défaut)** : l'inscription envoie le lien de validation (24 h) via le mailer commun ; l'essai démarre à la validation du lien. La connexion reste sans code.
+- **`ACCOUNT_EMAIL_CODES_ENABLED=true`** : le code à 6 chiffres est la vérification et lance le même essai (une attribution par empreinte e-mail et navigateur) ; aucun lien n'est envoyé en plus.
+- Les deux voies passent par `emailVerificationModel.verifyUser` : un essai ne peut pas être attribué deux fois.
+- Les envois (lien ou code) passent par `services/mailer.js` : un échec est journalisé avec sa cause, sans adresse ni secret, et ne bloque pas l'inscription.

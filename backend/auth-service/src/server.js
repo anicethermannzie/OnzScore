@@ -14,6 +14,7 @@ const { pool } = require('./config/database');
 const { runMigrations } = require('./config/migrate');
 const { warnIfUnconfigured } = require('./config/stripe');
 const { warnIfUnconfigured: warnIfEmailUnconfigured } = require('./config/email');
+const { logEmailCodesState } = require('./config/features');
 
 const PORT = process.env.PORT || 3001;
 
@@ -33,6 +34,7 @@ async function start() {
     // found at deploy time, not the first time a customer clicks "Upgrade."
     warnIfUnconfigured();
     warnIfEmailUnconfigured();
+    logEmailCodesState();
 
     app.listen(PORT, () => {
       logger.info('Listening', { port: PORT });

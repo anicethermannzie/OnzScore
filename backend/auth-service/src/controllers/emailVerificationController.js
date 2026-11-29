@@ -2,17 +2,17 @@
 const users = require('../models/userModel');
 const tokens = require('../models/emailVerificationModel');
 const attempts = require('../models/authAttemptModel');
-const { sendVerificationEmail } = require('../config/email');
+const { sendTrialVerificationLink } = require('../services/mailer');
 const { frontendOrigin } = require('../utils/frontendOrigin');
 const { digest } = require('../utils/trialIdentity');
 const logger = require('../utils/logger');
 
-async function send(user, locale = 'en') {
+async function send(user, locale) {
   const count = await attempts.hit(`verify-email:${digest(user.email)}`, 3600);
   if (count > 3) return;
   const token = await tokens.createToken(user.id);
   // URL fragments never reach access logs or Referer headers.
-  await sendVerificationEmail(user.email, `${frontendOrigin()}/verify-email#token=${token}`, locale);
+  await sendTrialVerificationLink(user, `${frontendOrigin()}/verify-email#token=${token}`, locale);
 }
 async function resend(req, res) {
   res.json({ message: 'If verification is needed, an email will be sent.' });

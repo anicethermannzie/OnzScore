@@ -33,7 +33,7 @@ export function MainLayout({ children, hasSession = false }: MainLayoutProps) {
   const visitorHome = pathname === '/' && (mounted && !isLoading ? !isAuthenticated : !hasSession);
 
   // Authentication is a public entry flow, not a screen inside the match workspace.
-  if (['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'].includes(pathname)) {
+  if (['/login', '/register', '/forgot-password', '/reset-password', '/verify', '/verify-email'].includes(pathname)) {
     return <><ErrorBoundary>{children}</ErrorBoundary><ToastHost /></>;
   }
 
