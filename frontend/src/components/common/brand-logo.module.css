@@ -1,0 +1,5 @@
+.logo { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.logo .mark { width: 34px; height: 34px; object-fit: cover; border-radius: 50%; flex-shrink: 0; }
+.logo .lettering { width: auto; height: 22px; max-width: none; }
+.logo.compact .mark { width: 28px; height: 28px; }
+@media(max-width:767px) { .logo .mark { width: 30px; height: 30px; } .logo .lettering { height: 18px; } }

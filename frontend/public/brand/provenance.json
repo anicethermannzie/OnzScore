@@ -1,0 +1,16 @@
+{
+  "identity": "OnzScore football 11",
+  "logo": {
+    "source": "eleven-source.jpg",
+    "origin": "Exact artwork supplied and selected by the owner in conversation",
+    "sha256": "507ffcd8fa1aba2339194540007deb2c655725b26dbe075adc01f9d43261efc5",
+    "processing": "Square framing and resizing only; white 11, football, material and three-point curve preserved"
+  },
+  "stadium": {
+    "file": "launch-stadium.webp",
+    "origin": "Generated background inspired by the owner's launch-screen reference",
+    "prompt": "Portrait night football stadium, dark emerald sky, low pitch viewpoint and a converging central white line; floodlit stands in the lower third. No logo, ball, lettering, phone or system UI."
+  },
+  "wordmark": "Existing OnzScore lettering retained beside the selected logo",
+  "marketingScreenshots": "Local UI with illustrative match data, available separately in French and English"
+}

@@ -1,13 +1,13 @@
 # =============================================================================
 # Matchwise — API Gateway (Nginx)
-# Single-stage: nginx:1.30.6-alpine is already minimal; no build step required
+# Single-stage: nginx:1.30.8-alpine is already minimal; no build step required
 # =============================================================================
 
-FROM nginx:1.30.6-alpine
+FROM nginx:1.30.8-alpine
 
 LABEL maintainer="Matchwise Team"
 
-# curl is needed for the health check (not present in nginx:1.30.6-alpine by default)
+# curl is needed for the health check (not present in nginx:1.30.8-alpine by default)
 ARG APK_REFRESH=0
 RUN apk upgrade --no-cache && apk add --no-cache curl && : "apk-refresh=${APK_REFRESH}"
 

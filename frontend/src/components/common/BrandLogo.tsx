@@ -1,19 +1,16 @@
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
+import styles from './brand-logo.module.css';
 
 type BrandLogoProps = { className?: string; compact?: boolean; light?: boolean };
 
 /**
- * OnzScore logo: a football with a rising data curve, then the italic
- * "Onz" + "Score" wordmark. Drawn from PNGs in /public/brand:
- *   - dark screens (the app): "Onz" and the arc in white;
- *   - `light` for white backgrounds: the original black + green.
- * `compact` shows the round mark only.
+ * User-selected football with a white 11 and a three-point analysis curve.
+ * The artwork is framed, never redrawn; the established wordmark is retained.
  */
 export function BrandLogo({ className, compact = false, light = false }: BrandLogoProps) {
-  return <span className={cn('inline-flex items-center', className)}>
-    {compact
-      ? <Image src={light ? '/brand/onzscore-mark.png' : '/brand/onzscore-mark-dark.png'} alt="OnzScore" width={28} height={28} className="h-7 w-7" priority />
-      : <Image src={light ? '/brand/onzscore-logo.png' : '/brand/onzscore-wordmark-dark.png'} alt="OnzScore" width={137} height={32} className="h-8 w-auto" priority />}
+  return <span className={cn(styles.logo, compact && styles.compact, light && 'rounded-md bg-[#0c0c0c]', className)}>
+    <Image src="/brand/eleven-ball-256.png" alt={compact ? 'OnzScore' : ''} width={34} height={34} className={styles.mark} priority />
+    {!compact && <Image src="/brand/eleven-lettering.png" alt="OnzScore" width={209} height={40} className={styles.lettering} priority />}
   </span>;
 }
