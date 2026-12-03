@@ -1,5 +1,6 @@
 from datetime import date, datetime, timedelta, timezone
 from unittest.mock import AsyncMock
+import os
 
 import pytest
 
@@ -8,6 +9,11 @@ from src.services.ticket_generator import _BetOption
 from tests.test_weekend_ticket import db, needs_db  # noqa: F401
 
 NOW = datetime(2026, 12, 3, 12, tzinfo=timezone.utc)
+
+
+def test_ci_does_not_silently_skip_database_integrity():
+    if os.environ.get('CI'):
+        assert os.environ.get('TEST_DATABASE_URL'), 'CI must run Week Ticket integrity checks against PostgreSQL'
 
 
 def option(fid, market, probability, day=4):

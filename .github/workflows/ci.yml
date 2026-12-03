@@ -198,6 +198,19 @@ jobs:
     timeout-minutes: 20
 
     services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: prediction_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-test-only
+        options: >-
+          --health-cmd "pg_isready -U postgres -d prediction_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
       redis:
         image: redis:7-alpine
         options: >-
@@ -213,6 +226,7 @@ jobs:
       REDIS_PORT: 6379
       PYTHONPATH: .
       USAGE_TEST_REDIS_PORT: 6379
+      TEST_DATABASE_URL: postgresql://postgres:ci-test-only@localhost:5432/prediction_test
 
     steps:
       - name: Checkout code
