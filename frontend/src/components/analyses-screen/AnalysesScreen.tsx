@@ -7,6 +7,7 @@ import { useLocale } from '@/i18n/LocaleProvider';
 import { CalmNoticeGate } from '@/components/home-screen/CalmLine';
 import { HomeLegal } from '@/components/home-screen/HomeLegal';
 import { ResultRows, TodayCoupons, WeekendRows } from './CouponRows';
+import { CouponUpdates } from '@/components/tickets/CouponUpdates';
 
 /**
  * The Analyses tab: the day's coupons, the weekend ticket and how past coupons ended, as plain rows.
@@ -23,6 +24,7 @@ export function AnalysesScreen() {
         <CalmNoticeGate>
           <TodayCoupons signedIn={signedIn} />
           <WeekendRows signedIn={signedIn} />
+          <CouponUpdates history />
           <ResultRows days={3} />
         </CalmNoticeGate>
 

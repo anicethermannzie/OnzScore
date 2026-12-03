@@ -10,6 +10,7 @@ import { CalmNoticeGate } from './CalmLine';
 import { DayPills, MatchSearch, ProbabilityToggle } from './HomeControls';
 import { EmptyDay, EmptyFilter, EmptySearch, HeroSkeleton, ListSkeleton, LoadError } from './HomeStates';
 import { HomeLegal } from './HomeLegal';
+import { CouponUpdates } from '@/components/tickets/CouponUpdates';
 import { MatchHero } from './MatchHero';
 import { MatchList } from './MatchList';
 import { TrialLine } from './TrialLine';
@@ -69,6 +70,7 @@ export function HomeScreen() {
       <MatchSearch value={query} onChange={setQuery} />
       </div>
       {signedIn && <div className="mx-3.5 mt-3 overflow-hidden rounded-card empty:hidden"><TrialLine /></div>}
+      <CalmNoticeGate><CouponUpdates /></CalmNoticeGate>
 
       {feed.status === 'loading' && (
         <>
