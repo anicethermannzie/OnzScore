@@ -346,7 +346,7 @@ jobs:
         with:
           context: ${{ matrix.context }}
           build-args: |
-            APK_REFRESH=${{ steps.week.outputs.iso }}
+            APK_REFRESH=${{ github.sha }}
             APT_REFRESH=${{ steps.week.outputs.iso }}
           push: false
           tags: |

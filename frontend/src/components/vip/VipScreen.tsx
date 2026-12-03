@@ -29,6 +29,7 @@ const pill = (active: boolean) => cn(
   focusRing,
   active ? 'bg-pitch font-bold text-white' : 'bg-sage font-medium text-ink-muted',
 );
+const sectionPill = 'h-auto min-h-11 min-w-0 whitespace-normal px-2 py-2 text-[13px] leading-tight sm:px-4 sm:text-[15px]';
 
 /** How many analysed matches a free member sees before the plans. */
 const FREE_EXAMPLES = 2;
@@ -257,8 +258,8 @@ export function VipScreen() {
   return (
     <div className="text-ink">
       <div role="group" aria-label={t('VIP sections')} className="grid grid-cols-2 gap-2 px-3.5 pt-3">
-        <button type="button" aria-pressed={tab === 'matches'} onClick={() => setTab('matches')} className={cn(pill(false), 'border border-gold text-gold-text', tab === 'matches' && 'bg-gold-bg font-bold')}><VipText>{t('VIP matches')}</VipText></button>
-        <button type="button" aria-pressed={tab === 'combos'} onClick={() => setTab('combos')} className={pill(tab === 'combos')}>{t('Combinations of the day')}</button>
+        <button type="button" aria-pressed={tab === 'matches'} onClick={() => setTab('matches')} className={cn(pill(false), sectionPill, 'border border-gold text-gold-text', tab === 'matches' && 'bg-gold-bg font-bold')}><VipText>{t('VIP matches')}</VipText></button>
+        <button type="button" aria-pressed={tab === 'combos'} onClick={() => setTab('combos')} className={cn(pill(tab === 'combos'), sectionPill)}>{t('Combinations of the day')}</button>
       </div>
 
       {tab === 'matches' && <VipMatches vip={vip} signedIn={isAuthenticated} />}
