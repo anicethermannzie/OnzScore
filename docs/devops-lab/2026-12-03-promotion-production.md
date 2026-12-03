@@ -27,7 +27,22 @@ Lockfile : engine.io 6.6.13, ws 8.23.1 ; override ws ^8.23.0.
 `npm.cmd audit --omit=dev --json` : aucune vulnérabilité runtime npm signalée.
 
 ## Vérification et livraison
-Tests, scan des images et déploiement staging : en attente.
+Notification : 316 tests passent ; tests complets et builds CI verts.
+Scan des six images contrôlées : 0 HIGH/CRITICAL corrigible.
+Preuve CI : https://github.com/anicethermannzie/OnzScore/actions/runs/47162136652
+Correctif 646d97dc, PR https://github.com/anicethermannzie/OnzScore/pull/97 (ouverte).
+Depuis la racine du worktree : `git add <fichiers du correctif>` puis
+`git commit -m "fix(security): refresh runtime packages and websocket dependencies"`
+`git push -u origin fix/dec03-release-security`
+`gh workflow run cd.yml --repo anicethermannzie/OnzScore --ref fix/dec03-release-security -f environment=staging -f sha=646d97dc790e3a267d84a938f74bc8192e90b496`
+CD staging : https://github.com/anicethermannzie/OnzScore/actions/runs/47163933641
+CD staging réussi ; aucune fusion automatique ni promotion production.
+Staging : https://staging.onzscore.com ; version 646d97dc confirmée par docker inspect.
+Depuis le VPS : `docker ps --filter name=onzscore-staging --format '{{.Names}} {{.Status}}'`
+montre huit services healthy ; `curl -fsS http://127.0.0.1:8081/health` répond HTTP 200.
+`curl -fsS http://127.0.0.1:8081/brand/eleven-ball-256.png | sha256sum`
+confirme le même logo validé précédemment (empreinte commençant par 7ec1513f).
+Production vérifiée inchangée : image frontend 2f7840ec.
 Production suspendue jusqu'à la validation du staging corrigé par le propriétaire.
 
 ## Retour arrière et lab
