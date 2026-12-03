@@ -89,12 +89,14 @@ async def publish(now: datetime | None = None):
 
 
 async def run_publish_job():
-    try:
-        from src.services.prediction_service import generate_today_tickets
-        await generate_today_tickets()
-        await publish()
-    except Exception:
-        logger.warning("Week Ticket publication unavailable", exc_info=True)
+    from src.services.prediction_service import generate_today_tickets
+    # An unavailable daily slate must not prevent the weekend publication,
+    # and an unavailable weekend must not prevent the ordinary daily coupons.
+    for job in (publish, generate_today_tickets):
+        try:
+            await job()
+        except Exception:
+            logger.warning("Coupon publication unavailable: %s", job.__name__, exc_info=True)
 
 
 async def view(today: date):

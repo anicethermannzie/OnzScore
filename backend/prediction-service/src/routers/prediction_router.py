@@ -148,7 +148,7 @@ async def get_ticket_results(days: int = Query(7, ge=1, le=30)):
 # Declared before /tickets/{tier} so "weekend" is never read as a tier.
 
 class WeekendTicketResponse(EntitlementMixin):
-    """Friday-to-Sunday ticket: 3 legs a day, each day frozen and graded on its own. Legs are VIP."""
+    """Immutable nine-leg UTC Week Ticket; unsettled selections are VIP."""
     weekend_start: str
     weekend_end: str
     status: str
@@ -158,7 +158,7 @@ class WeekendTicketResponse(EntitlementMixin):
     days: list[dict]
 
 
-@router.get("/tickets/weekend", response_model=WeekendTicketResponse, summary="This weekend's ticket (3 matches a day)")
+@router.get("/tickets/weekend", response_model=WeekendTicketResponse, summary="Week Ticket: nine selections, Friday to Sunday UTC")
 async def get_weekend_ticket(viewer: Viewer = Depends(get_viewer)):
     today = datetime.now(timezone.utc).date()
     view = await week_ticket.view(today)

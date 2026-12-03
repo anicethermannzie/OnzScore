@@ -22,7 +22,7 @@ function messagesFor(event, now = Date.now()) {
   if (event.id !== expectedId) return null;
   if (!weekly && (!Number.isInteger(event.pending) || event.pending < 0 || event.pending > event.total - event.won)) return null;
   const names = weekly ? '' : event.tiers.map((tier) => TIERS[tier]).join(', ');
-  const common = { url: '/analyses#coupon-results', tag: weekly ? event.id : `daily-${event.date}` };
+  const common = { url: weekly ? '/analyses#week-ticket-results' : '/analyses#coupon-results', tag: weekly ? event.id : `daily-${event.date}` };
   return {
     fr: { ...common, title: weekly ? 'Week Ticket réussi' : 'Résultats des coupons',
       body: weekly ? `${event.date} (UTC) : les 9 sélections du Week Ticket sont confirmées. Consultez l’historique complet.` :

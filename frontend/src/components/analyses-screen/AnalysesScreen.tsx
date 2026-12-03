@@ -25,7 +25,7 @@ export function AnalysesScreen() {
           <TodayCoupons signedIn={signedIn} />
           <WeekendRows signedIn={signedIn} />
           <CouponUpdates history />
-          <ResultRows days={3} />
+          <div id="coupon-results" className="scroll-mt-24"><ResultRows days={7} /></div>
         </CalmNoticeGate>
 
         <div className="px-5 pt-4">

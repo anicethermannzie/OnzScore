@@ -40,7 +40,7 @@ export function CouponUpdates({ history = false }: { history?: boolean }) {
         {t('See the complete record, wins and losses')}
       </Link>
       <PushOptIn />
-      {history && <div id="coupon-results" className="scroll-mt-24 border-t border-chalk pt-3">
+      {history && <div id="week-ticket-results" className="scroll-mt-24 border-t border-chalk pt-3">
         <h3 className="text-sm font-semibold text-ink">{t('Week Ticket results')}</h3>
         {results.length === 0 && <p className="mt-2 text-sm text-ink-muted">{t(historyFailed ? 'Week Ticket is unavailable right now.' : 'No settled Week Ticket yet.')}</p>}
         <ul className="divide-y divide-chalk">
