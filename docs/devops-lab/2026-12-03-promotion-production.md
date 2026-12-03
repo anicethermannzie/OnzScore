@@ -1,5 +1,4 @@
 # Promotion production : contrôle sécurité préalable
-
 ## Symptôme et cause
 Demande de promotion du nouveau logo, après staging 777f901.
 La CI de develop de55c3bb échoue : paquets Alpine HIGH corrigibles,
