@@ -28,6 +28,12 @@ def test_utc_dates_show_upcoming_or_current_weekend():
     assert week_ticket.dates_for(date(2026, 12, 7))[0] == date(2026, 12, 11)
 
 
+def test_forecast_budget_is_shared_across_days_even_when_friday_has_more_games():
+    slates = [[1, 2, 3, 10], [4, 5, 6], [7, 8, 9]]
+    assert week_ticket.interleave_slates(slates) == [1, 4, 7, 2, 5, 8, 3, 6, 9, 10]
+    assert week_ticket.interleave_slates([[], [], []]) == []
+
+
 def test_three_required_markets_and_distinct_matches_maximise_joint_probability(monkeypatch):
     choices = [option(1, 'home_win', .95), option(1, 'btts_yes', .9),
                option(2, 'home_win', .94), option(2, 'btts_yes', .6),
@@ -111,10 +117,12 @@ async def test_real_database_publishes_all_nine_once_and_does_not_rebuild(db, mo
                        market, market, .8, 1.8)
             for i, market in enumerate(('home_win', 'btts_yes', 'over_2_5'), start=1)
         ]
-    fetch = AsyncMock(side_effect=lambda day, tz: {'club': options[day]})
+    fetch = AsyncMock(side_effect=lambda day, tz: {'club': [{'fixture': {'id': opt.fixture_id}} for opt in options[day]]})
     monkeypatch.setattr(match_data_service, 'get_fixtures_by_date', fetch)
     monkeypatch.setattr(ps, '_upcoming', lambda fixtures, _: fixtures)
-    monkeypatch.setattr(ps, '_gather_predictions', AsyncMock(side_effect=lambda fixtures, _: fixtures))
+    by_id = {opt.fixture_id: opt for group in options.values() for opt in group}
+    gather = AsyncMock(side_effect=lambda fixtures, _: [by_id[fx['fixture']['id']] for fx in fixtures])
+    monkeypatch.setattr(ps, '_gather_predictions', gather)
     monkeypatch.setattr(week_ticket, '_flatten', lambda items: items)
     await week_ticket.publish(now)
     first = await db.fetchval('SELECT ticket::text FROM ticket_ledger WHERE tier=$1', week_ticket.TIER)
@@ -122,6 +130,7 @@ async def test_real_database_publishes_all_nine_once_and_does_not_rebuild(db, mo
     await week_ticket.publish(now + timedelta(hours=1))
     assert await db.fetchval('SELECT ticket::text FROM ticket_ledger WHERE tier=$1', week_ticket.TIER) == first
     assert fetch.call_count == 3
+    assert [fx['fixture']['id'] for fx in gather.call_args.args[0]][:3] == [1, 4, 7]
     view = await week_ticket.view(dates[0])
     assert [len(day['ticket']['legs']) for day in view['days']] == [3, 3, 3]
     free, limited = limit_weekend(view, 'free')

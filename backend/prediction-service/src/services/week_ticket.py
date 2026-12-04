@@ -2,7 +2,7 @@
 import json
 import logging
 from datetime import date, datetime, timedelta, timezone
-from itertools import product
+from itertools import product, zip_longest
 
 from src.config.database import get_pool
 from src.models.prediction import Ticket
@@ -12,6 +12,11 @@ from src.services.ticket_generator import _flatten, _confidence_label
 logger = logging.getLogger(__name__)
 TIER = "week_ticket"
 MARKETS = ({"home_win", "away_win"}, {"btts_yes"}, {"over_2_5"})
+
+
+def interleave_slates(slates):
+    """Share a bounded prediction budget across all three days, not Friday first."""
+    return [fixture for batch in zip_longest(*slates) for fixture in batch if fixture is not None]
 
 
 def dates_for(today: date) -> list[date]:
@@ -58,12 +63,18 @@ async def publish(now: datetime | None = None):
         try:
             if await conn.fetchval("SELECT 1 FROM ticket_ledger WHERE ticket_date=$1 AND tier=$2", dates[0], TIER):
                 return
-            legs = []
+            slates = []
+            fixture_days = {}
             for day in dates:
                 envelope = await match_data_service.get_fixtures_by_date(day.isoformat(), "UTC")
                 fixtures = _upcoming(_extract_date_fixtures(envelope), now)
-                predictions = await _gather_predictions(fixtures, predict_fixture_with_markets)
-                selected = select_day(predictions, now)
+                slates.append(fixtures)
+                fixture_days.update({fixture["fixture"]["id"]: day for fixture in fixtures})
+            predictions = await _gather_predictions(interleave_slates(slates), predict_fixture_with_markets)
+            legs = []
+            for day in dates:
+                selected = select_day([prediction for prediction in predictions
+                                       if fixture_days.get(prediction.fixture_id) == day], now)
                 if not selected:
                     return  # Never publish a partial or fabricated nine-leg ticket.
                 if any(o.kickoff.replace(tzinfo=o.kickoff.tzinfo or timezone.utc).astimezone(timezone.utc).date() != day for o in selected):
