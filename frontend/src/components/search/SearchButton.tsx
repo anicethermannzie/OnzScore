@@ -109,13 +109,13 @@ export function SearchButton() {
                 <ul className="mt-2 space-y-3">
                   {teams.map((team) => (
                     <li key={team.id} className="rounded-lg border border-border bg-card p-3">
-                      <div className="flex items-center gap-3">
+                      <Link href={`/teams/${team.id}`} onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                         {team.logo && <Image src={team.logo} alt="" width={28} height={28} className="h-7 w-7 object-contain" />}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-semibold">{team.name}</span>
                           <span className="block truncate text-xs text-muted-foreground">{team.leagues.join(' · ')}</span>
                         </span>
-                      </div>
+                      </Link>
                       {team.today && <TodayRow fixture={team.today} onOpen={() => setOpen(false)} />}
                       {team.next.length > 0 ? (
                         <ul className="mt-2 space-y-1">

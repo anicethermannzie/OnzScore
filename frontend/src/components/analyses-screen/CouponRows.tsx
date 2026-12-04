@@ -125,9 +125,9 @@ export function WeekendRows({ signedIn }: { signedIn: boolean }) {
               <span className="block text-[15px] font-bold text-ink">{capitalize(format(parseISO(day.date), 'EEEE d MMM', { locale: dateLocale }))}</span>
               <span className="block text-[13.5px] text-ink-muted">{t(DAY[day.status])}</span>
               {day.ticket?.legs.map((leg) => (
-                <span key={leg.fixture_id} className="mt-1 block truncate text-[13.5px] text-ink">
+                <Link key={leg.fixture_id} href={signedIn ? `/predictions/${leg.fixture_id}` : '/register'} className="mt-1 flex min-h-11 flex-wrap items-center gap-x-1 rounded-sm py-1 text-[13.5px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-pitch">
                   {leg.match} <span className="text-ink-muted">· {selection(leg.selection)}</span>
-                </span>
+                </Link>
               ))}
             </span>
           </div>

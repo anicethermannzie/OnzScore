@@ -8,15 +8,15 @@ export type HomeFilter = 'all' | 'live' | 'favorites' | 'vip';
 // ── Day tabs ─────────────────────────────────────────────────────────────────
 
 export interface DayTab {
-  /** Days from today: -1 yesterday, 0 today, 1 tomorrow, 2 the day after. */
-  offset: -1 | 0 | 1 | 2;
+  /** Yesterday plus today and the next six days. */
+  offset: -1 | 0 | 1 | 2 | 3 | 4 | 5 | 6;
   /** yyyy-MM-dd, the format matchApi.byDate expects. */
   date: string;
   day: Date;
 }
 
 export function buildDayTabs(now: Date = new Date()): DayTab[] {
-  return ([-1, 0, 1, 2] as const).map((offset) => {
+  return ([-1, 0, 1, 2, 3, 4, 5, 6] as const).map((offset) => {
     const day = addDays(now, offset);
     return { offset, date: format(day, 'yyyy-MM-dd'), day };
   });
