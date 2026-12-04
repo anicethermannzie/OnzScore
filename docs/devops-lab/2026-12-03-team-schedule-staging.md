@@ -15,7 +15,23 @@ node ../match-service/node_modules/jest/bin/jest.js --runInBand --forceExit test
 ```
 Le Jest partagé est une adaptation locale ; dans un lab, installer les dépendances du service puis lancer `npm test -- --runInBand tests/authAttemptModel.test.js`.
 
-Staging : en préparation. Production : non autorisée pour cette version.
-Les commandes de publication et les preuves seront ajoutées après exécution.
+Publication exécutée depuis la racine du worktree :
+```powershell
+git add backend/auth-service/tests/authAttemptModel.test.js docs/devops-lab/2026-12-03-team-schedule-staging.md docs/runbooks/2026-12-03-team-schedule-staging.md
+git commit -m "test(auth): make lockout housekeeping checks deterministic"
+git push origin feature/team-week-schedule
+gh run view 47253770237 --json status,conclusion
+gh workflow run cd.yml --repo anicethermannzie/OnzScore --ref feature/team-week-schedule -f environment=staging -f sha=98e125935a123a762c2868910f83292c43f623f3
+gh run view 47254812185 --json status,conclusion
+```
+Ces commandes publient le correctif, confirment la CI puis déploient uniquement staging.
+Vérifications SSH réellement exécutées (hôte du serveur remplacé par un placeholder) :
+```powershell
+ssh deploy@<serveur> "readlink -f /opt/onzscore/staging/current; curl -fsS http://127.0.0.1:8081/health; curl -fsS 'http://127.0.0.1:8081/api/teams/search?q=Arsenal'; docker ps --filter name=onzscore-staging --format '{{.Names}} {{.Status}}'"
+ssh deploy@<serveur> "curl -fsS 'http://127.0.0.1:8081/api/teams/42/summary'; curl -s -o /dev/null -w '\nTEAM_PAGE_HTTP=%{http_code}\n' http://127.0.0.1:8081/teams/42; readlink -f /opt/onzscore/production/current"
+```
+Résultats : CI et CD réussis ; staging sert 98e12593 ; huit conteneurs sains ; page équipe HTTP 200. Arsenal est trouvé sans match du jour ; sa fiche contient les rencontres des 6 et 9 décembre et exclut celle du 13, hors sept jours.
+Staging : https://staging.onzscore.com (accès Cloudflare protégé). Validation humaine attendue.
+Production reste ad8ed6d5 ; aucune promotion exécutée ou autorisée pour cette version.
 Retour arrière : relancer le workflow cd en staging avec le dernier SHA validé ad8ed6d55b5fd72e272de17350a66716ff788363.
 Pour reproduire sans production : branche isolée, test ci-dessus, CI puis workflow cd avec environment=staging uniquement.
