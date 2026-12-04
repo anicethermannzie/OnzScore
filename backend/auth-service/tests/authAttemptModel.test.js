@@ -11,6 +11,11 @@ const attempts = require('../src/models/authAttemptModel');
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.spyOn(Math, 'random').mockReturnValue(0.5);
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
 });
 
 describe('lockMinutesFor', () => {
@@ -21,6 +26,15 @@ describe('lockMinutesFor', () => {
 });
 
 describe('registerFailure', () => {
+  test('can purge stale rows without changing the failure count', async () => {
+    Math.random.mockReturnValue(0);
+    pool.query.mockResolvedValueOnce({ rows: [{ count: 4 }] }).mockResolvedValueOnce({ rows: [] });
+
+    await expect(attempts.registerFailure('login:a@example.com')).resolves.toEqual({ failures: 4, lockedMinutes: 0 });
+    expect(pool.query).toHaveBeenCalledTimes(2);
+    expect(pool.query.mock.calls[1][0]).toMatch(/DELETE FROM auth_attempts/);
+  });
+
   test('counts the failure and does not lock before the threshold', async () => {
     pool.query.mockResolvedValueOnce({ rows: [{ count: 4 }] });
 
