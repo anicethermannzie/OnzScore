@@ -223,7 +223,8 @@ def limit_weekend(view: dict, plan: str) -> tuple[dict, bool]:
     days = []
     for day in view["days"]:
         ticket = day.get("ticket")
-        if ticket and day.get("status") not in SETTLED_DAY:
+        if ticket and (day.get("status") not in SETTLED_DAY or
+                       any(leg.get("result") not in SETTLED_DAY for leg in ticket.get("legs", []))):
             legs = ticket.get("legs", [])
             ticket = {"id": ticket.get("id"), "legs": [], "leg_count": len(legs),
                       "legs_won": sum(1 for leg in legs if leg.get("result") == "won")}

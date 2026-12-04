@@ -16,11 +16,11 @@ const noon = (date = DAY) => new Date(`${date}T12:00:00`);
 describe('buildDayTabs', () => {
   it('is yesterday, today, tomorrow and the day after, as yyyy-MM-dd', () => {
     const tabs = buildDayTabs(noon());
-    expect(tabs.map((t) => t.offset)).toEqual([-1, 0, 1, 2]);
-    expect(tabs.map((t) => t.date)).toEqual(['2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08']);
+    expect(tabs.map((t) => t.offset)).toEqual([-1, 0, 1, 2, 3, 4, 5, 6]);
+    expect(tabs.map((t) => t.date)).toEqual(['2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08', '2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12']);
   });
   it('crosses month and year ends', () => {
-    expect(buildDayTabs(new Date('2026-12-31T12:00:00')).map((t) => t.date)).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+    expect(buildDayTabs(new Date('2026-12-31T12:00:00')).map((t) => t.date)).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05', '2027-01-06']);
   });
 });
 

@@ -13,6 +13,7 @@ import { BrandLogo } from '@/components/common/BrandLogo';
 import { ZahTechCredit } from '@/components/common/ZahTechCredit';
 import { useMobileMoneyOffer } from '@/components/billing/MobileMoneyButton';
 import { InstallAppBanner } from '@/components/pwa/InstallAppBanner';
+import { PushOptIn } from '@/components/pwa/PushOptIn';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { CONTACT_EMAIL, COMPANY_NAME, COMPANY_LOCATION, whatsappLink } from '@/lib/contact';
 import { cn } from '@/lib/utils';
@@ -365,6 +366,7 @@ export function LandingPage() {
       <main id="main-content">
         <Hero />
         <Features />
+        <div className={wrap}><PushOptIn welcome className="my-8" /></div>
         <ReadingGuide />
         <Steps />
         <Plans />

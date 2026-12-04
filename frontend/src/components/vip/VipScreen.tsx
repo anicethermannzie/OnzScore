@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, Loader2, Lock, Minus } from 'lucide-react';
 import { TodayCoupons } from '@/components/analyses-screen/CouponRows';
+import { WeekendTicketCard } from '@/components/tickets/WeekendTicketCard';
 import { VipText } from '@/components/common/VipText';
 import { MobileMoneyButton } from '@/components/billing/MobileMoneyButton';
 import { BallIcon, GoldButton, PitchBackground } from '@/components/brand';
@@ -22,13 +23,14 @@ import { logger, userMessage } from '@/lib/logger';
 import { cn } from '@/lib/utils';
 import { useSubscriptionStore } from '@/stores/subscriptionStore';
 
-type Tab = 'matches' | 'combos';
+type Tab = 'matches' | 'combos' | 'week';
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pitch';
 const pill = (active: boolean) => cn(
   'h-11 whitespace-nowrap rounded-full px-4 text-[15px] transition-colors motion-reduce:transition-none',
   focusRing,
   active ? 'bg-pitch font-bold text-white' : 'bg-sage font-medium text-ink-muted',
 );
+const sectionPill = 'h-auto min-h-11 min-w-0 whitespace-normal px-2 py-2 text-[13px] leading-tight sm:px-4 sm:text-[15px]';
 
 /** How many analysed matches a free member sees before the plans. */
 const FREE_EXAMPLES = 2;
@@ -256,12 +258,14 @@ export function VipScreen() {
 
   return (
     <div className="text-ink">
-      <div role="group" aria-label={t('VIP sections')} className="grid grid-cols-2 gap-2 px-3.5 pt-3">
-        <button type="button" aria-pressed={tab === 'matches'} onClick={() => setTab('matches')} className={cn(pill(false), 'border border-gold text-gold-text', tab === 'matches' && 'bg-gold-bg font-bold')}><VipText>{t('VIP matches')}</VipText></button>
-        <button type="button" aria-pressed={tab === 'combos'} onClick={() => setTab('combos')} className={pill(tab === 'combos')}>{t('Combinations of the day')}</button>
+      <div role="group" aria-label={t('VIP sections')} className="grid grid-cols-2 gap-2 px-3.5 pt-3 sm:grid-cols-3">
+        <button type="button" aria-pressed={tab === 'matches'} onClick={() => setTab('matches')} className={cn(pill(false), sectionPill, 'border border-gold text-gold-text', tab === 'matches' && 'bg-gold-bg font-bold')}><VipText>{t('VIP matches')}</VipText></button>
+        <button type="button" aria-pressed={tab === 'combos'} onClick={() => setTab('combos')} className={cn(pill(tab === 'combos'), sectionPill)}>{t('Combinations of the day')}</button>
+        <button type="button" aria-pressed={tab === 'week'} onClick={() => setTab('week')} className={cn(pill(false), sectionPill, 'col-span-2 border border-gold text-gold-text sm:col-span-1', tab === 'week' && 'bg-gold-bg font-bold')}>Week Ticket</button>
       </div>
 
       {tab === 'matches' && <VipMatches vip={vip} signedIn={isAuthenticated} />}
+      {tab === 'week' && <div className="p-4"><WeekendTicketCard /></div>}
       {tab === 'combos' && (
         !tickets.isLoading && tickets.tickets.length === 0 && tickets.lockedTiers.length === 0 ? (
           <StateBlock title={t('No combination today.')} text={t('A combination only appears when enough of the day’s matches are clear enough for the model.')} action={{ label: t("See today's matches"), href: '/' }} />
