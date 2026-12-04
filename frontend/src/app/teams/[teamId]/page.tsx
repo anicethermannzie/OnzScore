@@ -53,7 +53,7 @@ export default function TeamPage() {
 
   if (current.status === 'loading') return <ListSkeleton groups={2} showProbabilities={false} />;
   if (current.status === 'missing' || Number.isNaN(id)) {
-    return <StateBlock title={t('We could not find this team.')} text={t('Only the clubs of the competitions OnzScore follows are listed.')} action={{ label: t('Find a team'), href: '/teams' }} />;
+    return <StateBlock title={t('We could not find this team.')} text={t('Only teams from the competitions OnzScore follows are listed.')} action={{ label: t('Find a team'), href: '/teams' }} />;
   }
   if (current.status === 'error') {
     return <StateBlock alert title={t('We could not load this team.')} action={{ label: t('Try again'), onClick: () => { setState({ status: 'loading', for: id }); setAttempt((n) => n + 1); } }} />;

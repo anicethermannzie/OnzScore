@@ -1600,6 +1600,7 @@ export const fr: Record<string, string> = {
   'Week Ticket is unavailable right now.': 'Le Week Ticket est momentanément indisponible.',
   '9 selections, Friday to Sunday (UTC): a win, both teams to score and over 2.5 goals each day. Frozen before the first kick-off.': '9 sélections du vendredi au dimanche (UTC) : une victoire, les deux équipes marquent et plus de 2,5 buts chaque jour. Ticket figé avant le premier coup d’envoi.',
   'Teams across all dates': 'Équipes, toutes les dates',
+  'Only teams from the competitions OnzScore follows are listed.': 'Seules les équipes des compétitions suivies par OnzScore sont répertoriées.',
   'No matching team in the available list. Try fewer letters.': 'Aucune équipe correspondante dans la liste disponible. Essayez moins de lettres.',
   'Open a team to see its next 7 days.': 'Ouvrez une équipe pour voir son programme sur 7 jours.',
   'Next 7 days': 'Les 7 prochains jours',

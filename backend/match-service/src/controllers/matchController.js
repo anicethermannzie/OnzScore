@@ -327,6 +327,7 @@ const matchController = {
    */
   getTeamSummary: (req, res) => {
     const result = leagueStatsService.teamSummary(req.params.teamId);
+    if (!result && searchService._state.builtAt === null) return res.status(503).json({ error: 'Team index is loading' });
     if (!result) return res.status(404).json({ error: 'Team not found' });
     return res.status(200).json({ success: true, ...result });
   },
