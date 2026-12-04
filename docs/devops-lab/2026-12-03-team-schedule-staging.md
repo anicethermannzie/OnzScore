@@ -32,6 +32,14 @@ ssh deploy@<serveur> "curl -fsS 'http://127.0.0.1:8081/api/teams/42/summary'; cu
 ```
 Résultats : CI et CD réussis ; staging sert 98e12593 ; huit conteneurs sains ; page équipe HTTP 200. Arsenal est trouvé sans match du jour ; sa fiche contient les rencontres des 6 et 9 décembre et exclut celle du 13, hors sept jours.
 Staging : https://staging.onzscore.com (accès Cloudflare protégé). Validation humaine attendue.
-Production reste ad8ed6d5 ; aucune promotion exécutée ou autorisée pour cette version.
+Production : propriétaire satisfait du staging et accord explicite reçu le 4 décembre UTC. Promotion exécutée sans merge :
+```powershell
+gh workflow run cd.yml --repo anicethermannzie/OnzScore --ref feature/team-week-schedule -f environment=production -f sha=98e125935a123a762c2868910f83292c43f623f3
+gh run view 47259605017 --json status,conclusion
+ssh deploy@<serveur> "readlink -f /opt/onzscore/production/current; curl -fsS http://127.0.0.1:8080/health; curl -fsS 'http://127.0.0.1:8080/api/teams/search?q=Arsenal'; curl -fsS 'http://127.0.0.1:8080/api/teams/42/summary'; curl -s -o /dev/null -w '\nTEAM_PAGE_HTTP=%{http_code}\n' http://127.0.0.1:8080/teams/42; docker ps --filter name=onzscore-production --format '{{.Names}} {{.Status}}'"
+curl.exe -s -o NUL -w "PUBLIC_HTTP=%{http_code}\n" https://onzscore.com/teams/42
+```
+CD 47259605017 réussi ; production sert le même SHA 98e12593 que staging. Huit conteneurs sains, santé gateway OK, fiche équipe HTTP 200. Arsenal retrouvé sans match du jour et programme des 6 et 9 décembre présent.
+Retour arrière production si nécessaire : même workflow, environment=production et SHA ad8ed6d55b5fd72e272de17350a66716ff788363 (non exécuté).
 Retour arrière : relancer le workflow cd en staging avec le dernier SHA validé ad8ed6d55b5fd72e272de17350a66716ff788363.
 Pour reproduire sans production : branche isolée, test ci-dessus, CI puis workflow cd avec environment=staging uniquement.
