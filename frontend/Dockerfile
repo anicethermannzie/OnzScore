@@ -53,9 +53,9 @@ FROM node:24.22.1-alpine3.24 AS production
 LABEL maintainer="Matchwise Team"
 
 # curl is not included in node:24.22.1-alpine3.24 — install for health checks
-# Rebuilt weekly (CI passes the ISO week): a restored layer cache would otherwise keep serving an old curl.
+# Refresh all runtime packages for each release; curl is needed for health checks.
 ARG APK_REFRESH=0
-RUN apk add --no-cache --upgrade curl && : "apk-refresh=${APK_REFRESH}"
+RUN apk upgrade --no-cache && apk add --no-cache curl && : "apk-refresh=${APK_REFRESH}"
 
 # Runtime starts node directly; npm/npx are build tools, not runtime dependencies.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx

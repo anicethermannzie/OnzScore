@@ -34,6 +34,22 @@ class FakeRedis {
 const sub = (n) => ({ endpoint: `https://fcm.googleapis.com/wp/${n}`, keys: { p256dh: 'BPk', auth: 'aut' } });
 const PICK = { date: '2026-10-14', fixture_id: 42, home_team: 'Arsenal', away_team: 'Chelsea' };
 
+test('result receipts prevent duplicate delivery and failed subscriptions can retry independently', async () => {
+  const redis = new FakeRedis();
+  await push.saveSubscription(redis, sub(1), 'en');
+  await push.saveSubscription(redis, sub(2), 'fr');
+  const messages = push.buildFreePickMessages(PICK);
+  let failSecond = true;
+  const send = jest.fn(async (subscription) => {
+    if (subscription.endpoint.endsWith('/2') && failSecond) throw Error('temporary');
+  });
+  expect(await push.sendToAll(redis, messages, send, 'daily-test')).toMatchObject({ sent: 1, failed: 1 });
+  failSecond = false;
+  expect(await push.sendToAll(redis, messages, send, 'daily-test')).toMatchObject({ sent: 1, failed: 0 });
+  expect(await push.sendToAll(redis, messages, send, 'daily-test')).toMatchObject({ sent: 0, failed: 0 });
+  expect(send).toHaveBeenCalledTimes(3);
+});
+
 describe('validateSubscription', () => {
   test('accepts a normal subscription', () => expect(push.validateSubscription(sub(1))).toBeNull());
   test.each([

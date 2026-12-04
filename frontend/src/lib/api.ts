@@ -212,6 +212,8 @@ export interface WeekendTicket {
 }
 
 export const ticketApi = {
+  announcements: () => api.get<{ events: CouponAnnouncement[] }>('/predictions/tickets/announcements'),
+  weekendResults: () => api.get<{ results: WeekendTicket[] }>('/predictions/tickets/weekend/results'),
   // Public: Friday-to-Sunday ticket, 3 matches a day, each day graded.
   weekend: () => api.get<WeekendTicket>('/predictions/tickets/weekend'),
   // Public: past days' coupons with their outcome, wins and losses alike.
@@ -219,6 +221,11 @@ export const ticketApi = {
   today:  ()              => api.get('/predictions/tickets/today'),
   byTier: (tier: string)  => api.get(`/predictions/tickets/${tier}`),
 };
+
+export interface CouponAnnouncement {
+  id: string; kind: 'daily' | 'week_ticket'; date: string;
+  won: number; total: number; tiers: string[]; settled_at: string; pending?: number;
+}
 
 /** The server wants an e-mailed code before it opens the session: after registering, or from a new device. */
 export interface VerificationChallenge {

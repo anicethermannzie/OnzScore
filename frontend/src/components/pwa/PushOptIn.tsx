@@ -33,7 +33,7 @@ export function PushOptIn({ className }: { className?: string }) {
 
   useEffect(() => {
     let alive = true;
-    void (async () => {
+    const refresh = async () => {
       const reg = await registration();
       if (!alive) return;
       if (!reg) { setState('hidden'); return; }
@@ -43,8 +43,11 @@ export function PushOptIn({ className }: { className?: string }) {
       setState(existing ? 'subscribed' : 'idle');
       // Keep the language of the daily message in step with the UI.
       if (existing) void notificationApi.subscribe(existing.toJSON(), locale).catch(() => {});
-    })();
-    return () => { alive = false; };
+    };
+    const check = () => { void refresh().catch(() => { if (alive) setState('unavailable'); }); };
+    check();
+    window.addEventListener('onzscore-worker-ready', check);
+    return () => { alive = false; window.removeEventListener('onzscore-worker-ready', check); };
   }, [locale]);
 
   const enable = useCallback(async () => {
@@ -84,7 +87,7 @@ export function PushOptIn({ className }: { className?: string }) {
   if (state === 'subscribed') {
     return (
       <div className={cn('flex flex-wrap items-center gap-3 text-xs text-muted-foreground', className)}>
-        <span className="inline-flex items-center gap-1.5 text-primary"><Bell className="h-3.5 w-3.5" aria-hidden="true" /> {t('You will get the free pick every morning.')}</span>
+        <span className="inline-flex items-center gap-1.5 text-primary"><Bell className="h-3.5 w-3.5" aria-hidden="true" /> {t('Analysis and confirmed combo success alerts are enabled. No VIP required.')}</span>
         <button type="button" onClick={() => void disable()} className="underline hover:text-foreground">{t('Turn off')}</button>
       </div>
     );
@@ -96,7 +99,7 @@ export function PushOptIn({ className }: { className?: string }) {
     <div className={cn('flex flex-wrap items-center gap-3', className)}>
       <button type="button" onClick={() => void enable()} disabled={state === 'working'} className={cn(base, 'border-primary/40 text-primary hover:bg-primary/10 disabled:opacity-60')}>
         {state === 'working' ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Bell className="h-3.5 w-3.5" aria-hidden="true" />}
-        {t('Get the free pick every morning')}
+        {t('Receive analysis and combo result alerts')}
       </button>
       {state === 'unavailable' && <span className="text-xs text-muted-foreground">{t('Notifications are not available right now. Try again later.')}</span>}
     </div>

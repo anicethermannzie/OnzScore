@@ -15,6 +15,7 @@ from src.services.match_data_service import match_data_service
 from src.services.session_validation import close_client as close_session_client
 from src.services.track_record import run_grading_job
 from src.services.ticket_record import run_ticket_grading_job
+from src.services.week_ticket import run_publish_job
 from src.services.user_coupons import run_user_coupon_grading_job
 
 # ── Logging ──────────────────────────────────────────────────────────────────
@@ -82,6 +83,9 @@ async def lifespan(app: FastAPI):
         logger.info("Prediction cache warm-up disabled (ENABLE_PREDICTION_WARMUP=false)")
 
     if ledger is not None:
+        if settings.enable_coupon_publication:
+            scheduler.add_job(run_publish_job, trigger="cron", hour="0,6", minute=5,
+                              id="publish_coupons", replace_existing=True, max_instances=1)
         # Grades only predictions someone was actually shown, so it spends
         # quota in proportion to real usage — unlike the warm-up job.
         scheduler.add_job(
