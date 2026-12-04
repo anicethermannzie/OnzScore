@@ -1609,4 +1609,9 @@ export const fr: Record<string, string> = {
   'Choose a date': 'Choisir une date',
   'Calendar and match filters': 'Calendrier et filtres des matchs',
   'Day after tomorrow': 'Après-demain',
+  'OnzScore alerts': 'Les alertes OnzScore',
+  'Stay close to the next OnzScore picks': 'Ne manquez pas les prochains pronostics OnzScore',
+  'Receive the free daily analysis and confirmed combo successes, even when the app is closed. Free, no VIP needed.': 'Recevez l’analyse gratuite du jour et les réussites confirmées des coupons, même lorsque l’application est fermée. Gratuit, sans VIP.',
+  'Enable alerts': 'Activer les alertes',
+  'Maybe later': 'Plus tard',
 };
