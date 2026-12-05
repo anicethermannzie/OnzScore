@@ -70,7 +70,7 @@ function startLiveMatchesJob() {
   cron.schedule(ACTIVE_SCHEDULE, activeTick);
   cron.schedule(IDLE_SCHEDULE, idleTick);
   logger.info('Live matches refresh job scheduled', {
-    active: '30s while a live match is known',
+    active: '1m while a supported live match is known',
     idle: '5m otherwise, to detect a new one starting',
   });
 

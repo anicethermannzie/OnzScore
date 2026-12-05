@@ -7,6 +7,7 @@ Live mondial toutes les 30 secondes et calculs répétés avec caches peu partag
 Journaux et compteurs du [diagnostic](../devops-lab/2026-12-05-analysis-budget.md).
 ## Correctif
 Live ciblé une minute ; snapshots partagés ; résumé réutilisé ; cache d'analyse borné au coup d'envoi.
+Hotfix approuvé et installé en production ; 174 analyses déjà enregistrées remises en cache via l'outil de maintenance, sans appel fournisseur.
 ## Vérification
 Tests, commandes et preuves de déploiement dans [le lab](../devops-lab/2026-12-05-provider-efficiency.md).
 ## Refaire soi-même

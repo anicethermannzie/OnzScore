@@ -17,7 +17,24 @@ node node_modules/eslint/bin/eslint.js src/
 ```
 Résultats avant publication : 142 tests matchs et 283 tests Python réussis (18 tests DB ignorés localement faute de DB ; la CI doit les exécuter). Un scénario supplémentaire borne le cache source au coup d'envoi. TypeScript/UI inchangés par cette optimisation ; la branche inclut le faux paywall de PR 102. Lab vingt fiches depuis un calendrier : un appel fournisseur au lieu de 21 ; bénéfice mesuré en test, pas encore en production.
 
-Publication et staging : PR 103, SHA 07920c0a310174cc2bd2b4cf318111909e5b439a. CI 47502463475 et qualité 47502463500 réussies (dont PostgreSQL). CD 47503213808 réussi ; staging sert le SHA attendu, huit conteneurs sains et gateway OK. Production reste 0be4f096 ; validation humaine obligatoire avant promotion.
+Publication et staging : PR 103, SHA 07920c0a310174cc2bd2b4cf318111909e5b439a. CI 47502463475 et qualité 47502463500 réussies (dont PostgreSQL). CD 47503213808 réussi ; staging sert le SHA attendu, huit conteneurs sains et gateway OK. À ce stade la production restait 0be4f096, avant accord explicite de hotfix ci-dessous.
+
+## Hotfix production et rétablissement
+Le propriétaire a explicitement demandé la production immédiate vu l'indisponibilité pour ses abonnés, après information sur la limite staging. CD 47504138733 réussi, SHA 07920c0a installé. L'optimisation seule ne rend pas les appels consommés : un examen PostgreSQL en transaction read-only a trouvé 91 snapshots complets pour le 5 décembre et 83 pour le 6.
+L'outil `ops/maintenance/restore_prediction_cache.py` restaure uniquement les clés absentes, avec SET NX et TTL borné. Il valide identifiant, date de calcul avant coup d'envoi, absence d'annulation et concordance de date ; conserve probabilités et date de génération ; ne modifie ni ledger ni budget et n'appelle aucun fournisseur.
+```powershell
+gh workflow run cd.yml --repo anicethermannzie/OnzScore --ref fix/provider-efficiency -f environment=production -f sha=07920c0a310174cc2bd2b4cf318111909e5b439a
+gh run view 47504138733 --json status,conclusion
+# depuis la racine du worktree, dry-run puis application explicite
+Get-Content -Raw ops/maintenance/restore_prediction_cache.py | ssh deploy@<serveur> 'docker exec -i onzscore-production-prediction-service-1 python -'
+Get-Content -Raw ops/maintenance/restore_prediction_cache.py | ssh deploy@<serveur> 'docker exec -i onzscore-production-prediction-service-1 python - --apply'
+ssh deploy@<serveur> "readlink -f /opt/onzscore/production/current; docker ps --filter name=onzscore-production --format '{{.Names}} {{.Status}}'"
+curl.exe -s -o NUL -w "PUBLIC_ANALYSIS_HTTP=%{http_code}\n" https://onzscore.com/api/predictions/1570476/markets
+```
+Dry-run : 174 lignes, 348 clés éligibles, zéro invalide. Application : 348 clés restaurées (174 analyses et 174 résumés), zéro écrasement. Le premier dry-run a révélé l'initialisation Redis manquante dans l'outil, corrigée avant application ; aucune écriture lors de cet échec.
+Vérification via Python urllib depuis le serveur : gateway 200, marchés des fixtures 1570476 et 1557506 HTTP 200 avec cached=true et dates de génération originales ; `/api/predictions/today?tz=UTC` HTTP 200, 91 analyses. Les sondes étaient anonymes, donc plan=free/limited=true attendu ; aucun compte abonné utilisé. Le filtrage VIP reste côté serveur. Les prochains matchs sans snapshot peuvent encore dépendre du budget disponible ; aucun rétablissement de données inexistantes revendiqué.
+Site public : marchés 1570476 HTTP 200 ; huit conteneurs healthy. L'ancien libellé de journal « 30s » subsistait, alors que le cron installé utilise une minute ; libellé corrigé dans le suivi du dépôt (aucun redéploiement nécessaire au rétablissement).
+Retour arrière caches : expirent automatiquement ; ne pas effacer le ledger ni le compteur. En cas de snapshot suspect, examiner sa clé précise avant suppression, sans suppression globale. Outil de récupération conservé dans le dépôt ; pour un lab, utiliser PostgreSQL/Redis de test et des snapshots synthétiques, jamais les identifiants production.
 
 Commandes réellement exécutées depuis la racine du worktree :
 ```powershell
