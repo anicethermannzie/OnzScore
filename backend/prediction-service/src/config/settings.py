@@ -35,6 +35,7 @@ class Settings(BaseSettings):
 
     # ── Cache ────────────────────────────────────────────────────────────────
     prediction_cache_ttl: int = 1800  # 30 minutes
+    pre_match_prediction_cache_ttl: int = 21600  # six hours, bounded by kick-off
 
     # Pre-computes every fixture's prediction once at midnight UTC regardless of
     # whether anyone requests it that day — each fixture costs match-service

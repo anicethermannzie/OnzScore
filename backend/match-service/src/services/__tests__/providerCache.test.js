@@ -35,7 +35,7 @@ test('live event data expires after 15 seconds and refreshes', async () => {
   expect(client.get).toHaveBeenCalledTimes(2);
 });
 
-test('live scores, individual fixture state and prices have no extra temporal cache', async () => {
+test('live scores, individual state and prices share short bounded caches', async () => {
   const { source, client, cache } = setup();
   for (const [path, params] of [
     ['/fixtures', { live: 'all' }], ['/fixtures', { id: 1 }], ['/odds', { fixture: 1 }],
@@ -43,8 +43,40 @@ test('live scores, individual fixture state and prices have no extra temporal ca
     await Promise.all([source.get(path, { params }), source.get(path, { params })]);
     await source.get(path, { params });
   }
-  expect(client.get).toHaveBeenCalledTimes(6);
-  expect(cache.setex).not.toHaveBeenCalled();
+  expect(client.get).toHaveBeenCalledTimes(2); // live response also supplies the fixture reader
+  expect(cache.setex).toHaveBeenCalled();
+});
+
+test('one calendar response supplies twenty fixture readers without twenty extra calls', async () => {
+  const { source, client } = setup();
+  const date = new Date(Date.now() + 3600000).toISOString();
+  client.get.mockResolvedValueOnce({ data: { response: Array.from({ length: 20 }, (_, i) => ({
+    fixture: { id: i + 1, date, status: { short: 'NS' } }, league: { id: 39 },
+  })) } });
+  await source.get('/fixtures', { params: { date: date.slice(0, 10) } });
+  await Promise.all(Array.from({ length: 20 }, (_, i) => source.get('/fixtures', { params: { id: i + 1 } })));
+  expect(client.get).toHaveBeenCalledTimes(1);
+});
+
+test('live snapshots expire after 15 seconds and never hide a new provider score indefinitely', async () => {
+  const { source, client, advance } = setup();
+  await source.get('/fixtures', { params: { live: '39' } });
+  advance(16);
+  await source.get('/fixtures', { params: { live: '39' } });
+  expect(client.get).toHaveBeenCalledTimes(2);
+});
+
+test('a seeded pre-match fixture expires no later than kick-off', async () => {
+  const { source, client, advance } = setup();
+  client.get.mockResolvedValueOnce({ data: { response: [{ fixture: {
+    id: 7, date: new Date(Date.now() + 30000).toISOString(), status: { short: 'NS' },
+  } }] } });
+  await source.get('/fixtures', { params: { date: '2026-12-05' } });
+  await source.get('/fixtures', { params: { id: 7 } });
+  expect(client.get).toHaveBeenCalledTimes(1);
+  advance(31);
+  await source.get('/fixtures', { params: { id: 7 } });
+  expect(client.get).toHaveBeenCalledTimes(2);
 });
 
 test('keys ignore parameter order but isolate dates, fixture IDs and time zones', async () => {

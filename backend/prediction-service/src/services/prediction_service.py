@@ -58,6 +58,16 @@ async def _share_prediction(kind: str, fixture_id: int, build):
 
 # ── Cache helpers ─────────────────────────────────────────────────────────────
 
+def prediction_ttl(result: PredictionResult, now: datetime | None = None) -> int:
+    now = now or datetime.now(timezone.utc)
+    kickoff = result.kickoff
+    if kickoff is not None:
+        kickoff = kickoff.replace(tzinfo=kickoff.tzinfo or timezone.utc)
+        remaining = int((kickoff - now).total_seconds())
+        if remaining > 0 and not result.after_kickoff:
+            return max(1, min(remaining, settings.pre_match_prediction_cache_ttl, 86400))
+    return settings.prediction_cache_ttl
+
 def _cache_key(fixture_id: int) -> str:
     return f"prediction:{fixture_id}"
 
@@ -86,7 +96,7 @@ async def _write_cache(result: PredictionResult) -> None:
     try:
         await get_redis().setex(
             _cache_key(result.fixture_id),
-            settings.prediction_cache_ttl,
+            prediction_ttl(result),
             result.model_dump_json(),
         )
     except Exception as exc:
@@ -109,9 +119,12 @@ async def _write_markets_cache(result: FullPredictionResult) -> None:
     try:
         await get_redis().setex(
             _markets_cache_key(result.fixture_id),
-            settings.prediction_cache_ttl,
+            prediction_ttl(result),
             result.model_dump_json(),
         )
+        # The full analysis already contains the public 1X2/goal summary.
+        # Share that authoritative snapshot instead of paying for a second build.
+        await _write_cache(PredictionResult.model_validate(result.model_dump()))
     except Exception as exc:
         logger.warning("Redis markets write failed: %s", exc)
 
@@ -284,6 +297,7 @@ async def _build_prediction(
         h2h_fixtures=h2h_fixtures,
         odds_response=odds_response,
     )
+    result = result.model_copy(update={"kickoff": meta["kickoff"]})
     if _started(meta):
         result = result.model_copy(update={"after_kickoff": True})
     await _record(result, meta)
