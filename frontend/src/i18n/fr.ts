@@ -1614,4 +1614,5 @@ export const fr: Record<string, string> = {
   'Receive the free daily analysis and confirmed combo successes, even when the app is closed. Free, no VIP needed.': 'Recevez l’analyse gratuite du jour et les réussites confirmées des coupons, même lorsque l’application est fermée. Gratuit, sans VIP.',
   'Enable alerts': 'Activer les alertes',
   'Maybe later': 'Plus tard',
+  'The analysis could not be loaded. Please try again.': 'L’analyse n’a pas pu être chargée. Veuillez réessayer.',
 };
