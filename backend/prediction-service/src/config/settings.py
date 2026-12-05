@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     # gather over a full matchday fired ~600 simultaneous requests at
     # match-service and burned the API-Football quota in a single page load.
     max_concurrent_predictions: int = 8
+    # Explicit opt-in: scheduled publication consumes the shared provider budget.
+    enable_coupon_publication: bool = False
 
     # ── Auth ─────────────────────────────────────────────────────────────────
     # Verify access tokens locally before checking authoritative session state.

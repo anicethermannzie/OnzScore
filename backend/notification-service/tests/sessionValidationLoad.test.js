@@ -24,18 +24,25 @@ test('1001 synthetic tokens retain batching with at most two requests in flight'
 });
 
 test('a full queue rejects excess work immediately and expires queued work without dispatch', async () => {
+  jest.useFakeTimers();
+  try {
   let release;
   const validator = createSessionValidator({ maxConcurrent: 1, maxPending: 2, queueTimeoutMs: 20,
     fetchStatus: () => new Promise(resolve => { release = () => resolve({ ok: true, json: async () => ({ active: [true] }) }); }) });
-  const first = validator.validateSession('first'); await tick();
+  const first = validator.validateSession('first');
+  await jest.advanceTimersByTimeAsync(0);
   const started = Date.now();
   const queued = [validator.validateSession('second'), validator.validateSession('third')];
   expect(await validator.validateSession('fourth')).toBe(false);
   expect(validator.stats().pending).toBe(2);
+  await jest.advanceTimersByTimeAsync(20);
   expect(await Promise.all(queued)).toEqual([false, false]);
   expect(Date.now() - started).toBeLessThan(250);
   expect(validator.stats()).toMatchObject({ saturated: 1, queueExpired: 2, requests: 1, pending: 0 });
   release(); expect(await first).toBe(true);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test('request deadlines fail closed and free concurrency for the next generation', async () => {
