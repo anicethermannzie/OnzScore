@@ -55,6 +55,7 @@ class PredictionResult(BaseModel):
     away_team_id: int
     league_id: int
     season: int
+    kickoff: Optional[datetime] = None
 
     # Probabilities (sum to ≈ 1.0)
     home_win: float = Field(..., ge=0, le=1)

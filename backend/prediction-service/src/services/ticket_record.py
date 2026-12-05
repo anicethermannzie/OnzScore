@@ -245,6 +245,12 @@ async def grade_open_tickets(now: Optional[datetime] = None) -> int:
         graded = await grade_legs(pool, [(leg.fixture_id, leg.market, leg.kickoff) for leg in ticket.legs], now)
         results = {str(leg.fixture_id): r for leg, r in zip(ticket.legs, graded)}
         status = ticket_status(list(results.values()))
+        if row["tier"] == "week_ticket":
+            # The complete weekend settles only after every leg, including
+            # Sunday's matches. A cancelled leg is not a nine-of-nine success.
+            values = list(results.values())
+            status = ("pending" if "pending" in values else
+                      "void" if "void" in values else ticket_status(values))
         await pool.execute(
             """
             UPDATE ticket_ledger
@@ -284,7 +290,7 @@ async def recent_ticket_results(days: int = 7) -> Optional[list[dict]]:
           FROM ticket_ledger
          WHERE ticket_date < (now() AT TIME ZONE 'UTC')::date
            AND ticket_date >= (now() AT TIME ZONE 'UTC')::date - $1::int
-           AND tier <> 'weekend'
+           AND tier NOT IN ('weekend', 'week_ticket')
          ORDER BY ticket_date DESC
         """,
         days,

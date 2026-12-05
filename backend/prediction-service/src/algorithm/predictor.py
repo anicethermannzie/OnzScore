@@ -345,7 +345,7 @@ def predict_with_markets(
     )
 
     return FullPredictionResult(
-        **base.model_dump(),
+        **base.model_dump(exclude={"kickoff"}),
         markets=markets,
         league_name=league_name,
         kickoff=kickoff,

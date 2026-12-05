@@ -10,6 +10,10 @@ import { CalmNoticeGate } from './CalmLine';
 import { DayPills, MatchSearch, ProbabilityToggle } from './HomeControls';
 import { EmptyDay, EmptyFilter, EmptySearch, HeroSkeleton, ListSkeleton, LoadError } from './HomeStates';
 import { HomeLegal } from './HomeLegal';
+import { TeamMatchesSearch } from '@/components/search/TeamMatchesSearch';
+import { CouponUpdates } from '@/components/tickets/CouponUpdates';
+import { PushOptIn } from '@/components/pwa/PushOptIn';
+import { ProbabilityFinder } from './ProbabilityFinder';
 import { MatchHero } from './MatchHero';
 import { MatchList } from './MatchList';
 import { TrialLine } from './TrialLine';
@@ -67,8 +71,15 @@ export function HomeScreen() {
       <DayPills tabs={tabs} selected={offset} onSelect={setOffset} filter={filter} onFilter={setFilter} />
       <ProbabilityToggle checked={showProbabilities} onChange={(value) => setPreference(userKey, { showProbabilities: value })} />
       <MatchSearch value={query} onChange={setQuery} />
+      {isToday && <CalmNoticeGate><ProbabilityFinder key={`${selected.date}:${signedIn ? user?.id : 'visitor'}:${vip}`}
+        fixtures={feed.fixtures} predictions={feed.predictions} vip={vip} signedIn={signedIn}
+        status={feed.status === 'error' || feed.predictionStatus === 'error' ? 'error' : feed.status === 'loading' || feed.predictionStatus === 'loading' ? 'loading' : 'ready'}
+        onRetry={feed.predictionStatus === 'error' ? feed.retryPredictions : feed.retry} /></CalmNoticeGate>}
       </div>
       {signedIn && <div className="mx-3.5 mt-3 overflow-hidden rounded-card empty:hidden"><TrialLine /></div>}
+      <TeamMatchesSearch query={query} />
+      <CalmNoticeGate><CouponUpdates /></CalmNoticeGate>
+      {feed.status === 'ready' && <CalmNoticeGate><PushOptIn welcome className="mx-3.5 mt-3" /></CalmNoticeGate>}
 
       {feed.status === 'loading' && (
         <>
