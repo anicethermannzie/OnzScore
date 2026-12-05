@@ -3,29 +3,24 @@ const redis = require('../config/redis');
 const logger = require('../utils/logger');
 const apiFootballService = require('../services/apiFootballService');
 const cacheKeys = require('../utils/cacheKeys');
-const { cache } = require('../middleware/cacheMiddleware');
 
 /**
- * Live-matches polling used to be a single unconditional cron.schedule('*\/30
- * * * * * *') — one API-Football call every 30 seconds, forever, whether or
- * not a live match existed anywhere. That alone burns a 100-request/day quota
- * in under an hour of plain container uptime (see docs/... quota
- * investigation). The fix: a lightweight Redis flag records whether the last
- * fetch found any live fixture, and two schedules consult it before ever
- * calling upstream — only one of them ever actually fetches on a given tick.
+ * Only supported competitions keep the fast schedule active. One shared
+ * update per minute while live, five minutes while idle. Route readers and
+ * notification workers consume the same response cache.
  */
 
 const LIVE_CACHE_KEY = cacheKeys.liveMatches();
-const LIVE_CACHE_TTL = cache.TTL.LIVE; // 30s — how long a fetched response stays servable
+const LIVE_CACHE_TTL = 60; // one shared update per minute for jobs and readers
 
 const LIVE_FLAG_KEY = 'flag:live_matches_active';
-// A little over 2x the active-poll interval: survives one slow/missed tick
+// A little over 2x the one-minute active interval: survives a slow/missed tick
 // without flapping, but still expires on its own within minutes if updates
 // stop — so a stuck flag fails toward the cheap 5-minute schedule, not
-// toward polling every 30s forever.
-const LIVE_FLAG_TTL = 75;
+// toward polling every minute forever.
+const LIVE_FLAG_TTL = 150;
 
-const ACTIVE_SCHEDULE = '*/30 * * * * *'; // while a live match is known to exist
+const ACTIVE_SCHEDULE = '* * * * *'; // while a supported live match is known
 const IDLE_SCHEDULE = '*/5 * * * *'; // otherwise, just to notice a new one starting
 
 async function hasKnownLiveMatches() {
@@ -75,7 +70,7 @@ function startLiveMatchesJob() {
   cron.schedule(ACTIVE_SCHEDULE, activeTick);
   cron.schedule(IDLE_SCHEDULE, idleTick);
   logger.info('Live matches refresh job scheduled', {
-    active: '30s while a live match is known',
+    active: '1m while a supported live match is known',
     idle: '5m otherwise, to detect a new one starting',
   });
 

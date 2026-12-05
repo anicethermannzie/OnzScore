@@ -97,11 +97,8 @@ const matchController = {
         }
       }
 
-      return res.status(200).json({
-        success: true,
-        club,
-        international
-      });
+      searchService.rememberFixtures([...club, ...international]);
+      return res.status(200).json({ success: true, club, international });
     } catch (err) {
       logger.error('Upstream request failed', { handler: 'getMatchesByDate', error: err.message });
       return res.status(err.status || 502).json({ error: 'Failed to fetch matches for date' });
@@ -119,7 +116,7 @@ const matchController = {
       if (!data.response?.length) {
         return res.status(404).json({ error: 'Match not found' });
       }
-
+      searchService.rememberFixtures(data.response);
       return res.status(200).json({ success: true, ...data });
     } catch (err) {
       logger.error('Upstream request failed', { handler: 'getMatchById', error: err.message });
@@ -330,6 +327,7 @@ const matchController = {
    */
   getTeamSummary: (req, res) => {
     const result = leagueStatsService.teamSummary(req.params.teamId);
+    if (!result && searchService._state.builtAt === null) return res.status(503).json({ error: 'Team index is loading' });
     if (!result) return res.status(404).json({ error: 'Team not found' });
     return res.status(200).json({ success: true, ...result });
   },
