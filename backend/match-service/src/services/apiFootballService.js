@@ -16,14 +16,14 @@ const ALL_LEAGUE_IDS = new Set(ALL_LEAGUES.map(l => l.id));
 
 const apiFootballService = {
   /**
-   * GET /fixtures?live=all
-   * Returns all currently live fixtures across all leagues.
+   * One live request for the competitions the product actually follows.
    */
   getLiveMatches: async () => {
     const { data } = await apiFootball.get('/fixtures', {
-      params: { live: 'all' },
+      params: { live: ALL_LEAGUES.map(l => l.id).join('-') },
     });
-    return data;
+    const response = (data.response || []).filter(f => ALL_LEAGUE_IDS.has(f.league?.id));
+    return { ...data, response, results: response.length };
   },
 
   /**

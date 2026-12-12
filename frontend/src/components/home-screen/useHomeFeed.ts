@@ -6,6 +6,7 @@ import { logger } from '@/lib/logger';
 import { useFreePick } from '@/components/freepick/useFreePick';
 import { fixturesFromResponse, predictionsFromResponse } from './homeModel';
 import type { ApiFixture, FreePickResponse, Prediction } from '@/types';
+import { useAuthStore } from '@/stores/authStore';
 
 export interface HomeFeed {
   status: 'loading' | 'error' | 'ready';
@@ -26,6 +27,7 @@ interface Loaded { key: string; fixtures: ApiFixture[]; failed: boolean }
  * Fixtures failing is an error state; predictions failing alone is not: the list still renders.
  */
 export function useHomeFeed(date: string, isToday: boolean): HomeFeed {
+  const viewer = useAuthStore(s => !s.initialized ? 'restoring' : s.isAuthenticated ? `${s.user?.id}:${s.user?.plan}` : 'visitor');
   const [reloadToken, setReloadToken] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [predictionRetry, setPredictionRetry] = useState(0);
@@ -34,7 +36,7 @@ export function useHomeFeed(date: string, isToday: boolean): HomeFeed {
   } | null>(null);
   const freePick = useFreePick(isToday);
   const key = `${date}:${reloadToken}`;
-  const predictionKey = `${date}:${predictionRetry}`;
+  const predictionKey = `${date}:${predictionRetry}:${viewer}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -53,7 +55,7 @@ export function useHomeFeed(date: string, isToday: boolean): HomeFeed {
   useEffect(() => {
     if (!isToday) return;
     let cancelled = false;
-    void predictionApi.today().then(({ data }) => {
+    void useAuthStore.getState().initialize().then(() => predictionApi.today()).then(({ data }) => {
       if (cancelled) return;
       const predictions = new Map(predictionsFromResponse(data).map((p) => [p.fixture_id, p]));
       setPredictionResult({ key: predictionKey, predictions, failed: false });

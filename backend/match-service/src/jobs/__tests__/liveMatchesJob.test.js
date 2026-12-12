@@ -44,9 +44,9 @@ describe('refreshLiveMatches', () => {
 
     expect(count).toBe(1);
     expect(redis.setex).toHaveBeenCalledWith(
-      'cache:/matches/live', 30, JSON.stringify({ success: true, response: [{ fixture: { id: 1 } }] })
+      'cache:/matches/live', 60, JSON.stringify({ success: true, response: [{ fixture: { id: 1 } }] })
     );
-    expect(redis.setex).toHaveBeenCalledWith('flag:live_matches_active', 75, '1');
+    expect(redis.setex).toHaveBeenCalledWith('flag:live_matches_active', 150, '1');
   });
 
   test('clears the flag to "0" when nothing is live', async () => {
@@ -55,7 +55,7 @@ describe('refreshLiveMatches', () => {
     const count = await refreshLiveMatches();
 
     expect(count).toBe(0);
-    expect(redis.setex).toHaveBeenCalledWith('flag:live_matches_active', 75, '0');
+    expect(redis.setex).toHaveBeenCalledWith('flag:live_matches_active', 150, '0');
   });
 });
 
@@ -112,7 +112,7 @@ describe('startLiveMatchesJob', () => {
     await Promise.resolve(); // flush the immediate warm-up call
 
     expect(cron.schedule).toHaveBeenCalledTimes(2);
-    expect(cron.schedule).toHaveBeenCalledWith('*/30 * * * * *', expect.any(Function));
+    expect(cron.schedule).toHaveBeenCalledWith('* * * * *', expect.any(Function));
     expect(cron.schedule).toHaveBeenCalledWith('*/5 * * * *', expect.any(Function));
     expect(apiFootballService.getLiveMatches).toHaveBeenCalledTimes(1);
   });

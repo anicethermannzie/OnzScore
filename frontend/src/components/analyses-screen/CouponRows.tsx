@@ -85,7 +85,7 @@ const OVERALL: Record<WeekendTicket['status'], string> = {
   on_track: 'On track', won: 'Won', lost: 'Lost', pending: 'In play', void: 'Void', none: 'No ticket',
 };
 const DAY: Record<WeekendDayStatus, string> = {
-  won: 'All 3 won', lost: 'Lost', void: 'Void', pending: 'In play', upcoming: 'Published that day', none: 'Not enough matches that day',
+  won: 'All 3 won', lost: 'Lost', void: 'Void', pending: 'In play', upcoming: 'Published before the first kick-off', none: 'Not enough matches that day',
 };
 
 /** The Friday-to-Sunday ticket: a header row, then one row per day with its matches. VIP only in full. */
@@ -105,7 +105,7 @@ export function WeekendRows({ signedIn }: { signedIn: boolean }) {
   const limited = data.limited || !signedIn;
 
   return (
-    <Section title={t('Weekend ticket')} hint={t('3 matches a day, Friday to Sunday. Come back each day to follow it.')}>
+    <Section title="Week Ticket" hint={t('9 selections, Friday to Sunday (UTC): a win, both teams to score and over 2.5 goals each day. Frozen before the first kick-off.')}>
       <Row>
         <Link href={limited ? '/vip' : '/picks'} className={rowLink}>
           <span className="min-w-0 flex-1">
@@ -125,9 +125,9 @@ export function WeekendRows({ signedIn }: { signedIn: boolean }) {
               <span className="block text-[15px] font-bold text-ink">{capitalize(format(parseISO(day.date), 'EEEE d MMM', { locale: dateLocale }))}</span>
               <span className="block text-[13.5px] text-ink-muted">{t(DAY[day.status])}</span>
               {day.ticket?.legs.map((leg) => (
-                <span key={leg.fixture_id} className="mt-1 block truncate text-[13.5px] text-ink">
+                <Link key={leg.fixture_id} href={signedIn ? `/predictions/${leg.fixture_id}` : '/register'} className="mt-1 flex min-h-11 flex-wrap items-center gap-x-1 rounded-sm py-1 text-[13.5px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-pitch">
                   {leg.match} <span className="text-ink-muted">· {selection(leg.selection)}</span>
-                </span>
+                </Link>
               ))}
             </span>
           </div>
