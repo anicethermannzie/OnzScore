@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ticketApi, type CouponAnnouncement, type WeekendTicket } from '@/lib/api';
 import { useLocale } from '@/i18n/LocaleProvider';
+import { cn } from '@/lib/utils';
 import { PushOptIn } from '@/components/pwa/PushOptIn';
 
 /** Public summaries always link to the complete record, including losses. */
-export function CouponUpdates({ history = false }: { history?: boolean }) {
+export function CouponUpdates({ history = false, compact = false, invite = true }: { history?: boolean; compact?: boolean; invite?: boolean }) {
   const { t } = useLocale();
   const [event, setEvent] = useState<CouponAnnouncement | null>(null);
   const [results, setResults] = useState<WeekendTicket[]>([]);
@@ -29,7 +30,7 @@ export function CouponUpdates({ history = false }: { history?: boolean }) {
     return () => { active = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
   }, [history]);
   return (
-    <section className="mx-3.5 mt-3 space-y-3 rounded-xl border border-chalk bg-surface p-4" aria-label={t('Combo updates')}>
+    <section className={cn('mx-3.5 mt-3 space-y-2 p-4', compact ? 'border-y border-chalk' : 'rounded-xl border border-chalk bg-surface')} aria-label={t('Combo updates')}>
       <h2 className="text-sm font-semibold text-ink">{t('Combo updates')}</h2>
       {event && <p className="text-sm text-ink-muted">
         {event.date} UTC · {event.kind === 'week_ticket' ? t('Week Ticket: all 9 selections confirmed.') :
@@ -39,7 +40,7 @@ export function CouponUpdates({ history = false }: { history?: boolean }) {
       <Link href="/analyses#coupon-results" className="inline-flex min-h-11 items-center text-sm text-pitch underline underline-offset-4">
         {t('See the complete record, wins and losses')}
       </Link>
-      <PushOptIn />
+      {invite && <PushOptIn welcome={compact} compact={compact} />}
       {history && <div id="week-ticket-results" className="scroll-mt-24 border-t border-chalk pt-3">
         <h3 className="text-sm font-semibold text-ink">{t('Week Ticket results')}</h3>
         {results.length === 0 && <p className="mt-2 text-sm text-ink-muted">{t(historyFailed ? 'Week Ticket is unavailable right now.' : 'No settled Week Ticket yet.')}</p>}

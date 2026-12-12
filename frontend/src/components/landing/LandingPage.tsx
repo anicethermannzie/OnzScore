@@ -7,7 +7,7 @@ import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { Manrope } from 'next/font/google';
 import Link from 'next/link';
-import { ArrowRight, Check, Mail, MessageCircle, Smartphone, Download, Headphones, Globe, Share2, PlusSquare, Crown, Activity, BarChart3, Layers3, Pause, Play } from 'lucide-react';
+import { ArrowRight, Check, Mail, MessageCircle, Smartphone, Download, Headphones, Globe, Share2, PlusSquare, Crown, Activity, BarChart3, Pause, Play } from 'lucide-react';
 import { GoldButton } from '@/components/brand';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { ZahTechCredit } from '@/components/common/ZahTechCredit';
@@ -71,9 +71,9 @@ function Hero() {
     <section className={styles.hero} aria-labelledby="hero-heading">
       <div className={cn(wrap, styles.heroComposition)}>
       <div className={styles.heroCopy}>
-        <span className={styles.heroEyebrow}><Activity size={16} aria-hidden="true" />{fr ? 'LE FOOTBALL. LES DONNÉES. VOTRE REGARD.' : 'FOOTBALL. DATA. YOUR PERSPECTIVE.'}</span>
-        <h1 id="hero-heading">{fr ? 'Vivez le match.' : 'Feel the match.'}<br /><span>{fr ? 'Voyez plus loin.' : 'See beyond it.'}</span></h1>
-        <p className={styles.heroLead}><BrandText>{t('OnzScore calculates the probability of every football match, and shows you why.')}</BrandText></p>
+        <span className={styles.heroEyebrow}><Activity size={16} aria-hidden="true" />{fr ? 'Analyses et statistiques de football' : 'Football analysis and statistics'}</span>
+        <h1 id="hero-heading">{fr ? 'Les matchs du jour,' : 'Today’s matches,'}<br /><span>{fr ? 'les chiffres à l’appui' : 'backed by numbers'}</span></h1>
+        <p className={styles.heroLead}><BrandText>{fr ? 'OnzScore présente les probabilités des matchs analysés, avec la forme des équipes et les statistiques pour les comprendre.' : 'OnzScore shows probabilities for analysed matches, with team form and statistics to help you understand them.'}</BrandText></p>
         <div className={styles.actions}>
           <Link href="/register" className={primaryButton}>{t('Create a free account')}<ArrowRight size={18} aria-hidden="true" /></Link>
           <a href="#install" className={styles.heroInstall}><Smartphone size={19} aria-hidden="true" />{t('Install the app')}</a>
@@ -86,7 +86,7 @@ function Hero() {
         <div className={styles.visualOrbit} aria-hidden="true" />
         <div className={styles.heroSmallScreen} aria-hidden="true"><Image src={appScreenshot('streaks', locale)} alt="" width={390} height={844} sizes="190px" /></div>
         <div className={styles.heroAppScreen}><Image src={appScreenshot('matches', locale)} alt={fr ? 'Aperçu de l’interface actuelle OnzScore avec des données d’illustration' : 'Current OnzScore interface preview with illustrative data'} width={390} height={844} priority sizes="(max-width: 420px) 220px, 260px" /></div>
-        <div className={styles.heroVisualCaption}><span className={styles.visualCaptionIcon}><Activity size={19} aria-hidden="true" /></span><span><strong>{fr ? 'L’émotion du terrain.' : 'The thrill of the pitch.'}</strong><small>{fr ? 'La clarté des chiffres.' : 'The clarity of data.'}</small></span></div>
+        <div className={styles.heroVisualCaption}><span className={styles.visualCaptionIcon}><Activity size={19} aria-hidden="true" /></span><span><strong>{fr ? 'Forme des équipes' : 'Team form'}</strong><small>{fr ? 'Probabilités expliquées' : 'Probabilities explained'}</small></span></div>
         <p className={styles.heroPreviewNote}>{fr ? 'Aperçu de l’application · données d’illustration' : 'App preview · illustrative data'}</p>
       </div>
       <div className={styles.heroHighlights}>
@@ -114,7 +114,7 @@ function ReadingGuide() {
           <ul>{lines.map(line => <li key={line}><Check aria-hidden="true" /><span>{line}</span></li>)}</ul>
         </div>
         <div className={styles.probability}>
-          <div className={styles.exampleHeading}><span>{locale === 'fr' ? 'EXEMPLE DE LECTURE' : 'READING EXAMPLE'}</span><span>1 · N · 2</span></div>
+          <div className={styles.exampleHeading}><span>{locale === 'fr' ? 'Un exemple concret' : 'A worked example'}</span><span>1 · N · 2</span></div>
           <div className={styles.exampleBar} role="img" aria-label={locale === 'fr' ? 'Domicile 46 %, nul 26 %, extérieur 28 %' : 'Home 46%, draw 26%, away 28%'}>
             <span style={{flex:46}}>46<small>%</small></span><span style={{flex:26}}>26<small>%</small></span><span style={{flex:28}}>28<small>%</small></span>
           </div>
@@ -139,9 +139,9 @@ function Features() {
     <section className={styles.screensSection} aria-labelledby="screens-heading">
       <div className={wrap}>
         <div className={styles.galleryIntro}>
-          <div><span className={styles.galleryEyebrow}><Layers3 size={15} aria-hidden="true" />{locale === 'fr' ? 'UNE APPLICATION. PLUSIEURS PERSPECTIVES.' : 'ONE APP. MULTIPLE PERSPECTIVES.'}</span>
-          <h2 id="screens-heading">{locale === 'fr' ? 'Tout votre match.\nUn seul espace.' : 'Your whole match.\nOne place.'}</h2></div>
-          <div className={styles.gallerySummary}><p><BrandText>{locale === 'fr' ? 'Entrez dans OnzScore. Du premier regard sur un match à son analyse détaillée, chaque écran vous aide à mieux comprendre le jeu.' : 'Step inside OnzScore. From your first look at a match to its detailed analysis, every screen helps you understand the game.'}</BrandText></p>
+          <div>
+          <h2 id="screens-heading">{locale === 'fr' ? 'Du match à son analyse' : 'From the fixture to the analysis'}</h2></div>
+          <div className={styles.gallerySummary}><p><BrandText>{locale === 'fr' ? 'Comparez les probabilités, consultez la forme des équipes et ouvrez les statistiques qui expliquent chaque analyse.' : 'Compare probabilities, check team form and open the statistics behind each analysis.'}</BrandText></p>
           <div className={styles.galleryCategories}><span><Activity size={14} aria-hidden="true" />{t('Matches')}</span><span><BarChart3 size={14} aria-hidden="true" />{locale === 'fr' ? 'Analyses' : 'Analysis'}</span><span>{t('Team streaks')}</span><span className={styles.galleryVip}><Crown size={14} aria-hidden="true" />VIP</span></div></div>
         </div>
         <div className={styles.galleryControls}>
@@ -166,11 +166,11 @@ function Features() {
 }
 
 function Steps() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const steps = [
     { title: t('Pick a match'), body: t('Open the list of the day and choose a match.') },
     { title: t('Read the analysis'), body: t('See the probabilities and the reasons behind them.') },
-    { title: t('Check afterwards'), body: t('Every analysis is locked at kick-off and graded on the final score. Hits and misses stay public.') },
+    { title: t('See team streaks'), body: locale === 'fr' ? 'Consultez les derniers résultats des équipes. L’historique public conserve les réussites et les échecs des analyses passées.' : 'Check each team’s recent results. The public record keeps both hits and misses from past analyses.' },
   ];
   return (
     <section id="how-it-works" className={styles.steps} aria-labelledby="steps-heading">
@@ -178,7 +178,7 @@ function Steps() {
         <h2 id="steps-heading">{t('How it works')}</h2>
         <ol className={styles.stepGrid}>
           {steps.map((step, index) => <li key={step.title}>
-            <div className={styles.stepArtwork} aria-hidden="true" style={{backgroundPosition: `${index * 50}% center`}}><span className={styles.stepNumber}>0{index + 1}</span></div>
+            <div className={styles.stepArtwork} aria-hidden="true"><Image src={appScreenshot(index === 0 ? 'matches' : index === 1 ? 'match' : 'streaks', locale)} alt="" width={390} height={844} sizes="(max-width: 767px) 300px, 340px" /><span className={styles.stepNumber}>0{index + 1}</span><span className={styles.stepPreviewNote}>{locale === 'fr' ? 'Aperçu · données d’illustration' : 'Preview · illustrative data'}</span></div>
             <div className={styles.stepCopy}><h3>{step.title}</h3><p>{step.body}</p>
             {index === 2 && <Link href="/track-record" className={styles.textLink}>{t('See the record')}<ArrowRight size={17} aria-hidden="true" /></Link>}
             </div>
@@ -211,14 +211,14 @@ function Plans() {
   return (
     <section id="plans" aria-labelledby="plans-heading" className={styles.plans}>
       <div className={wrap}>
-        <div className={styles.plansHeading}><span className={styles.welcomeEyebrow}>{fr ? 'VOTRE JEU. VOTRE NIVEAU DE LECTURE.' : 'YOUR GAME. YOUR LEVEL OF INSIGHT.'}</span>
+        <div className={styles.plansHeading}>
         <h2 id="plans-heading"><VipText>{t('Free and VIP')}</VipText></h2><p><VipText>{fr ? 'Commencez par les essentiels. Explorez chaque détail avec le VIP.' : 'Start with the essentials. Explore every detail with VIP.'}</VipText></p></div>
         <div className={styles.planGrid}>
           <article className={styles.planCard}>
             <div className={styles.planHeader}><span className={styles.planIcon}><Activity size={23} aria-hidden="true" /></span><div><h3>{t('Free')}</h3><p>{fr ? 'Les essentiels pour commencer' : 'The essentials to get started'}</p></div></div>
             <div className={styles.planPrice}><strong>{money(0, 'USD', 0)}</strong><span>{fr ? 'sans abonnement' : 'no subscription'}</span></div>
             <p className={styles.planDescription}>{fr ? 'Découvrez le modèle et prenez vos repères, à votre rythme.' : 'Discover the model and find your bearings at your own pace.'}</p>
-            <span className={styles.planFeaturesLabel}>{fr ? 'VOTRE ACCÈS INCLUT' : 'YOUR ACCESS INCLUDES'}</span>
+            <span className={styles.planFeaturesLabel}>{fr ? 'Votre accès inclut' : 'Your access includes'}</span>
             <List items={[t('The probabilities of the matches of the day'), t('Two markets per match'), t('The free analysis of the day, in full'), t('Team statistics and the public record')]} />
             <div className={styles.planAction}><Link href="/register" className={styles.freePlanButton}>{t('Create a free account')}<ArrowRight size={17} aria-hidden="true" /></Link><p>{fr ? 'Aucune carte bancaire nécessaire' : 'No payment card required'}</p></div>
           </article>
@@ -229,7 +229,7 @@ function Plans() {
             {offer?.enabled && (
               <p className="mt-1 text-[15px] text-ink/80">{t('Or {price} for {days} days by Mobile Money, with no automatic renewal.', { price: money(offer.amount, offer.currency, 0), days: offer.days })}</p>
             )}
-            <span className={styles.planFeaturesLabel}>{fr ? 'POUR ALLER PLUS LOIN' : 'GO FURTHER'}</span>
+            <span className={styles.planFeaturesLabel}>{fr ? 'Avec le VIP' : 'With VIP'}</span>
             <List vip items={[t('Every analysed match of the day'), t('All 18 markets'), t('The goal figures on every match'), t('The detailed analysis of each match'), t('Combinations to copy, save and share'), t('Priority support')]} />
             <div className={styles.planAction}><GoldButton href="/vip" className="w-full">{t('See the VIP plans')}<ArrowRight size={17} aria-hidden="true" /></GoldButton><p>{fr ? 'Les détails de votre formule avant de souscrire' : 'Review your plan details before subscribing'}</p></div>
           </article>
@@ -252,8 +252,8 @@ function Install() {
             <div className={styles.appTile}><BrandLogo compact /><span><BrandText>OnzScore</BrandText></span><Download size={16} /></div>
           </div>
           <div className={styles.welcomeCopy}>
-          <span className={styles.welcomeEyebrow}><Smartphone size={15} />{fr ? 'TOUJOURS À PORTÉE DE MAIN' : 'ALWAYS WITHIN REACH'}</span>
-          <h2 id="install-heading">{fr ? 'Votre football.\nDans votre poche.' : 'Your football.\nIn your pocket.'}</h2>
+
+          <h2 id="install-heading">{fr ? 'Installez OnzScore sur votre téléphone' : 'Install OnzScore on your phone'}</h2>
           <p><BrandText>{t('OnzScore works in your browser and installs like an app, without a store.')}</BrandText></p>
           <div className={styles.platforms}>
             <div><span className={styles.platformTitle}><Download size={17} />Android · Chrome</span><p>{t('open the Chrome menu, then Install app.')}</p></div>
@@ -264,7 +264,7 @@ function Install() {
         </div>
         <div className={styles.helpCard}>
           <div className={styles.helpIcon}><Headphones size={30} strokeWidth={1.5} aria-hidden="true" /></div>
-          <span className={styles.welcomeEyebrow}>{fr ? 'ON VOUS ACCOMPAGNE' : 'HERE TO HELP'}</span>
+
           <h2>{t('Need help?')}</h2>
           <p><VipText>{fr ? 'Une question sur l’application, votre compte ou le VIP ? Parlons-en.' : 'A question about the app, your account or VIP? Let’s talk.'}</VipText></p>
           <div className={styles.contactRows}>
@@ -291,9 +291,9 @@ function Legal() {
     <footer className={styles.footer}>
       <div className={wrap}>
         <div className={styles.closing}>
-          <div><span className={styles.footerEyebrow}>{fr ? 'LE FOOTBALL, AVEC PLUS DE PERSPECTIVE.' : 'A CLEARER PICTURE OF FOOTBALL.'}</span>
-          <h2>{fr ? 'Le prochain match mérite\nun regard plus éclairé.' : 'Give the next match\na more informed look.'}</h2>
-          <p>{fr ? 'Les chiffres pour comprendre. L’analyse pour aller plus loin.' : 'Numbers to understand. Analysis to go further.'}</p></div>
+          <div>
+          <h2>{fr ? 'Consultez les analyses du jour' : 'Explore today’s match analyses'}</h2>
+          <p>{fr ? 'Créez votre compte gratuit pour commencer.' : 'Create your free account to get started.'}</p></div>
           <div className={styles.footerActions}>
           <Link href="/register" className={primaryButton}>{t('Create a free account')}<ArrowRight className="ml-3" size={18} aria-hidden="true" /></Link>
           <Link href="/matches">{t('See today’s matches')}<ArrowRight size={16} aria-hidden="true" /></Link>

@@ -27,7 +27,7 @@ async function registration(): Promise<ServiceWorkerRegistration | null> {
  * Opt-in to the daily "free pick of the day" notification. Renders nothing
  * where Web Push is not supported (or the service worker is not registered).
  */
-export function PushOptIn({ className, welcome = false }: { className?: string; welcome?: boolean }) {
+export function PushOptIn({ className, welcome = false, compact = false }: { className?: string; welcome?: boolean; compact?: boolean }) {
   const { t, locale } = useLocale();
   const [state, setState] = useState<State>('hidden');
   const [dismissed, setDismissed] = useState(false);
@@ -93,8 +93,8 @@ export function PushOptIn({ className, welcome = false }: { className?: string; 
 
   if (welcome) {
     return (
-      <section aria-label={t('OnzScore alerts')} className={cn('rounded-2xl border border-white/15 bg-[#171717] p-5 text-white sm:p-6', className)}>
-        <div className="flex items-start gap-4">
+      <section aria-label={t('OnzScore alerts')} className={cn(compact ? 'text-ink' : 'rounded-2xl border border-white/15 bg-[#171717] p-5 text-white sm:p-6', className)}>
+        {!compact && <div className="flex items-start gap-4">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-400/10 text-emerald-300"><Bell className="h-5 w-5" aria-hidden="true" /></span>
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">{t('OnzScore alerts')}</p>
@@ -102,7 +102,8 @@ export function PushOptIn({ className, welcome = false }: { className?: string; 
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/70">{t('Receive the free daily analysis and confirmed combo successes, even when the app is closed. Free, no VIP needed.')}</p>
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-3 sm:ml-[60px]">
+        }
+        <div className={cn('flex flex-wrap items-center gap-2', !compact && 'mt-4 sm:ml-[60px]')}>
           <button type="button" onClick={() => void enable()} disabled={state === 'working'} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-400 px-5 text-sm font-semibold text-black hover:bg-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 disabled:opacity-60">
             {state === 'working' && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {t('Enable alerts')}
@@ -112,6 +113,7 @@ export function PushOptIn({ className, welcome = false }: { className?: string; 
             setDismissed(true);
           }} className="min-h-11 rounded-xl px-4 text-sm text-white/70 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60">{t('Maybe later')}</button>
         </div>
+        {compact && <p className="mt-1 text-xs text-ink-muted">{locale === 'fr' ? 'Analyses et résultats confirmés sur votre téléphone. Gratuit, sans VIP.' : 'Analysis and confirmed results on your phone. Free, no VIP needed.'}</p>}
         {state === 'unavailable' && <p role="status" className="mt-3 text-sm text-white/70">{t('Notifications are not available right now. Try again later.')}</p>}
       </section>
     );

@@ -12,7 +12,6 @@ import { EmptyDay, EmptyFilter, EmptySearch, HeroSkeleton, ListSkeleton, LoadErr
 import { HomeLegal } from './HomeLegal';
 import { TeamMatchesSearch } from '@/components/search/TeamMatchesSearch';
 import { CouponUpdates } from '@/components/tickets/CouponUpdates';
-import { PushOptIn } from '@/components/pwa/PushOptIn';
 import { ProbabilityFinder } from './ProbabilityFinder';
 import { MatchHero } from './MatchHero';
 import { MatchList } from './MatchList';
@@ -78,8 +77,7 @@ export function HomeScreen() {
       </div>
       {signedIn && <div className="mx-3.5 mt-3 overflow-hidden rounded-card empty:hidden"><TrialLine /></div>}
       <TeamMatchesSearch query={query} />
-      <CalmNoticeGate><CouponUpdates /></CalmNoticeGate>
-      {feed.status === 'ready' && <CalmNoticeGate><PushOptIn welcome className="mx-3.5 mt-3" /></CalmNoticeGate>}
+      <CalmNoticeGate><CouponUpdates compact invite={feed.status === 'ready'} /></CalmNoticeGate>
 
       {feed.status === 'loading' && (
         <>
