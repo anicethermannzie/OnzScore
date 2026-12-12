@@ -17,12 +17,12 @@ const render = (visitorHint: boolean) =>
 describe('front door', () => {
   it('serves the public page to a visitor on the very first paint', () => {
     const html = render(true);
-    expect(html.replace(/<[^>]*>/g, '')).toContain('OnzScore calcule la probabilité de chaque match de football');
+    expect(html).toContain('id="hero-heading"');
     expect(html).toContain('href="/matches"'); // the way to the list stays one tap away
   });
 
   it('serves the shape of the match list, not the public page, to a member', () => {
     const html = render(false);
-    expect(html.replace(/<[^>]*>/g, '')).not.toContain('OnzScore calcule la probabilité');
+    expect(html).not.toContain('id="hero-heading"');
   });
 });
