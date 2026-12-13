@@ -18,6 +18,7 @@ const { initSocketService } = require('./services/socketService');
 const { forwardRedisMessage } = require('./services/redisForwarding');
 const { startMatchPolling } = require('./services/matchPollingService');
 const { startDailyPush } = require('./services/pushService');
+const { startCouponPush } = require('./services/couponPush');
 const { REDIS_CHANNELS } = require('./services/notificationTypes');
 const logger = require('./utils/logger');
 
@@ -62,6 +63,7 @@ async function start() {
     // 4. Start live match polling cron (emits score/status change events)
     startMatchPolling(io);
     startDailyPush(redis);
+    startCouponPush(redis);
 
     // 5. Bind HTTP + WebSocket server
     httpServer.listen(PORT, () => {

@@ -32,7 +32,7 @@ const DAY: Record<WeekendDayStatus, { label: string; cls: string }> = {
   lost: { label: 'Lost', cls: 'text-down' },
   void: { label: 'Void', cls: 'text-muted-foreground' },
   pending: { label: 'In play', cls: 'text-muted-foreground' },
-  upcoming: { label: 'Published that day', cls: 'text-muted-foreground' },
+  upcoming: { label: 'Published before the first kick-off', cls: 'text-muted-foreground' },
   none: { label: 'Not enough matches that day', cls: 'text-muted-foreground' },
 };
 
@@ -45,24 +45,25 @@ export function WeekendTicketCard() {
   const { t, dateLocale } = useLocale();
   const selection = useSelectionLabel();
   const [data, setData] = useState<WeekendTicket | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
     let alive = true;
     ticketApi.weekend()
       .then(({ data: d }) => { if (alive) setData(d); })
-      .catch(() => { /* the card simply stays hidden */ });
+      .catch(() => { if (alive) setUnavailable(true); });
     return () => { alive = false; };
   }, []);
 
-  if (!data || data.status === 'none') return null;
+  if (!data) return <p className="py-4 text-sm text-muted-foreground" role="status">{t(unavailable ? 'Week Ticket is unavailable right now.' : 'Loading...')}</p>;
   const overall = OVERALL[data.status];
 
   return (
     <section className="space-y-3" id="weekend-ticket">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="section-title flex items-center gap-2"><CalendarDays className="h-4 w-4 text-vip" aria-hidden="true" />{t('Weekend ticket')}<span className="rounded bg-vip/15 px-1.5 py-0.5 tabular-nums text-[13px] font-semibold text-vip">VIP</span></h2>
-          <p className="mt-1 text-xs text-muted-foreground">{t('3 matches a day, Friday to Sunday. Come back each day to follow it.')}</p>
+          <h2 className="section-title flex items-center gap-2"><CalendarDays className="h-4 w-4 text-vip" aria-hidden="true" />Week Ticket<span className="rounded bg-vip/15 px-1.5 py-0.5 tabular-nums text-[13px] font-semibold text-vip">VIP</span></h2>
+          <p className="mt-1 text-xs text-muted-foreground">{t('9 selections, Friday to Sunday (UTC): a win, both teams to score and over 2.5 goals each day. Frozen before the first kick-off.')}</p>
         </div>
         <span className={cn('shrink-0 rounded-full border px-2.5 py-1 text-[13px] font-semibold  ', overall.cls)}>{t(overall.label)}</span>
       </div>
@@ -121,10 +122,12 @@ function LegRow({ leg, selection }: { leg: WeekendLeg; selection: string }) {
   const L = LEG[leg.result] ?? LEG.pending;
   return (
     <li>
-      <Link href={`/predictions/${leg.fixture_id}`} className="flex items-center gap-2 rounded-md px-1 py-1 text-sm hover:bg-muted/50">
+      <Link href={`/predictions/${leg.fixture_id}`} className="flex min-h-11 items-center gap-2 rounded-md px-1 py-2 text-sm hover:bg-muted/50">
         <L.icon className={cn('h-4 w-4 shrink-0', L.cls)} aria-label={t(leg.result === 'won' ? 'Won' : leg.result === 'lost' ? 'Lost' : leg.result === 'void' ? 'Void' : 'Pending')} />
-        <span className="min-w-0 flex-1 truncate">{leg.match}</span>
-        <span className="shrink-0 truncate text-xs text-muted-foreground">{selection}</span>
+        <span className="min-w-0 flex-1 break-words">
+          <span className="block">{leg.match}</span>
+          <span className="mt-0.5 block text-xs text-muted-foreground">{selection}</span>
+        </span>
         <span className="num w-9 shrink-0 text-right text-xs text-muted-foreground">{Math.round(leg.probability * 100)}%</span>
       </Link>
     </li>

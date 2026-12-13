@@ -166,7 +166,7 @@ describe('HomeScreen: visitor and member', () => {
   // The header, the menu and the bottom bar now come from the shell (see shell.test.tsx).
   it('visitor: day pills, the probability switch and the search field, no trial line, the legal line', () => {
     const out = fr(<HomeScreen />);
-    for (const label of ['>Hier<', '>Aujourd’hui<', '>Demain<']) expect(out).toContain(label);
+    for (const label of ['>Aujourd’hui<', '>Demain<', '>Après-demain<']) expect(out).toContain(label);
     expect(out).toContain('role="switch"');
     expect(out).toContain('type="search"');
     expect(out).not.toContain('Essayer le VIP');

@@ -138,7 +138,9 @@ jobs:
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
-          build-args: ${{ matrix.build_args }}
+          build-args: |
+            ${{ matrix.build_args }}
+            APK_REFRESH=${{ needs.plan.outputs.sha }}
           # Images arm64 uniquement : elles ne démarrent pas sur un PC x86 (pour du local,
           # `docker compose build` construit pour la machine courante).
           platforms: linux/arm64

@@ -1,9 +1,9 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Check, Search, SlidersHorizontal, X } from 'lucide-react';
+import { CalendarDays, Check, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLocale, useT } from '@/i18n/LocaleProvider';
 import { tk } from '@/i18n/translate';
@@ -30,19 +30,23 @@ export function DayPills({ tabs, selected, onSelect, filter, onFilter }: {
 }) {
   const { t, dateLocale } = useLocale();
   const [open, setOpen] = useState(false);
+  const daysRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    daysRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [selected]);
   const label = (tab: DayTab) =>
     tab.offset === -1 ? t('Yesterday')
       : tab.offset === 0 ? t('Today')
         : tab.offset === 1 ? t('Tomorrow')
-          : capitalize(format(tab.day, 'EEEE d MMMM', { locale: dateLocale }));
-  const pills = tabs.filter((tab) => tab.offset <= 1);
-  const later = tabs.filter((tab) => tab.offset > 1);
-  const changed = filter !== 'all' || selected > 1;
+          : tab.offset === 2 ? t('Day after tomorrow') : capitalize(format(tab.day, 'EEEE d MMMM', { locale: dateLocale }));
+  const pills = tabs.filter((tab) => (tab.offset >= 0 && tab.offset <= 2) || tab.offset === selected);
+  const later = tabs.filter((tab) => tab.offset < 0 || tab.offset > 2);
+  const changed = filter !== 'all' || selected < 0 || selected > 2;
   const option = 'flex min-h-[52px] w-full items-center justify-between gap-3 border-b border-chalk text-left text-[16px] text-ink last:border-b-0';
 
   return (
     <div className="flex items-center gap-2 px-3.5 pt-3">
-      <div role="group" aria-label={t('Choose a day')} className="flex min-w-0 flex-1 gap-2">
+      <div ref={daysRef} role="group" aria-label={t('Choose a day')} className="scrollbar-none flex min-w-0 flex-1 gap-2 overflow-x-auto">
         {pills.map((tab) => {
           const active = tab.offset === selected;
           return (
@@ -52,7 +56,7 @@ export function DayPills({ tabs, selected, onSelect, filter, onFilter }: {
               aria-pressed={active}
               onClick={() => onSelect(tab.offset)}
               className={cn(
-                'h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[15px] transition-colors motion-reduce:transition-none',
+                'h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-[13px] transition-colors motion-reduce:transition-none sm:px-4 sm:text-[15px]',
                 focusRing,
                 active ? 'bg-pitch font-bold text-white' : 'bg-sage font-medium text-ink-muted',
               )}
@@ -65,25 +69,32 @@ export function DayPills({ tabs, selected, onSelect, filter, onFilter }: {
 
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Trigger
-          aria-label={changed ? t('Filter matches (a filter is on)') : t('Filter matches')}
+          aria-label={t('Calendar and match filters')}
           className={cn('relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-pitch', focusRing)}
         >
-          <SlidersHorizontal className="h-6 w-6 rotate-90" strokeWidth={1.8} aria-hidden="true" />
+          <CalendarDays className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />
           {changed && <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-field bg-mint" />}
         </Dialog.Trigger>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-[#10231C]/60 data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none" />
           <Dialog.Content
             aria-describedby={undefined}
-            className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[560px] rounded-t-[24px] bg-surface px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 text-ink outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=open]:duration-200 motion-reduce:animate-none"
+            className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[85dvh] w-full max-w-[560px] overflow-y-auto rounded-t-[24px] bg-surface px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 text-ink outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=open]:duration-200 motion-reduce:animate-none"
           >
             <div className="flex items-center justify-between">
-              <Dialog.Title className="text-[17px] font-bold">{t('Filter matches')}</Dialog.Title>
+              <Dialog.Title className="text-[17px] font-bold">{t('Calendar and match filters')}</Dialog.Title>
               <Dialog.Close aria-label={t('Close')} className={cn('-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-ink', focusRing)}>
                 <X className="h-5 w-5" aria-hidden="true" />
               </Dialog.Close>
             </div>
 
+            <label className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-ink">
+              {t('Choose a date')}
+              <input type="date" aria-label={t('Choose a date')} min={tabs[0]?.date} max={tabs[tabs.length - 1]?.date}
+                value={tabs.find((tab) => tab.offset === selected)?.date ?? ''}
+                onChange={(event) => { const tab = tabs.find((item) => item.date === event.target.value); if (tab) { onSelect(tab.offset); setOpen(false); } }}
+                className="min-h-11 min-w-0 rounded-lg border border-chalk bg-surface px-3 text-ink [color-scheme:dark]" />
+            </label>
             <div role="radiogroup" aria-label={t('Matches to show')} className="mt-1">
               {FILTERS.map(({ id, label: text }) => {
                 const active = filter === id;

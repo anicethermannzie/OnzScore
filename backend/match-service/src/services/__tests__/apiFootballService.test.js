@@ -26,6 +26,15 @@ describe('apiFootballService', () => {
     }
   };
 
+  test('live polling asks for supported leagues and ignores unrelated live fixtures', async () => {
+    apiFootball.get.mockResolvedValue(mockResponse);
+    const result = await apiFootballService.getLiveMatches();
+    const live = apiFootball.get.mock.calls[0][1].params.live;
+    expect(live).not.toBe('all');
+    expect(live.split('-')).toContain('39');
+    expect(result.response.map(f => f.league.id)).toEqual([39, 1]);
+  });
+
   test('fetchTodayMatches filters only supported club + international leagues', async () => {
     apiFootball.get.mockResolvedValue(mockResponse);
 

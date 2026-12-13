@@ -26,7 +26,7 @@ from src.config.redis_client import get_redis, note_redis_failure
 from src.config.settings import settings
 from src.models.prediction import FullPredictionResult, MatchWinnerPrediction, PredictionResult, Ticket
 from src.services.match_data_service import MatchDataService, MatchServiceError, match_data_service
-from src.services.ticket_generator import build_weekend_day_ticket, ticket_generator
+from src.services.ticket_generator import ticket_generator
 from src.services.track_record import read_frozen, record_prediction
 from src.services import ticket_record
 from src.services.usage_limits import charge_compute
@@ -58,6 +58,16 @@ async def _share_prediction(kind: str, fixture_id: int, build):
 
 # ── Cache helpers ─────────────────────────────────────────────────────────────
 
+def prediction_ttl(result: PredictionResult, now: datetime | None = None) -> int:
+    now = now or datetime.now(timezone.utc)
+    kickoff = result.kickoff
+    if kickoff is not None:
+        kickoff = kickoff.replace(tzinfo=kickoff.tzinfo or timezone.utc)
+        remaining = int((kickoff - now).total_seconds())
+        if remaining > 0 and not result.after_kickoff:
+            return max(1, min(remaining, settings.pre_match_prediction_cache_ttl, 86400))
+    return settings.prediction_cache_ttl
+
 def _cache_key(fixture_id: int) -> str:
     return f"prediction:{fixture_id}"
 
@@ -86,7 +96,7 @@ async def _write_cache(result: PredictionResult) -> None:
     try:
         await get_redis().setex(
             _cache_key(result.fixture_id),
-            settings.prediction_cache_ttl,
+            prediction_ttl(result),
             result.model_dump_json(),
         )
     except Exception as exc:
@@ -109,9 +119,12 @@ async def _write_markets_cache(result: FullPredictionResult) -> None:
     try:
         await get_redis().setex(
             _markets_cache_key(result.fixture_id),
-            settings.prediction_cache_ttl,
+            prediction_ttl(result),
             result.model_dump_json(),
         )
+        # The full analysis already contains the public 1X2/goal summary.
+        # Share that authoritative snapshot instead of paying for a second build.
+        await _write_cache(PredictionResult.model_validate(result.model_dump()))
     except Exception as exc:
         logger.warning("Redis markets write failed: %s", exc)
 
@@ -284,6 +297,7 @@ async def _build_prediction(
         h2h_fixtures=h2h_fixtures,
         odds_response=odds_response,
     )
+    result = result.model_copy(update={"kickoff": meta["kickoff"]})
     if _started(meta):
         result = result.model_copy(update={"after_kickoff": True})
     await _record(result, meta)
@@ -477,19 +491,15 @@ async def generate_today_tickets() -> list[Ticket]:
         envelope = await match_data_service.get_fixtures_by_date(today)
     except MatchServiceError:
         logger.warning("match-service unavailable — serving locked coupons only")
-        return ticket_record.order_tickets(list(locked.values()))
+        return ticket_record.order_tickets([t for tier, t in locked.items() if tier in ticket_record.TIER_ORDER])
 
     fixtures = _upcoming(_extract_date_fixtures(envelope), now)
     full_predictions = await _gather_predictions(fixtures, predict_fixture_with_markets)
     fresh = [t for t in ticket_generator.generate_daily_tickets(full_predictions) if t.tier not in locked]
-    # Friday to Sunday: the day's part of the weekend ticket, stored (and frozen,
-    # graded) like the daily coupons but served by /tickets/weekend only.
-    weekend_day = None
-    if now.weekday() in ticket_record.WEEKEND_WEEKDAYS and ticket_record.WEEKEND_TIER not in locked:
-        weekend_day = build_weekend_day_ticket(full_predictions)
-    await ticket_record.store_tickets(now.date(), [*fresh, *([weekend_day] if weekend_day else [])])
+    # The immutable nine-leg Week Ticket is published separately, before Friday.
+    await ticket_record.store_tickets(now.date(), fresh)
 
-    daily_locked = [t for tier, t in locked.items() if tier != ticket_record.WEEKEND_TIER]
+    daily_locked = [t for tier, t in locked.items() if tier in ticket_record.TIER_ORDER]
     tickets = ticket_record.order_tickets([*daily_locked, *fresh])
     # Only cache a real result. Caching an empty list would hide a recovered
     # upstream for the next 30 minutes.

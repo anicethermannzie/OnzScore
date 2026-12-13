@@ -99,7 +99,7 @@ function buildFreePickMessages(pick) {
  * Send `messages[locale]` to every stored subscription. Returns counts.
  * `send` is injectable for tests.
  */
-async function sendToAll(redis, messages, send = guardedTransport.send) {
+async function sendToAll(redis, messages, send = guardedTransport.send, eventId = null) {
   const all = await redis.hgetall(SUBS_KEY);
   const entries = Object.entries(all || {});
   const counts = { sent: 0, removed: 0, failed: 0 };
@@ -112,12 +112,16 @@ async function sendToAll(redis, messages, send = guardedTransport.send) {
       // Retain malformed/unsafe historical data; only provider 404/410 deletes.
       if (!record || validateSubscription(record.subscription)) { counts.failed += 1; return; }
       const message = messages[normalizeLocale(record.locale)];
+      const receipt = eventId ? `push:receipt:${eventId}:${id}` : null;
+      if (receipt && await redis.set(receipt, 'sending', 'EX', 180, 'NX') !== 'OK') return;
       try {
         // This gate also protects injected senders; transport resolves and pins again.
         await endpointPolicy.validateEndpoint(record.subscription.endpoint);
         await send(record.subscription, JSON.stringify(message), { TTL: 6 * 3600 });
+        if (receipt) await redis.set(receipt, 'sent', 'EX', 8 * 86400);
         counts.sent += 1;
       } catch (err) {
+        if (receipt) await redis.del(receipt);
         if (err && (err.statusCode === 404 || err.statusCode === 410)) {
           await redis.hdel(SUBS_KEY, id);
           counts.removed += 1;

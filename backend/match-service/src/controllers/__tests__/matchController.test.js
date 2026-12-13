@@ -252,6 +252,22 @@ describe('searchTeams', () => {
   const searchService = require('../../services/searchService');
   const mkRes = () => ({ status: jest.fn().mockReturnThis(), json: jest.fn().mockReturnThis() });
 
+  test('distinguishes a cold team index from an unknown team', () => {
+    const previous = { ...searchService._state };
+    try {
+      searchService._state.teams = new Map();
+      searchService._state.fixturesByLeague = new Map();
+      searchService._state.builtAt = null;
+      const cold = mkRes();
+      matchController.getTeamSummary({ params: { teamId: '999999' } }, cold);
+      expect(cold.status).toHaveBeenCalledWith(503);
+      searchService._state.builtAt = '2099-01-01T00:00:00Z';
+      const unknown = mkRes();
+      matchController.getTeamSummary({ params: { teamId: '999999' } }, unknown);
+      expect(unknown.status).toHaveBeenCalledWith(404);
+    } finally { Object.assign(searchService._state, previous); }
+  });
+
   test('rejects queries shorter than 2 letters', async () => {
     const r = mkRes();
     await matchController.searchTeams({ query: { q: ' é' } }, r);

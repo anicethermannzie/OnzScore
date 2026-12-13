@@ -150,9 +150,15 @@ function teamSummary(teamId) {
     team = team || { id, name: side.name, logo: side.logo || null };
     competitions.push({ league: { id: league.id, name: league.name, country: league.country }, stats: stats || null });
   }
-  if (!team) return null;
   const indexed = state.teams.get(id);
-  return { ready: state.builtAt !== null, builtAt: state.builtAt, team, competitions, next: indexed?.next || [] };
+  if (!team && indexed) {
+    team = { id, name: indexed.name, logo: indexed.logo || null };
+    for (const [leagueId, name] of indexed.leagues) {
+      competitions.push({ league: { id: leagueId, name, country: '' }, stats: null });
+    }
+  }
+  if (!team) return null;
+  return { ready: state.builtAt !== null, builtAt: state.builtAt, team, competitions, next: searchService.teamSchedule(id) };
 }
 
 module.exports = { computeLeagueStats, leagueStats, teamSummary, currentRun, HTFT_KEYS };

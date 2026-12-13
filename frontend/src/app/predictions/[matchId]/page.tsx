@@ -64,6 +64,7 @@ function PredictionPageInner() {
   const [copied,     setCopied]     = useState(false);
   const [marketsLocked, setMarketsLocked] = useState(false);
   const [viewerIsVip, setViewerIsVip] = useState(false);
+  const [predictionFailed, setPredictionFailed] = useState(false);
   // Top-level Details|Commentary|AI Insights|Lineups navigation — distinct
   // from `activeTab` above (the SGP/Totals/Corners/etc. market category tabs
   // nested inside the Details tab's own content).
@@ -83,6 +84,7 @@ function PredictionPageInner() {
   const retry = useCallback(() => {
     setLoadedKey(null);
     setPredLoadedKey(null);
+    setPredictionFailed(false);
     setLoadFailed(false);
     setReloadToken((n) => n + 1);
   }, []);
@@ -132,6 +134,7 @@ function PredictionPageInner() {
     void predictionReq.then((predRes) => {
       if (cancelled) return;
       if (predRes.status === 'fulfilled') {
+        setPredictionFailed(false);
         const d = predRes.value.data as { data?: Prediction } | Prediction;
         setPrediction(('data' in d ? d.data : (d as Prediction)) ?? null);
         // The server says when it withheld VIP markets; never guess it client-side.
@@ -144,6 +147,8 @@ function PredictionPageInner() {
         setPrediction(null);
         setMarketsLocked(false);
         setViewerIsVip(false);
+        // Missing coverage is different from a temporary request failure.
+        setPredictionFailed((predRes.reason as { response?: { status?: number } })?.response?.status !== 404);
       }
       setPredLoadedKey(fixtureId);
     });
@@ -249,6 +254,8 @@ function PredictionPageInner() {
       fixture={fixture}
       prediction={prediction}
       predictionPending={predLoadedKey !== fixtureId}
+      predictionFailed={predictionFailed}
+      onRetryPrediction={retry}
       markets={markets}
       marketsLocked={marketsLocked}
       viewerIsVip={viewerIsVip}

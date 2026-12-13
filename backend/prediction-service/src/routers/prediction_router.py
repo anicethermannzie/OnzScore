@@ -84,6 +84,7 @@ from src.models.user_coupons import CouponCreate, UserCoupon, UserCouponsRespons
 from src.services import user_coupons
 from src.services import match_chat
 from src.services import ticket_record
+from src.services import week_ticket
 from src.services.time_zone import local_today, normalize_time_zone
 from typing import Literal, Optional
 from pydantic import BaseModel
@@ -147,7 +148,7 @@ async def get_ticket_results(days: int = Query(7, ge=1, le=30)):
 # Declared before /tickets/{tier} so "weekend" is never read as a tier.
 
 class WeekendTicketResponse(EntitlementMixin):
-    """Friday-to-Sunday ticket: 3 legs a day, each day frozen and graded on its own. Legs are VIP."""
+    """Immutable nine-leg UTC Week Ticket; unsettled selections are VIP."""
     weekend_start: str
     weekend_end: str
     status: str
@@ -157,22 +158,30 @@ class WeekendTicketResponse(EntitlementMixin):
     days: list[dict]
 
 
-@router.get("/tickets/weekend", response_model=WeekendTicketResponse, summary="This weekend's ticket (3 matches a day)")
+@router.get("/tickets/weekend", response_model=WeekendTicketResponse, summary="Week Ticket: nine selections, Friday to Sunday UTC")
 async def get_weekend_ticket(viewer: Viewer = Depends(get_viewer)):
     today = datetime.now(timezone.utc).date()
-    if today.weekday() in ticket_record.WEEKEND_WEEKDAYS:
-        # Builds and stores today's part if nobody has asked for today's coupons yet.
-        try:
-            await generate_today_tickets()
-        except HTTPException:
-            raise
-        except Exception:
-            logger.warning("Weekend ticket: today's coupons could not be built", exc_info=True)
-    view = await ticket_record.weekend_view(today)
+    view = await week_ticket.view(today)
     if view is None:
         raise HTTPException(status_code=503, detail="The weekend ticket is unavailable right now.")
     shown, limited = limit_weekend(view, viewer.plan)
     return WeekendTicketResponse(**shown, plan=viewer.plan, limited=limited)
+
+
+@router.get("/tickets/announcements", summary="Confirmed coupon success summaries, public")
+async def get_coupon_announcements():
+    events = await week_ticket.announcements()
+    if events is None:
+        raise HTTPException(status_code=503, detail="Combo results are unavailable right now.")
+    return {"events": events}
+
+
+@router.get("/tickets/weekend/results", summary="Complete Week Ticket record, including losses")
+async def get_week_ticket_history():
+    results = await week_ticket.history()
+    if results is None:
+        raise HTTPException(status_code=503, detail="Combo results are unavailable right now.")
+    return {"results": [{**limit_weekend(result, "free")[0], "plan": "free", "limited": False} for result in results]}
 
 
 # ── GET /predictions/tickets/{tier} ──────────────────────────────────────────

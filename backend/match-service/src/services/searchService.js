@@ -18,7 +18,7 @@
  */
 
 const apiFootballService = require('./apiFootballService');
-const { CLUB_LEAGUES } = require('../config/leagues');
+const { ALL_LEAGUES } = require('../config/leagues');
 const logger = require('../utils/logger');
 const redis = require('../config/redis');
 const cacheKeys = require('../utils/cacheKeys');
@@ -31,8 +31,9 @@ const UPCOMING = new Set(['TBD', 'NS', 'PST', '1H', 'HT', '2H', 'ET', 'BT', 'P',
 const STOPWORDS = new Set(['de', 'del', 'des', 'da', 'do', 'di', 'la', 'le', 'les', 'el', 'the',
   'fc', 'cf', 'afc', 'sc', 'ac', 'as', 'cd', 'sd', 'ud', 'sv', 'fk', 'sk', 'club']);
 const MAX_NEXT = 3;
-// One more is kept in the index: today's match moves to `today`, the rest stay in `next`.
-const INDEX_NEXT = MAX_NEXT + 1;
+// Search previews show three fixtures; team calendars retain a larger schedule.
+const INDEX_NEXT = 20;
+const SNAPSHOT_KEY = 'search:teams:v2';
 const TODAY_KEYS = ['matches:club:today', 'matches:international:today'];
 
 /** Lower case, no accents, letters and digits only. */
@@ -107,6 +108,7 @@ function buildIndex(fixturesByLeague, now = Date.now()) {
   const teams = new Map();
   for (const fixtures of fixturesByLeague.values()) {
     for (const item of fixtures) {
+      if (!item?.fixture || !item.league?.id) continue;
       const kickoff = Date.parse(item.fixture?.date);
       const upcoming = UPCOMING.has(item.fixture?.status?.short) && kickoff >= now - 3 * 60 * 60 * 1000;
       for (const team of [item.teams?.home, item.teams?.away]) {
@@ -208,8 +210,36 @@ function searchIndex(teams, query, limit = 8) {
 // ── Runtime index ────────────────────────────────────────────────────────────
 
 const state = { fixturesByLeague: new Map(), teams: new Map(), builtAt: null, timer: null };
+let snapshotTimer = null;
 
-async function refresh(leagues = CLUB_LEAGUES) {
+async function persistSnapshot() {
+  if (!state.teams.size) return;
+  try {
+    await redis.setex(SNAPSHOT_KEY, 86400, JSON.stringify({ builtAt: state.builtAt,
+      teams: [...state.teams.values()].map((team) => ({ ...team, next: teamSchedule(team.id), leagues: [...team.leagues] })) }));
+  } catch { logger.warn('Search snapshot could not be saved'); }
+}
+
+function rememberFixtures(fixtures) {
+  const observedIds = new Set(fixtures.map((fixture) => fixture.fixture?.id));
+  const incoming = buildIndex(new Map([['observed', fixtures]]));
+  for (const [id, team] of incoming) {
+    const previous = state.teams.get(id);
+    if (previous) {
+      team.leagues = new Map([...previous.leagues, ...team.leagues]);
+      const byId = new Map([...previous.next.filter((fixture) => !observedIds.has(fixture.id)), ...team.next].map((fixture) => [fixture.id, fixture]));
+      team.next = [...byId.values()].filter((fixture) => Date.parse(fixture.date) >= Date.now() - 3 * 3600000)
+        .sort((a, b) => Date.parse(a.date) - Date.parse(b.date)).slice(0, INDEX_NEXT);
+    }
+    state.teams.set(id, team);
+  }
+  if (incoming.size) {
+    state.builtAt = new Date().toISOString();
+    if (!snapshotTimer) snapshotTimer = setTimeout(() => { snapshotTimer = null; void persistSnapshot(); }, 30000).unref();
+  }
+}
+
+async function refresh(leagues = ALL_LEAGUES) {
   const queue = [...leagues];
   async function worker() {
     while (queue.length) {
@@ -224,13 +254,58 @@ async function refresh(leagues = CLUB_LEAGUES) {
     }
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-  state.teams = buildIndex(state.fixturesByLeague);
-  state.builtAt = new Date().toISOString();
+  const fresh = buildIndex(state.fixturesByLeague);
+  for (const [id, team] of fresh) state.teams.set(id, team);
+  if (state.teams.size) {
+    state.builtAt = new Date().toISOString();
+    await persistSnapshot();
+  }
   logger.info('Search index built', { leagues: state.fixturesByLeague.size, teams: state.teams.size });
 }
 
+async function loadSnapshot() {
+  try {
+    const raw = await redis.get(SNAPSHOT_KEY);
+    if (!raw) return;
+    const snapshot = JSON.parse(raw);
+    if (!Array.isArray(snapshot.teams) || !snapshot.builtAt) return;
+    const restored = new Map(snapshot.teams.filter((team) => Number.isInteger(team.id) &&
+      typeof team.name === 'string' && Array.isArray(team.next) && Array.isArray(team.leagues))
+      .map((team) => [team.id, { ...team, leagues: new Map(team.leagues) }]));
+    if (restored.size) {
+      for (const [id, team] of restored) if (!state.teams.has(id)) state.teams.set(id, team);
+      state.builtAt = state.builtAt || snapshot.builtAt;
+    }
+  } catch { logger.warn('Search snapshot unavailable'); }
+}
+
+async function loadCachedSchedules(now = Date.now()) {
+  const keys = [];
+  for (let offset = 0; offset < 7; offset++) {
+    const date = new Date(now + offset * 86400000).toISOString().slice(0, 10);
+    keys.push(cacheKeys.matchesByDate(date), cacheKeys.matchesByDate(date, 'UTC'));
+  }
+  const fixtures = (await Promise.all(keys.map(async (key) => {
+    try {
+      const raw = await redis.get(key);
+      const body = raw ? JSON.parse(raw) : null;
+      return Array.isArray(body?.response) ? body.response : [...(body?.club || []), ...(body?.international || [])];
+    } catch { return []; }
+  }))).flat();
+  rememberFixtures(fixtures);
+}
+
+function teamSchedule(teamId, now = Date.now()) {
+  const team = state.teams.get(Number(teamId));
+  return (team?.next || []).filter((fixture) => {
+    const kickoff = Date.parse(fixture.date);
+    return kickoff >= now - 3 * 3600000 && kickoff < now + 7 * 86400000;
+  });
+}
+
 async function search(query, limit) {
-  const hits = searchIndex(state.teams, query, limit);
+  const hits = searchIndex(state.teams, query, limit).map((team) => ({ ...team,
+    next: team.next.filter((fixture) => Date.parse(fixture.date) >= Date.now() - 3 * 3600000) }));
   const today = hits.length ? await readTodayFixtures() : [];
   return {
     ready: state.builtAt !== null,
@@ -240,6 +315,7 @@ async function search(query, limit) {
 }
 
 function startSearchIndex() {
+  void loadSnapshot().then(() => loadCachedSchedules());
   if (process.env.ENABLE_SEARCH_INDEX === 'false' || state.timer) return;
   const run = () => refresh().catch((err) => logger.error('Search index refresh failed', { error: err.message }));
   setTimeout(run, 15000).unref();
@@ -249,5 +325,5 @@ function startSearchIndex() {
 
 module.exports = {
   normalize, words, withinOneEdit, scoreName, currentSeason, buildIndex, searchIndex, attachToday,
-  refresh, search, startSearchIndex, _state: state,
+  refresh, search, startSearchIndex, loadSnapshot, loadCachedSchedules, persistSnapshot, rememberFixtures, teamSchedule, SNAPSHOT_KEY, _state: state,
 };

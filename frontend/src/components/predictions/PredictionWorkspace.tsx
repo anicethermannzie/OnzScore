@@ -45,6 +45,8 @@ interface Props {
   prediction: Prediction | null;
   /** True while the prediction is still loading: show a placeholder, not "unavailable". */
   predictionPending?: boolean;
+  predictionFailed?: boolean;
+  onRetryPrediction?: () => void;
   markets: Market[];
   /** True when the server withheld the VIP-only markets for this viewer. */
   marketsLocked?: boolean;
@@ -163,10 +165,13 @@ function GoalBar({ label, value, gap }: { label: string; value: number; gap: str
   );
 }
 
-export function PredictionWorkspace({ fixture, prediction, predictionPending = false, markets, marketsLocked = false, viewerIsVip = false, h2h, fixtureId, copied, tab, onShare, onTab, isSelected, onSelect }: Props) {
+export function PredictionWorkspace({ fixture, prediction, predictionPending = false, predictionFailed = false, onRetryPrediction, markets, marketsLocked = false, viewerIsVip = false, h2h, fixtureId, copied, tab, onShare, onTab, isSelected, onSelect }: Props) {
   const { t, dateLocale, locale } = useLocale();
   const ml = useMarketLabel();
   const gap = locale === 'fr' ? ' ' : '';
+  const unavailableMessage = predictionPending ? t('Reading the match…')
+    : predictionFailed ? t('The analysis could not be loaded. Please try again.')
+      : t('The model has no reading for this match.');
   const { home, away } = fixture.teams;
   const status = fixture.fixture.status;
   const live = isMatchInProgress(status.short);
@@ -274,9 +279,10 @@ export function PredictionWorkspace({ fixture, prediction, predictionPending = f
             {figure('away', t('{team} win', { team: away.name }))}
           </div>
         ) : (
-          <p className="px-4 py-4 text-center text-[15px] text-ink-muted">
-            {predictionPending ? t('Reading the match…') : t('The model has no reading for this match.')}
-          </p>
+          <div className="px-4 py-4 text-center text-[15px] text-ink-muted" role="status">
+            <p>{unavailableMessage}</p>
+            {predictionFailed && !predictionPending && onRetryPrediction && <button type="button" onClick={onRetryPrediction} className="mt-2 min-h-11 rounded px-4 text-pitch underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-pitch">{t('Retry')}</button>}
+          </div>
         )}
       </section>
 
@@ -380,7 +386,7 @@ export function PredictionWorkspace({ fixture, prediction, predictionPending = f
             </section>
           )}
 
-          {!viewerIsVip && (
+          {prediction && !predictionPending && !predictionFailed && marketsLocked && !viewerIsVip && (
             <section className="mx-3.5 mt-3">
               <div className="flex items-center gap-4 rounded-card border border-dashed border-gold bg-gold-bg p-4">
                 <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-gold text-gold-text">
@@ -457,7 +463,7 @@ export function PredictionWorkspace({ fixture, prediction, predictionPending = f
                   })}
                 </div>
               ))}
-              {grouped.length === 0 && <p className="mt-3 text-[15px] text-ink-muted">{predictionPending ? t('Reading the match…') : t('The model has no reading for this match.')}</p>}
+              {grouped.length === 0 && <p className="mt-3 text-[15px] text-ink-muted">{unavailableMessage}</p>}
               {marketsLocked && <LockedMarkets shownMarketIds={markets.map((m) => m.id)} />}
             </section>
           </CalmGate>

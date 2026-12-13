@@ -13,7 +13,10 @@ import '@/lib/installPrompt';
 export function ServiceWorkerRegistrar(): null {
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('/sw.js').catch(() => { /* the app works without it */ });
+    navigator.serviceWorker.register('/sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then(() => window.dispatchEvent(new Event('onzscore-worker-ready')))
+      .catch(() => { /* the app works without it */ });
   }, []);
   return null;
 }

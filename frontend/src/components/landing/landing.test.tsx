@@ -14,7 +14,7 @@ describe('public page', () => {
 
   it('says what OnzScore does in one sentence, without "IA" or "AI" in the title', () => {
     const h1 = (html: string) => /<h1[^>]*>(.*?)<\/h1>/.exec(html)![1];
-    expect(textOf(h1(fr))).toBe('Vivez le match.Voyez plus loin.');
+    expect(textOf(h1(fr))).toBe('Les matchs du jour,les chiffres à l’appui');
     expect(h1(en)).not.toMatch(/\bAI\b/);
     expect(h1(fr)).not.toMatch(/\bIA\b/);
   });

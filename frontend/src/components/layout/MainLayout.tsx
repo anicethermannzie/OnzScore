@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useHydrated } from '@/hooks/useHydrated';
 import { Navbar } from './Navbar';
+import { WelcomeLayout } from './WelcomeLayout';
 import { Footer } from './Footer';
 import { BetSlip } from '../betslip/BetSlip';
 import { ToastHost } from '@/components/common/ToastHost';
@@ -35,6 +36,10 @@ export function MainLayout({ children, hasSession = false }: MainLayoutProps) {
   // Authentication is a public entry flow, not a screen inside the match workspace.
   if (['/login', '/register', '/forgot-password', '/reset-password', '/verify', '/verify-email'].includes(pathname)) {
     return <><ErrorBoundary>{children}</ErrorBoundary><ToastHost /></>;
+  }
+
+  if (pathname === '/welcome') {
+    return <WelcomeLayout><ErrorBoundary>{children}</ErrorBoundary><ToastHost /></WelcomeLayout>;
   }
 
   // Every screen of the app, for members and visitors, sits in the v3 shell.

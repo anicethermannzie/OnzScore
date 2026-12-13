@@ -53,7 +53,7 @@ export default function TeamPage() {
 
   if (current.status === 'loading') return <ListSkeleton groups={2} showProbabilities={false} />;
   if (current.status === 'missing' || Number.isNaN(id)) {
-    return <StateBlock title={t('We could not find this team.')} text={t('Only the clubs of the competitions OnzScore follows are listed.')} action={{ label: t('Find a team'), href: '/teams' }} />;
+    return <StateBlock title={t('We could not find this team.')} text={t('Only teams from the competitions OnzScore follows are listed.')} action={{ label: t('Find a team'), href: '/teams' }} />;
   }
   if (current.status === 'error') {
     return <StateBlock alert title={t('We could not load this team.')} action={{ label: t('Try again'), onClick: () => { setState({ status: 'loading', for: id }); setAttempt((n) => n + 1); } }} />;
@@ -80,20 +80,21 @@ export default function TeamPage() {
         </Block>
       )}
 
-      <Block aria-label={t('Next matches')} className="pt-4">
-        <h2 className="px-4 text-[18px] font-bold text-ink">{t('Next matches')}</h2>
+      <Block aria-label={t('Next 7 days')} className="pt-4">
+        <h2 className="px-4 text-[18px] font-bold text-ink">{t('Next 7 days')}</h2>
         {next.length === 0 ? (
-          <p className="px-4 py-3 text-[15px] text-ink-muted">{t('No upcoming match scheduled.')}</p>
+          <p className="px-4 py-3 text-[15px] text-ink-muted">{t('No match scheduled in the next 7 days.')}</p>
         ) : (
           <ul className="mt-2">
             {next.map((m) => (
               <li key={m.id} className="border-t border-chalk">
+                <h3 className="px-4 pt-3 text-sm font-semibold text-ink-muted">{format(new Date(m.date), 'EEEE d MMMM', { locale: dateLocale })}</h3>
                 <Link href={signedIn ? `/predictions/${m.id}` : '/register'} className={cn('flex min-h-[60px] items-center gap-2 px-4 py-2', focusRing)}>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15.5px] font-semibold text-ink">{m.home.name} – {m.away.name}</span>
+                    <span className="block break-words text-[15.5px] font-semibold text-ink">{m.home.name} – {m.away.name}</span>
                     <span className="block truncate text-[13.5px] text-ink-muted">{t(m.league.name)}</span>
                   </span>
-                  <span className="shrink-0 text-right text-[14px] tabular-nums text-ink">{format(new Date(m.date), t('EEE d MMM, HH:mm'), { locale: dateLocale })}</span>
+                  <span className="shrink-0 text-right text-[14px] tabular-nums text-ink">{format(new Date(m.date), 'HH:mm', { locale: dateLocale })}</span>
                 </Link>
               </li>
             ))}
@@ -105,7 +106,7 @@ export default function TeamPage() {
         <Block key={league.id} aria-label={t(league.name)} className="px-4 py-4">
           <h2 className="text-[18px] font-bold text-ink">{t(league.name)}</h2>
           {!stats || stats.played === 0 ? (
-            <p className="mt-2 text-[15px] text-ink-muted">{t('No finished match yet this season.')}</p>
+            <p className="mt-2 text-[15px] text-ink-muted">{t(!stats ? 'Season statistics are not available right now.' : 'No finished match yet this season.')}</p>
           ) : (
             <dl className="mt-2 grid grid-cols-2 gap-x-4">
               {([

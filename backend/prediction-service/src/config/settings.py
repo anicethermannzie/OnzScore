@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     # gather over a full matchday fired ~600 simultaneous requests at
     # match-service and burned the API-Football quota in a single page load.
     max_concurrent_predictions: int = 8
+    # Explicit opt-in: scheduled publication consumes the shared provider budget.
+    enable_coupon_publication: bool = False
 
     # ── Auth ─────────────────────────────────────────────────────────────────
     # Verify access tokens locally before checking authoritative session state.
@@ -33,6 +35,7 @@ class Settings(BaseSettings):
 
     # ── Cache ────────────────────────────────────────────────────────────────
     prediction_cache_ttl: int = 1800  # 30 minutes
+    pre_match_prediction_cache_ttl: int = 21600  # six hours, bounded by kick-off
 
     # Pre-computes every fixture's prediction once at midnight UTC regardless of
     # whether anyone requests it that day — each fixture costs match-service
