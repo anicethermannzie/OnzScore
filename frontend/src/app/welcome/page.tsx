@@ -74,14 +74,14 @@ export default function WelcomePage() {
   if (!initialized || !isAuthenticated) return null;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="bg-background text-foreground">
       <div className="mx-auto max-w-2xl px-4 py-10 md:py-14">
         <div className="flex items-center justify-between">
           <p className="label text-primary">{t('Step {n} of 2', { n: step })}</p>
-          <button type="button" onClick={skip} className="text-sm text-muted-foreground hover:text-foreground">{t('Skip')}</button>
+          <button type="button" onClick={skip} className="min-h-11 rounded-lg px-3 text-sm text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{t('Skip')}</button>
         </div>
         <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-          <div className={cn('h-full bg-primary transition-all', step === 1 ? 'w-1/2' : 'w-full')} />
+          <div className={cn('h-full bg-primary transition-[width] motion-reduce:transition-none', step === 1 ? 'w-1/2' : 'w-full')} />
         </div>
 
         {step === 1 ? (
@@ -96,9 +96,9 @@ export default function WelcomePage() {
                 const selected = leagues.includes(l.id);
                 return (
                   <button key={l.id} type="button" onClick={() => toggle(l.id)} aria-pressed={selected}
-                    className={cn('flex items-center gap-3 rounded-lg border bg-card p-4 text-left transition active:scale-[.99]',
+                    className={cn('flex items-center gap-3 rounded-lg border bg-card p-4 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
                       selected ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/60')}>
-                    <Image src={competitionLogo(l.id)} alt="" width={32} height={32} className="h-8 w-8 object-contain" />
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white"><Image src={competitionLogo(l.id)} alt="" width={32} height={32} className="h-8 w-8 object-contain" /></span>
                     <span className="min-w-0 flex-1 font-medium">{t(l.name)}</span>
                     <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded border',
                       selected ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/40')} aria-hidden="true">
@@ -108,7 +108,7 @@ export default function WelcomePage() {
                 );
               })}
             </div>
-            <div className="sticky bottom-0 mt-6 flex flex-col gap-3 bg-background py-4 sm:flex-row sm:items-center">
+            <div className="sticky bottom-0 mt-6 flex flex-col gap-3 bg-background py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center">
               <button type="button" onClick={() => confirmLeagues(leagues)} disabled={leagues.length === 0}
                 className="inline-flex h-11 items-center justify-center rounded-lg bg-primary px-6 font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40">
                 {leagues.length > 0 ? t('Continue ({n} selected)', { n: leagues.length }) : t('Continue')}
@@ -121,7 +121,7 @@ export default function WelcomePage() {
           </section>
         ) : (
           <section className="mt-8">
-            <button type="button" onClick={() => setStep(1)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+            <button type="button" onClick={() => setStep(1)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-sm text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {t('Back')}
             </button>
             <h1 className="mt-3 font-display text-2xl font-bold tracking-tight md:text-3xl">{t('What would you like to do first?')}</h1>
@@ -129,7 +129,7 @@ export default function WelcomePage() {
             <div className="mt-6 space-y-3">
               {GOALS.map(({ id, icon: Icon, title, body }) => (
                 <button key={id} type="button" onClick={() => finish(id)}
-                  className="flex w-full items-start gap-4 rounded-lg border border-border bg-card p-4 text-left transition hover:border-primary/60 active:scale-[.99]">
+                  className="flex w-full items-start gap-4 rounded-lg border border-border bg-card p-4 text-left transition-colors hover:border-primary/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-5 w-5" aria-hidden="true" /></span>
                   <span>
                     <span className="block font-semibold">{t(title)}</span>
