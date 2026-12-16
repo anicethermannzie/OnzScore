@@ -8,6 +8,14 @@ const { CODE_TTL_MINUTES } = require('../utils/otp');
 
 const TEXTS = {
   fr: {
+    verify_link: ({ url }) => ({
+      subject: 'Confirmez votre adresse e-mail OnzScore',
+      text:
+        `Pour confirmer votre adresse e-mail, ouvrez ce lien :\n\n${url}\n\n`
+        + 'Ce lien est valable 24 heures.\n\n'
+        + 'Votre essai VIP de 72 heures démarre à la confirmation, uniquement si cette adresse et cet appareil n’ont jamais bénéficié d’un essai.\n\n'
+        + 'Si vous n’êtes pas à l’origine de cette demande, ignorez ce message : rien ne changera sur le compte.',
+    }),
     verify_email: ({ code }) => ({
       subject: 'Votre code de vérification OnzScore',
       text:
@@ -33,6 +41,14 @@ const TEXTS = {
     }),
   },
   en: {
+    verify_link: ({ url }) => ({
+      subject: 'Confirm your OnzScore email address',
+      text:
+        `To confirm your email address, open this link:\n\n${url}\n\n`
+        + 'This link is valid for 24 hours.\n\n'
+        + 'Your 72-hour VIP trial starts when you confirm, and only if this address and this device have never had a trial.\n\n'
+        + 'If you did not make this request, ignore this message: nothing will change on the account.',
+    }),
     verify_email: ({ code }) => ({
       subject: 'Your OnzScore verification code',
       text:
@@ -59,9 +75,15 @@ const TEXTS = {
   },
 };
 
-/** @param {'verify_email'|'verify_link'|'new_device'|'password_reset'} kind @param {'fr'|'en'} locale */
+/**
+ * @param {'verify_email'|'verify_link'|'new_device'|'password_reset'} kind @param {'fr'|'en'} locale
+ * Every type listed above must exist in both languages: tests/emailTemplates.test.js reads this line.
+ * An unknown type fails here, loudly and before anything is sent, instead of as a TypeError.
+ */
 function render(kind, locale, vars) {
-  const language = TEXTS[locale] ? locale : 'fr';
+  const language = Object.prototype.hasOwnProperty.call(TEXTS, locale) ? locale : 'fr';
+  // Own properties only: "toString" or "constructor" are not templates.
+  if (!Object.prototype.hasOwnProperty.call(TEXTS[language], kind)) throw new Error(`Unknown e-mail template: ${kind}/${language}`);
   return TEXTS[language][kind](vars);
 }
 

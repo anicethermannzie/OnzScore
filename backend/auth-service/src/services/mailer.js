@@ -3,7 +3,7 @@
 const { SendEmailCommand } = require('@aws-sdk/client-ses');
 const { getSesClient, getSenderEmail } = require('../config/email');
 const { render } = require('./emailTemplates');
-const { recipientTag, stripAddresses } = require('../utils/emailAddress');
+const { recipientTag, describeError } = require('../utils/emailAddress');
 const logger = require('../utils/logger');
 
 /**
@@ -63,7 +63,7 @@ async function deliver(kind, to, { subject, text }) {
       errorName: err && err.name,
       errorCode: err && (err.Code || err.code),
       httpStatus: err && err.$metadata && err.$metadata.httpStatusCode,
-      detail: stripAddresses(err && err.message).slice(0, 300),
+      detail: describeError(err).message, // no address, no link, no token
     });
     throw err;
   }
