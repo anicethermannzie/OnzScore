@@ -538,7 +538,7 @@ describe('full flow through the HTTP API', () => {
 
   // ── ACCOUNT_EMAIL_CODES_ENABLED=false (the default): sign-in works as it did before the codes existed ──
 
-  db('switch OFF: register and sign-in work with no code and no e-mail, on an unverified account and an unknown device', async () => {
+  db('switch OFF: register and sign-in work with no code, on an unverified account and an unknown device (only the trial verification link is e-mailed)', async () => {
     process.env.ACCOUNT_EMAIL_CODES_ENABLED = 'false';
     const b = browser(CHROME_WIN);
     const email = `flow${stamp}off@example.com`;
@@ -547,14 +547,19 @@ describe('full flow through the HTTP API', () => {
     expect(reg.json.user.email).toBe(email);
     expect(reg.json.status).toBeUndefined();        // no verification request in the answer
     expect(reg.json.challengeId).toBeUndefined();
-    expect(sent).toHaveLength(0);                   // nothing e-mailed
+    // No code is e-mailed. The one message is the sign-up link that starts the trial (it is sent just
+    // after the answer, so wait for it): the visitor is not asked to do anything before signing in.
+    for (let i = 0; i < 100 && sent.length === 0; i += 1) await new Promise((r) => setTimeout(r, 20));
+    expect(sent.map((m) => m.kind)).toEqual(['verify_link']);
+    expect(sent[0].to).toBe(email);
+    expect(sent[0].text).not.toMatch(/\b\d{6}\b/);
 
     // The address is NOT verified and the browser is unknown: the password alone opens the session.
     const login = await b.call('POST', '/api/auth/login', { email, password: PASSWORD });
     expect(login.status).toBe(200);
     expect(login.json.accessToken).toEqual(expect.any(String));
     expect(login.setCookie.join(';')).toMatch(/betaction-session=/);
-    expect(sent).toHaveLength(0);
+    expect(sent.map((m) => m.kind)).toEqual(['verify_link']); // signing in e-mails nothing more
     const open = await pool.query(
       `SELECT COUNT(*)::int AS n FROM auth_sessions s JOIN users u ON u.id = s.user_id
         WHERE u.email = $1 AND s.revoked = FALSE`, [email]);
