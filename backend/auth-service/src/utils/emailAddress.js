@@ -22,4 +22,17 @@ function stripAddresses(text) {
   return String(text || '').replace(/[^\s@<>"',;()]+@[^\s@<>"',;()]+/g, '[address]');
 }
 
-module.exports = { maskEmail, recipientTag, stripAddresses };
+/**
+ * What may be written to a log about a failure: the error's name and its message with every e-mail
+ * address (through stripAddresses), link and long hexadecimal token (a verification token, a reset
+ * token) removed. Never the address, the link or the token themselves.
+ */
+function describeError(err) {
+  const message = stripAddresses(err && err.message)
+    .replace(/https?:\/\/\S+/gi, '[link]')
+    .replace(/\b[0-9a-f]{32,}\b/gi, '[token]')
+    .slice(0, 300);
+  return { errorName: (err && err.name) || 'Error', message };
+}
+
+module.exports = { maskEmail, recipientTag, stripAddresses, describeError };

@@ -17,6 +17,7 @@ const deviceCookie = require('../utils/deviceCookie');
 const { deviceLabel } = require('../utils/deviceLabel');
 const otp = require('../utils/otp');
 const { emailCodesEnabled } = require('../config/features');
+const { describeError } = require('../utils/emailAddress');
 
 // One message for every way a sign-in can fail (unknown address, wrong password,
 // locked address), so the response never tells an attacker which one it was.
@@ -94,7 +95,7 @@ async function register(req, res) {
     if (!emailCodesEnabled()) {
       res.status(201).json({ message: 'Account created successfully', user: publicUser(user) });
       try { await require('./emailVerificationController').send(user, locale); }
-      catch { logger.error('Could not send signup verification email; resend remains available'); }
+      catch (err) { logger.error('Could not send signup verification email; resend remains available', describeError(err)); }
       return undefined;
     }
 

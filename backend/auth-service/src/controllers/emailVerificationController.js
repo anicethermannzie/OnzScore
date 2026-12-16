@@ -5,6 +5,7 @@ const attempts = require('../models/authAttemptModel');
 const { sendTrialVerificationLink } = require('../services/mailer');
 const { frontendOrigin } = require('../utils/frontendOrigin');
 const { digest } = require('../utils/trialIdentity');
+const { describeError } = require('../utils/emailAddress');
 const logger = require('../utils/logger');
 
 async function send(user, locale) {
@@ -21,7 +22,7 @@ async function resend(req, res) {
     if (count > 20) return;
     const user = await users.findByEmail(req.body.email);
     if (user?.email_verification_required) await send(user, req.body.locale);
-  } catch { logger.error('Could not send verification email'); }
+  } catch (err) { logger.error('Could not send verification email', describeError(err)); }
 }
 async function verify(req, res) {
   try {
